@@ -6,7 +6,7 @@ const desl = (dx, dy) => (a, b, c, d) => [a + dx, b + dy, c + dx, d + dy], P = d
 export const temLoja = R => !!(R.tex && R.tex.loja && R.tex.moveis);
 
 // caixa com um recorte por face. f = { frente, verso, lado, topo, dir, esq, baixo }; o que faltar usa o lado
-function bloco(w, h, d, f, x = 0, y = 0, z = 0) {
+export function bloco(w, h, d, f, x = 0, y = 0, z = 0) {
   const s = v => Math.max(1, Math.ceil(v / .7)), a = s(w), b = s(h), c = s(d), g = new THREE.BoxGeometry(w, h, d, a, b, c), u = g.attributes.uv, L = f.lado || f.frente, r = [f.dir || L, f.esq || L, f.topo || L, f.baixo || f.topo || L, f.frente || L, f.verso || f.frente || L], n = [(c + 1) * (b + 1), (c + 1) * (b + 1), (a + 1) * (c + 1), (a + 1) * (c + 1), (a + 1) * (b + 1), (a + 1) * (b + 1)]; let i = 0;
   n.forEach((q, k) => { for (let j = 0; j < q; j++, i++) { const [x0, y0, x1, y1] = r[k]; u.setXY(i, (x0 + u.getX(i) * (x1 - x0)) / 2048, 1 - (y1 + u.getY(i) * (y0 - y1)) / 2048); } }); return g.translate(x, y, z);
 }
@@ -15,8 +15,8 @@ function malha(pos, ix, X0, X1, Y0, Y1, w, h) {
   const uv = []; for (let i = 0; i < pos.length; i += 3) uv.push((X0 + Math.max(.04, Math.min(.96, pos[i] / w + .5)) * (X1 - X0)) / 2048, 1 - (Y1 - Math.max(.01, Math.min(.985, pos[i + 1] / h)) * (Y1 - Y0)) / 2048);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return g;
 }
-const LATA = [[0, .93], [.05, 1], [.9, 1], [1, .8], [1, 0]], GARRAFA = [[0, .95], [.04, 1], [.56, 1], [.68, .78], [.8, .36], [.88, .28], [.89, .42], [1, .42], [1, 0]];
-function redondo(perfil, x0, x1, y0, y1, e) { const N = 8, w = (x1 - x0) * e, h = (y1 - y0) * e, p = [], ix = []; perfil.forEach(([v, r], k) => { for (let j = 0; j <= N; j++) { const a = j / N * 2 * PI; p.push(Math.sin(a) * r * w / 2, v * h, Math.cos(a) * r * w / 2); if (k && j < N) { const q = (k - 1) * (N + 1) + j; ix.push(q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1); } } }); return malha(p, ix, x0, x1, y0, y1, w, h); }
+export const LATA = [[0, .93], [.05, 1], [.9, 1], [1, .8], [1, 0]], GARRAFA = [[0, .95], [.04, 1], [.56, 1], [.68, .78], [.8, .36], [.88, .28], [.89, .42], [1, .42], [1, 0]];
+export function redondo(perfil, x0, x1, y0, y1, e) { const N = 8, w = (x1 - x0) * e, h = (y1 - y0) * e, p = [], ix = []; perfil.forEach(([v, r], k) => { for (let j = 0; j <= N; j++) { const a = j / N * 2 * PI; p.push(Math.sin(a) * r * w / 2, v * h, Math.cos(a) * r * w / 2); if (k && j < N) { const q = (k - 1) * (N + 1) + j; ix.push(q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1); } } }); return malha(p, ix, x0, x1, y0, y1, w, h); }
 function pacote(x0, x1, y0, y1, e) { // almofada: fina em cima, estufada no meio
   const w = (x1 - x0) * e, h = (y1 - y0) * e, p = [], ix = [], N = 4; for (const s of [1, -1]) { const b = p.length / 3; for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) { const v = i / N, u = j / N * 2 - 1, l = 1 - .1 * Math.sin(PI * Math.min(1, v * 1.15)); p.push(u * w / 2 * l, v * h, s * w * .3 * (1 - Math.abs(u) ** 2.6) * Math.min(1, (1 - v) * 2.4) ** .7 * (.55 + .45 * Math.min(1, v * 4))); } for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const q = b + i * (N + 1) + j; s > 0 ? ix.push(q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1) : ix.push(q, q + N + 1, q + 1, q + 1, q + N + 1, q + N + 2); } }
   return malha(p, ix, x0, x1, y0, y1, w, h);

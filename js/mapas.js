@@ -4,6 +4,7 @@ import { Mundo } from './mundo.js';
 import { R as REC } from './recursos.js';
 import * as MV from './moveis.js';
 import * as LJ from './loja.js';
+import * as OF from './oficina.js';
 
 const TEX = {};
 const BASE = { madeira: '#9a6a40', metal: '#6d7885', chao: '#3d454f', teto: '#2b323c', piso: '#d9d4c8', parede: '#d8c9a4', tijolo: '#9c4a36', asfalto: '#4a4c50', concreto: '#8d8f88', areia: '#c8602f', rocha: '#8a3a1e', caixote: '#8a6238', liso: '#ffffff', grade: '#59616b' };
@@ -194,7 +195,7 @@ function posto(R) {
   for (const x of [-3.6, 3.6]) { m.caixa(x, 7, 1.6, 5.4, 0, .18, 'concreto'); for (const z of [5.4, 8.6]) { if (m.bomba(x, z, .18, Math.sign(x))) continue; m.caixa(x, z, .8, .9, .18, 1.7, 'liso', { cor: 0xb52f22 }); for (const s of [-1, 1]) m.caixa(x + s * .41, z, .04, .55, 1.25, .35, 'liso', { cor: 0xbfe8c8, brilha: 1, solido: false }); } }
   // oficina (direita) e contêiner (esquerda)
   m.parede('x', -20.5, 14, 23.5, 3.2, 'tijolo'); m.parede('z', 23.5, -20.5, -9.5, 3.2, 'tijolo'); m.parede('z', 14, -20.5, -9.5, 3.2, 'tijolo', [[-17.5, 1.7]]); m.parede('x', -9.5, 14, 23.5, 3.2, 'tijolo', [[18.7, 5, 0, 2.7]]); m.caixa(18.75, -15, 10, 11.5, 3.2, .2, 'grade');
-  m.caixa(18.7, -20, 5, .7, 0, 1, 'madeira'); m.caixa(22.6, -13, 1, 2.4, 0, 1.3, 'metal'); m.caixa(16, -13, 1.2, 1.2, 0, 1.2, 'caixote');
+  if (OF.temOficina(REC)) { m.luz(18.7, 2.9, -17.8, 0xfff0d8, .7, 7); OF.bancada(m, 18.7, -19.99, 0); OF.painel(m, 18.7, 1.95, -20.325); OF.gaveteiro(m, 22.8, -13, -Math.PI / 2); OF.pneus(m, 14.75, -19.75, 5); OF.pneus(m, 22.85, -10.25, 4); OF.pneus(m, 22.85, -19.8, 3); OF.pneuEmPe(m, 14.35, -12, Math.PI / 2); OF.pneuEmPe(m, 14.35, -11.2, Math.PI / 2); MV.luminaria(m, 18.7, 3.2, -17.6, 2.4); MV.luminaria(m, 18.7, 3.2, -12.2, 2.4); } else { m.caixa(18.7, -20, 5, .7, 0, 1, 'madeira'); m.caixa(22.6, -13, 1, 2.4, 0, 1.3, 'metal'); } m.caixa(16, -13, 1.2, 1.2, 0, 1.2, 'caixote');
   for (const s of [-1, 1]) m.caixa(-18, -15 + s * 1.5, 7, .15, 0, 2.5, 'grade', { cor: 0x5f9ad0 }); m.caixa(-18, -15, 7, 3.15, 2.5, .15, 'grade', { cor: 0x5f9ad0 }); m.caixa(-13.6, -17.6, 1.4, 1.4, 0, .95, 'caixote'); m.caixa(-13.6, -19.2, 1.4, 1.6, 0, 1.9, 'caixote'); m.caixa(-15.4, -19.2, 2, 1.6, 0, 2.2, 'caixote');
   // proteção espalhada
   for (const [x, z, w, d, h, t] of [[-12, 1, 3.4, .5, 1.1, 'concreto'], [12, -2.5, 3.4, .5, 1.1, 'concreto'], [-1, 16, 4, .5, 1.1, 'concreto'], [-19, 8, .5, 3.6, 1.1, 'concreto'], [20.5, 8, 1.3, 1.3, 1.3, 'caixote'], [20.5, 9.4, 1.3, 1.3, 1.3, 'caixote'], [-21.5, -7, 2.6, 1.4, 1.4, 'metal'], [11, 19.5, 1.3, 1.3, 1.3, 'caixote'], [12.3, 19.5, 1.3, 1.3, 1.3, 'caixote'], [11.6, 19.5, 1.2, 1.2, 1.3, 'caixote'], [-22, 19, 1.4, 1.4, 1.4, 'caixote'], [0, -21.4, 1.3, 1.3, 1.3, 'caixote'], [-10.5, -9, .8, .8, 1.1, 'metal']]) m.caixa(x, z, w, d, t === 'caixote' && x === 11.6 ? 1.3 : 0, h, t);
