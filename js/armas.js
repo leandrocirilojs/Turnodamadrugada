@@ -1,6 +1,7 @@
 // Modelos das armas, itens no chão e efeitos (balas, faíscas, sangue).
 import { V, ITENS } from './config.js';
 import { R } from './recursos.js';
+import { tom, ruido } from './som.js';
 const mat = c => new THREE.MeshLambertMaterial({ color: c }), ESC = mat(0x25272b), MAD = mat(0x6b4425), VER = mat(0x3f4a35);
 // recorta a silhueta da arma e dá espessura; a foto cobre os dois lados
 function perfil(d) {
@@ -25,9 +26,21 @@ export function modeloItem(tipo) {
   n.position.y = .9; g.add(n); g.userData.n = n;
   const m = new THREE.MeshBasicMaterial({ color: it.cor, transparent: true, opacity: .32, side: 2, depthWrite: false }), c = new THREE.Mesh(new THREE.CylinderGeometry(.42, .55, 1.7, 12, 1, true), m), a = new THREE.Mesh(new THREE.TorusGeometry(.6, .05, 5, 18), m); c.position.y = .85; a.rotation.x = Math.PI / 2; a.position.y = .08; g.add(c, a); return g;
 }
+// cápsulas: 0 pistola, 1 cartucho da escopeta, 2 fuzil. c = comprimento (m), p = [posição, raio] medidos na foto
+const CAPS = [{"c":0.034,"p":[[0.0,0.00921],[0.023,0.00921],[0.046,0.00917],[0.069,0.00889],[0.091,0.00848],[0.114,0.00889],[0.137,0.00914],[0.16,0.00921],[0.34,0.00925],[0.52,0.00935],[0.7,0.00935],[0.743,0.00928],[0.786,0.00928],[0.829,0.00928],[0.871,0.00935],[0.914,0.0094],[0.957,0.00942],[1.0,0.00939]]},{"c":0.084,"p":[[0.0,0.01975],[0.023,0.01935],[0.046,0.01832],[0.069,0.01795],[0.091,0.0179],[0.114,0.01788],[0.137,0.01788],[0.16,0.01786],[0.34,0.01734],[0.52,0.01718],[0.7,0.01694],[0.743,0.01694],[0.786,0.01683],[0.829,0.01682],[0.871,0.01638],[0.914,0.01659],[0.957,0.01656],[1.0,0.0161]]},{"c":0.064,"p":[[0.0,0.00863],[0.023,0.00784],[0.046,0.00776],[0.069,0.00845],[0.091,0.00857],[0.114,0.00852],[0.137,0.00849],[0.16,0.00849],[0.34,0.00826],[0.52,0.00814],[0.7,0.00802],[0.743,0.00797],[0.786,0.00793],[0.829,0.00704],[0.871,0.00585],[0.914,0.00566],[0.957,0.00559],[1.0,0.00558]]}], MAXCAP = [40, 24, 70];
+function modeloCapsula(k) { // eixo em y: fundo embaixo, boca aberta em cima. A foto cobre meia volta e se repete espelhada na outra
+  const { c, p } = CAPS[k], N = 14, pos = [], uv = [], ix = [], y0 = k * 136, U = (x, y) => uv.push(x / 512, 1 - (y0 + y) / 512);
+  const anel = (y, r, f) => { for (let i = 0; i <= N; i++) { const a = i / N * 6.2832; pos.push(Math.cos(a) * r, y - c / 2, Math.sin(a) * r); f(i / N, a); } }, liga = (a, b) => { for (let i = 0; i < N; i++) ix.push(a + i, b + i, a + i + 1, a + i + 1, b + i, b + i + 1); }, n = () => pos.length / 3;
+  const meio = p[p.length - 1][1], lado = z => t => U(1 + z * 189, 2 + (1 - Math.abs(t * 2 - 1)) * 124), escuro = () => U(368, 64); let v = -1;
+  for (const [z, r] of p) { const b = n(); anel(z * c, r, lado(z)); if (v >= 0) liga(v, b); v = b; }
+  let b = n(); anel(c, meio * .86, lado(.99)); liga(v, b); v = n(); anel(c, meio * .86, escuro); b = n(); anel(c * .45, meio * .8, escuro); liga(v, b); v = n(); anel(c * .45, 0, escuro); liga(b, v);
+  b = n(); anel(0, 0, () => U(264, 64)); v = n(); anel(0, p[0][1], (t, a) => U(264 + Math.cos(a) * 62, 64 + Math.sin(a) * 62)); liga(b, v);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g;
+}
+const Q = new THREE.Quaternion(), QA = new THREE.Quaternion(), EIXO = V(0, 1, 0), VA = V(0, 0, 0), VB = V(0, 0, 0), UM = V(1, 1, 1), MT = new THREE.Matrix4(), NADA = new THREE.Matrix4().makeScale(0, 0, 0), al = (a, b) => a + Math.random() * (b - a);
 export class Efeitos {
   constructor(cena) {
-    this.cena = cena; this.v = []; this.gB = new THREE.BoxGeometry(.025, .025, 1).translate(0, 0, .5); this.gC = new THREE.BoxGeometry(.07, .07, .07);
+    this.cena = cena; this.v = []; this.fila = []; this.mapa = null; this.gB = new THREE.BoxGeometry(.025, .025, 1).translate(0, 0, .5); this.gC = new THREE.BoxGeometry(.07, .07, .07);
     this.mB = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .8, fog: false, depthWrite: false }); this.mF = new THREE.MeshBasicMaterial({ color: 0xffd860, fog: false }); this.mS = new THREE.MeshBasicMaterial({ color: 0xa80c08 }); this.mP = new THREE.MeshLambertMaterial({ color: 0x9a9488 });
     this.clarao = new THREE.OctahedronGeometry(.13);
   }
@@ -35,6 +48,35 @@ export class Efeitos {
   marca(p, n) {
     const f = R.tex && R.tex.buraco; if (!f || !n) return; if (!this.mM) { const t = new THREE.Texture(f); t.needsUpdate = true; this.mM = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); this.gM = new THREE.PlaneGeometry(1, 1); this.ms = []; this.im = 0; }
     let o = this.ms[this.im]; if (!o) { o = this.ms[this.im] = new THREE.Mesh(this.gM, this.mM); this.cena.add(o); } this.im = (this.im + 1) % 48; o.visible = true; o.position.set(p.x + n[0] * .012, p.y + n[1] * .012, p.z + n[2] * .012); o.lookAt(o.position.x + n[0], o.position.y + n[1], o.position.z + n[2]); o.rotateZ(Math.random() * 6.28); o.scale.setScalar(.2 + Math.random() * .08);
+  }
+  // cápsula ejetada. porta() devolve { p, d, l, c } = posição, frente, lado direito e cima da arma naquele instante
+  capsula(k, porta, espera = 0) {
+    const f = R.tex && R.tex.capsulas; if (!f) return; if (espera) { this.fila.push({ k, porta, t: espera }); return; } const o = porta(); if (!o || !this.mapa) return;
+    if (!this.caps) { const t = new THREE.Texture(f); t.anisotropy = 4; t.needsUpdate = true; const m = new THREE.MeshBasicMaterial({ map: t, side: 2 }); this.caps = CAPS.map((_, i) => { const im = new THREE.InstancedMesh(modeloCapsula(i), m, MAXCAP[i]); im.frustumCulled = false; for (let j = 0; j < MAXCAP[i]; j++) { im.setMatrixAt(j, NADA); im.setColorAt(j, new THREE.Color(1, 1, 1)); } this.cena.add(im); return { im, l: [], i: 0 }; }); }
+    const G = this.caps[k], v = VA.set(0, 0, 0).addScaledVector(o.l, al(1.3, 2)).addScaledVector(o.c, al(1.3, 2)).addScaledVector(o.d, al(-.1, .5)).clone(), q = new THREE.Quaternion().setFromUnitVectors(EIXO, o.d);
+    G.l[G.i] = { p: o.p.clone(), v, q, e: V(al(-1, 1), al(-1, 1), al(-1, 1)).normalize(), w: al(14, 26), i: G.i, n: 0, t: 0, k }; this.corCap(G, G.l[G.i]); G.i = (G.i + 1) % MAXCAP[k];
+  }
+  corCap(G, c) { const l = this.mapa.amostra(c.p.x, c.p.y + .3, c.p.z), m = Math.min(1.1, (l.r + l.g + l.b) / 3 * 1.2 + .12); G.im.setColorAt(c.i, new THREE.Color(m * 1.04, m * .97, m * .86).lerp(l, .2)); G.im.instanceColor.needsUpdate = true; }
+  moveCapsulas(dt) {
+    for (let i = this.fila.length - 1; i >= 0; i--) if ((this.fila[i].t -= dt) <= 0) { const f = this.fila.splice(i, 1)[0]; this.capsula(f.k, f.porta); }
+    if (!this.caps) return; const M = this.mapa.mundo;
+    for (const G of this.caps) for (const c of G.l) {
+      if (c.fim) continue; c.t += dt; const e = 1 + .6 * Math.min(1, c.t * 2.2), h = Math.hypot(c.v.x, c.v.z), passo = h * dt, r = CAPS[c.k].p[9][1] * e, meio = CAPS[c.k].c / 2 * e; /* cresce um pouco ao se afastar, pra dar pra ver no chão */ c.v.y -= 9.8 * dt;
+      if (h > .05) { const d = M.raio(c.p.x, c.p.y, c.p.z, c.v.x / h, 0, c.v.z / h, passo + r); if (d > 0 && d < passo + r) { const n = M.normal(c.p.x + c.v.x / h * d, Math.max(.05, c.p.y), c.p.z + c.v.z / h * d); if (n && n[0]) c.v.x *= -.4; else if (n && n[2]) c.v.z *= -.4; else { c.v.x *= -.4; c.v.z *= -.4; } } }
+      c.p.addScaledVector(c.v, dt); c.q.premultiply(QA.setFromAxisAngle(c.e, c.w * dt));
+      const y = VB.copy(EIXO).applyQuaternion(c.q).y, chao = M.chao(c.p.x, c.p.y - .28, c.p.z, .01), base = chao + Math.abs(y) * meio + r * Math.sqrt(Math.max(0, 1 - y * y));
+      if (c.p.y < base) {
+        if (c.v.y < -.6) { // quica e muda de giro
+          if (c.n++ < 2) { const s = c.n === 1 ? .16 : .07; if (c.k === 1) { ruido(.05, s * 1.6, 900, 'bandpass', c.p); } else { const f = c.k ? al(4300, 4900) : al(5200, 6000); tom(f, .09, s, 'sine', c.p, f * .93); tom(f * 1.52, .05, s * .5, 'sine', c.p, f * 1.45); } }
+          c.p.y = base; c.v.y *= -al(.28, .45); c.v.x = c.v.x * .65 + al(-.25, .25); c.v.z = c.v.z * .65 + al(-.25, .25); c.e.set(al(-1, 1), al(-1, 1), al(-1, 1)).normalize(); c.w *= .6;
+        } else { // deita e rola até parar
+          c.v.y = 0; c.deita = 1; const at = Math.exp(-dt * 3.2); c.v.x *= at; c.v.z *= at; VB.y = 0; if (VB.lengthSq() < 1e-4) VB.set(1, 0, 0); VB.normalize();
+          VA.copy(EIXO).applyQuaternion(c.q); Q.setFromUnitVectors(VA, VB); QA.identity().slerp(Q, Math.min(1, dt * 14)); c.q.premultiply(QA); c.e.copy(VB); c.w = (c.v.x * -VB.z + c.v.z * VB.x) / r * .8; c.p.y += (chao + Math.abs(y) * meio + r - c.p.y) * Math.min(1, dt * 20);
+          if (Math.abs(y) < .02 && Math.hypot(c.v.x, c.v.z) < .04) { c.p.y = chao + r; c.fim = 1; this.corCap(G, c); }
+        }
+      }
+      G.im.setMatrixAt(c.i, MT.compose(c.p, c.q, UM.setScalar(e))); G.im.instanceMatrix.needsUpdate = true;
+    }
   }
   // nuvem de fumaça que cresce e some
   fumo(p, tam = .5, dur = .7, op = .4) {
@@ -53,6 +95,6 @@ export class Efeitos {
   cubos(p, n, mt, f) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(this.gC, mt); m.position.copy(p); m.scale.setScalar(.5 + Math.random()); this.add(m, .5 + Math.random() * .4, V((Math.random() - .5) * f, Math.random() * f * .7, (Math.random() - .5) * f)); } }
   faisca(p) { this.cubos(p, 3, this.mP, 3); }
   sangue(p, n = 7) { this.cubos(p, n, this.mS, 4.5); }
-  atualiza(dt) { for (let i = this.v.length - 1; i >= 0; i--) { const q = this.v[i]; q.t += dt; if (q.cresce) { const k = Math.min(1, q.t / q.dur); q.o.scale.setScalar(q.cresce * (1 + k * 1.6)); q.o.position.y += dt * .35; q.o.material.opacity = q.op * (1 - k) ** 1.4; } if (q.v) { q.v.y -= 14 * dt; q.o.position.addScaledVector(q.v, dt); if (q.o.position.y < .03) { q.o.position.y = .03; q.v.set(0, 0, 0); } } if (q.t > q.dur) this.tira(i); } }
-  limpa() { while (this.v.length) this.tira(0); for (const o of [...this.ms || [], ...this.pos || []]) o.visible = false; }
+  atualiza(dt, mapa) { this.mapa = mapa; if (mapa) this.moveCapsulas(dt); for (let i = this.v.length - 1; i >= 0; i--) { const q = this.v[i]; q.t += dt; if (q.cresce) { const k = Math.min(1, q.t / q.dur); q.o.scale.setScalar(q.cresce * (1 + k * 1.6)); q.o.position.y += dt * .35; q.o.material.opacity = q.op * (1 - k) ** 1.4; } if (q.v) { q.v.y -= 14 * dt; q.o.position.addScaledVector(q.v, dt); if (q.o.position.y < .03) { q.o.position.y = .03; q.v.set(0, 0, 0); } } if (q.t > q.dur) this.tira(i); } }
+  limpa() { while (this.v.length) this.tira(0); this.fila.length = 0; for (const G of this.caps || []) { G.l.length = G.i = 0; for (let j = 0; j < G.im.count; j++) G.im.setMatrixAt(j, NADA); G.im.instanceMatrix.needsUpdate = true; } for (const o of [...this.ms || [], ...this.pos || []]) o.visible = false; }
 }
