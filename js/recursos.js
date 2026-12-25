@@ -24,10 +24,14 @@ function normaliza(cena, alt, eixo = 'y') { // centra, põe no chão e ajusta o 
   cena.traverse(o => { if (!o.isMesh) return; if (o.isSkinnedMesh) o.skeleton.update(); const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (o.isSkinnedMesh) o.boneTransform(i, v); b.expandByPoint(v.applyMatrix4(o.matrixWorld)); } });
   const t = b.getSize(V()), g = new THREE.Group(), w = new THREE.Group(); cena.position.sub(V((b.min.x + b.max.x) / 2, b.min.y, (b.min.z + b.max.z) / 2)); w.add(cena); w.scale.setScalar(alt / t[eixo]); g.add(w); return g;
 }
+// Fotos usadas como textura (assets/texturas). Se uma faltar, o mapa usa o desenho antigo dela.
+const TEXTURAS = ['asfalto', 'metal', 'chao', 'areia', 'tijolo', 'caixote'];
+const imagem = n => new Promise(ok => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => ok(null); m.src = 'assets/texturas/' + n + '.jpg'; });
 export async function carrega(prog) {
-  let n = 0; const T = 6, conta = p => p.then(x => { prog(++n / T); return x; });
+  let n = 0; const T = 7, conta = p => p.then(x => { prog(++n / T); return x; });
+  R.tex = {}; const fotos = conta(Promise.all(TEXTURAS.map(k => imagem(k).then(m => { R.tex[k] = m; }))));
   const [sol, colt, ufo, trex, dono, cen] = await Promise.all([conta(glb('soldier')), conta(glb('colt')), conta(glb('ufo')), conta(glb('trex').catch(() => null)), conta(glb('dono').catch(() => null)), conta(baixa(M + 'cenario.json').then(r => r.json()))]);
-  R.soldado = sol.scene;
+  await fotos; R.soldado = sol.scene;
   const g = lambert(colt.scene); g.rotation.y = -Math.PI / 2; g.scale.setScalar(.27 / new THREE.Box3().setFromObject(g).getSize(V()).z); const w = new THREE.Group(); w.add(g); g.position.sub(new THREE.Box3().setFromObject(g).getCenter(V())); R.colt = w;
   R.ufo = normaliza(lambert(ufo.scene), 7, 'x');
   if (trex) { const c = normaliza(lambert(trex.scene), 9), mix = new THREE.AnimationMixer(trex.scene), a = trex.animations.find(q => /WalkCycle$/.test(q.name)) || trex.animations[0]; if (a) mix.clipAction(a).play(); R.trex = { cena: c, mix }; }

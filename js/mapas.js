@@ -1,11 +1,15 @@
 // Monta os três mapas. Cada caixa vira geometria e colisão, e a luz é calculada uma vez só (fica leve no celular).
 import { V } from './config.js';
 import { Mundo } from './mundo.js';
+import { R as REC } from './recursos.js';
 
 const TEX = {};
 const BASE = { madeira: '#9a6a40', metal: '#6d7885', chao: '#3d454f', teto: '#2b323c', piso: '#d9d4c8', parede: '#d8c9a4', tijolo: '#9c4a36', asfalto: '#4a4c50', concreto: '#8d8f88', areia: '#c8602f', rocha: '#8a3a1e', caixote: '#8a6238', liso: '#ffffff', grade: '#59616b' };
+const METROS = { asfalto: 5, metal: 4, chao: 2, areia: 7, tijolo: 2.4 }; // quantos metros cada foto cobre antes de repetir
 function textura(k) {
   if (TEX[k]) return TEX[k];
+  const foto = REC.tex && REC.tex[k];
+  if (foto) { const t = new THREE.Texture(foto); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; return TEX[k] = t; }
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'); g.fillStyle = BASE[k]; g.fillRect(0, 0, 64, 64);
   if (k !== 'liso') for (let i = 0; i < 620; i++) { g.fillStyle = Math.random() < .5 ? '#0000001f' : '#ffffff14'; g.fillRect(Math.random() * 64 | 0, Math.random() * 64 | 0, 2, 2); }
@@ -59,12 +63,12 @@ export class Mapa {
       const min = [q.x - q.w / 2, q.y0, q.z - q.d / 2], tam = [q.w, q.h, q.d];
       for (const [e, s] of FACES) {
         if (e === 1 && s < 0 && q.y0 <= .01) continue;
-        const a = (e + 1) % 3, b = (e + 2) % 3, na = Math.max(1, Math.min(48, Math.ceil(tam[a] / 1.4))), nb = Math.max(1, Math.min(48, Math.ceil(tam[b] / 1.4))), base = G.p.length / 3;
+        const a = (e + 1) % 3, b = (e + 2) % 3, na = Math.max(1, Math.min(48, Math.ceil(tam[a] / 1.4))), nb = Math.max(1, Math.min(48, Math.ceil(tam[b] / 1.4))), base = G.p.length / 3, um = METROS[q.tex] || 2;
         N[0] = N[1] = N[2] = 0; N[e] = s;
         for (let i = 0; i <= na; i++) for (let j = 0; j <= nb; j++) {
           P[e] = min[e] + (s > 0 ? tam[e] : 0); P[a] = min[a] + tam[a] * i / na; P[b] = min[b] + tam[b] * j / nb;
           G.p.push(P[0], P[1], P[2]);
-          if (q.tex === 'caixote') G.u.push(i / na, j / nb); else if (e === 1) G.u.push(P[0] / 2, P[2] / 2); else if (e === 0) G.u.push(P[2] / 2, P[1] / 2); else G.u.push(P[0] / 2, P[1] / 2);
+          if (q.tex === 'caixote') G.u.push(i / na, j / nb); else if (e === 1) G.u.push(P[0] / um, P[2] / um); else if (e === 0) G.u.push(P[2] / um, P[1] / um); else G.u.push(P[0] / um, P[1] / um);
           let r = this.amb.r, g = this.amb.g, bl = this.amb.b;
           if (q.brilha) r = g = bl = 1; else {
             const f = e === 1 ? (s > 0 ? 1 : .7) : e === 0 ? .85 : .95; r *= f; g *= f; bl *= f;
@@ -216,11 +220,11 @@ function marte(R) {
   const pedras = [[-9, 1, 1.3], [9, -1, 1.3], [-20, 18, 1.9], [20, -18, 1.9], [-24, 10, 1.6], [24, -10, 1.6], [-13, 24, 1.5], [13, -24, 1.5], [6, 25, 1.2], [-6, -25, 1.2], [8, 7, 1], [-8, -7, 1], [-25, -24, 1.7], [25, 24, 1.7], [24, 8.5, 1.1], [-24, -8.5, 1.1], [-3, 13, 1.1], [3, -13, 1.1]];
   for (const [x, z, r] of pedras) m.mundo.bloco(x, z, r * 1.7, r * 1.7, 0, r * 1.25);
   m.monta();
-  const pedra = (x, z, r, y, esc = .85) => { const l = m.amostra(x, 2, z), o = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 1.15, 0), new THREE.MeshLambertMaterial({ color: new THREE.Color(0xa04a28).multiply(l), flatShading: true })); o.position.set(x, y, z); o.rotation.set(x, z * 2, x * z); const g = new THREE.Group(); g.add(o); g.scale.y = esc; m.cena.add(g); return g; };
+  const pedra = (x, z, r, y, esc = .85) => { const l = m.amostra(x, 2, z), o = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 1.15, 0), new THREE.MeshLambertMaterial({ map: textura('areia'), color: new THREE.Color(0xd8b4a0).multiply(l), flatShading: true })); o.position.set(x, y, z); o.rotation.set(x, z * 2, x * z); const g = new THREE.Group(); g.add(o); g.scale.y = esc; m.cena.add(g); return g; };
   for (const [x, z, r] of pedras) pedra(x, z, r, r * .55);
   for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283, q = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), d = 31.5 / q + i % 3; pedra(Math.cos(a) * d, Math.sin(a) * d, 2.6 + i % 4 * .7, .8, 1); }
   for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 85 + i % 7 * 9; pedra(Math.cos(a) * d, Math.sin(a) * d, 9 + i % 5 * 3, 0, 1.2); }
-  const geo = new THREE.PlaneGeometry(420, 420, 42, 42).rotateX(-Math.PI / 2), a = geo.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i), d = Math.hypot(x, z); a.setY(i, d > 60 ? (Math.sin(x * .07) + Math.cos(z * .09) + 1.5) * (d - 60) * .1 : -.25); } geo.computeVertexNormals(); m.cena.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0xc8602f, flatShading: true })));
+  const geo = new THREE.PlaneGeometry(420, 420, 42, 42).rotateX(-Math.PI / 2), a = geo.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i), d = Math.hypot(x, z); a.setY(i, d > 60 ? (Math.sin(x * .07) + Math.cos(z * .09) + 1.5) * (d - 60) * .1 : -.25); } geo.computeVertexNormals(); { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, a.getX(i) / 7, a.getZ(i) / 7); } m.cena.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: textura('areia'), color: 0xfff0e4, flatShading: true })));
   const u = m.poe(R.ufo, -14, .2, 20, .6, .9); u.rotation.z = .18; m.mundo.bloco(-15, 20, 3.4, 3.4, 0, 1.5);
   // moradores: o T-Rex dá voltas do lado de fora e o dono de Marte observa
   if (R.trex) { const g = new THREE.Group(); g.add(R.trex.cena); m.cena.add(g); const mix = R.trex.mix; m.anima.push((dt, t) => { mix.update(dt); const w = t * .045; g.position.set(Math.cos(w) * 47, -.3, Math.sin(w) * 47); g.rotation.y = -w; }); }

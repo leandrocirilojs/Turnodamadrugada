@@ -54,7 +54,7 @@ js/hud.js           vida, munição, placar e avisos
 js/telas.js         menu, sala, opções e resultado
 js/som.js           sons
 js/recursos.js      carregamento dos modelos
-assets/             modelos, imagens, sons e fonte
+assets/             modelos, texturas, fotos das armas, sons e fonte
 lib/                Three.js r128 e PeerJS 1.5.5
 ```
 
