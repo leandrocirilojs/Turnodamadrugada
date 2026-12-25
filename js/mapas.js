@@ -5,7 +5,7 @@ import { R as REC } from './recursos.js';
 
 const TEX = {};
 const BASE = { madeira: '#9a6a40', metal: '#6d7885', chao: '#3d454f', teto: '#2b323c', piso: '#d9d4c8', parede: '#d8c9a4', tijolo: '#9c4a36', asfalto: '#4a4c50', concreto: '#8d8f88', areia: '#c8602f', rocha: '#8a3a1e', caixote: '#8a6238', liso: '#ffffff', grade: '#59616b' };
-const METROS = { asfalto: 5, metal: 4, chao: 2, areia: 7, tijolo: 2.4 }; // quantos metros cada foto cobre antes de repetir
+const METROS = { asfalto: 5, metal: 4, chao: 2, areia: 7, tijolo: 2.4, concreto: 4, parede: 4, teto: 5, piso: 3, madeira: 2, grade: 3 }; // quantos metros cada foto cobre antes de repetir
 function textura(k) {
   if (TEX[k]) return TEX[k];
   const foto = REC.tex && REC.tex[k];

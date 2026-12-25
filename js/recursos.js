@@ -25,7 +25,7 @@ function normaliza(cena, alt, eixo = 'y') { // centra, põe no chão e ajusta o 
   const t = b.getSize(V()), g = new THREE.Group(), w = new THREE.Group(); cena.position.sub(V((b.min.x + b.max.x) / 2, b.min.y, (b.min.z + b.max.z) / 2)); w.add(cena); w.scale.setScalar(alt / t[eixo]); g.add(w); return g;
 }
 // Fotos usadas como textura (assets/texturas). Se uma faltar, o mapa usa o desenho antigo dela.
-const TEXTURAS = ['asfalto', 'metal', 'chao', 'areia', 'tijolo', 'caixote'];
+const TEXTURAS = ['asfalto', 'metal', 'chao', 'areia', 'tijolo', 'caixote', 'concreto', 'parede', 'teto', 'piso', 'madeira', 'grade'];
 const imagem = n => new Promise(ok => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => ok(null); m.src = 'assets/texturas/' + n + '.jpg'; });
 export async function carrega(prog) {
   let n = 0; const T = 7, conta = p => p.then(x => { prog(++n / T); return x; });
