@@ -120,9 +120,19 @@ function camera(dt, t) {
   else { cam.position.copy(o); if (!L.ar) cam.position.y += Math.sin(t * 11) * .025 * (L.mexe || 0); }
   if (tremor > .002) { cam.position.x += (Math.random() - .5) * tremor; cam.position.y += (Math.random() - .5) * tremor; tremor *= Math.exp(-dt * 9); } cam.lookAt(cam.position.clone().add(d));
 }
+// Fotos das armas em 1ª pessoa, em assets/img. Basta a imagem 0 (parada): o fogo é desenhado por trás dela.
+// Se existirem também a 1 (clarão) e a 2 (fogo apagando), elas são usadas. Sem foto, aparece o modelo 3D.
+const foto = n => { const m = new Image(); m.src = 'assets/img/' + n + '.png'; return m; }, pronta = m => m.complete && m.naturalWidth > 0;
+const FOTOS = ['mao', 'escopeta', 'fuzil'].map(n => [0, 1, 2].map(i => foto(n + i))), FOGO = [foto('fogo1'), foto('fogo2')]; let luzMao = 1;
+const poeImg = (e, m) => { if (e.src !== m.src) e.src = m.src; };
 function visorPrimeira(t) {
-  const on = fase === 'jogo' && L.vivo && !cfg.terceira, img = $('mao'), png = on && L.arma === 0; img.style.display = png ? 'block' : 'none'; const bal = Math.sin(t * 11) * (L.mexe || 0); if (png) { const n = 'assets/img/mao' + (L.coice > .7 ? 1 : L.coice > .3 ? 2 : 0) + '.png'; if (!img.src.endsWith(n)) img.src = n; img.style.marginBottom = (L.rec > 0 ? -26 : bal * 1.6 - 1.5) + 'vh'; }
-  visor.visible = on && L.arma > 0; if (visor.visible) { if (visorArma !== L.arma) { visorArma = L.arma; visor.clear(); const a = modeloArma(L.arma); a.rotation.y = Math.PI; a.scale.setScalar(1.05); const m = new THREE.MeshLambertMaterial({ color: 0x4a5238 }), p = new THREE.MeshLambertMaterial({ color: 0xb98a66 }); for (const [x, y, z, r] of [[.05, -.13, .2, .25], [-.1, -.12, -.06, -.35]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.09, .09, .4), m), h = new THREE.Mesh(new THREE.BoxGeometry(.075, .07, .1), p); b.position.set(x, y, z); b.rotation.y = r; h.position.z = -.23; b.add(h); visor.add(b); } visor.add(a); } visor.position.set(.17, -.19 + bal * .008 - (L.rec > 0 ? .16 : 0), -.42 + L.coice * .06); visor.rotation.x = L.coice * .08 - (L.rec > 0 ? .5 : 0); }
+  const on = fase === 'jogo' && L.vivo && !cfg.terceira, F = FOTOS[L.arma], png = on && pronta(F[0]), img = $('mao'), fg = $('fogo'), bal = Math.sin(t * 11) * (L.mexe || 0), et = L.coice > .7 ? 1 : L.coice > .3 ? 2 : 0;
+  img.style.display = png ? 'block' : 'none'; const solto = png && et && !pronta(F[et]); fg.style.display = solto ? 'block' : 'none';
+  if (png) {
+    poeImg(img, et && !solto ? F[et] : F[0]); if (solto) { poeImg(fg, FOGO[et - 1]); fg.style.marginBottom = (ARMAS[L.arma].fogoY || 0) + 'vh'; }
+    img.style.marginBottom = (L.rec > 0 ? -26 : bal * 1.6 - 1.5 - (L.arma ? L.coice * 2.5 : 0)) + 'vh'; const l = mapa.amostra(L.x, L.y + 1.4, L.z), alvo = limita(.35 + (l.r + l.g + l.b) / 3 * .75, .5, 1.05); luzMao += (alvo - luzMao) * .1; img.style.filter = `brightness(${(et ? 1.08 : luzMao).toFixed(2)})`;
+  }
+  visor.visible = on && !png; if (visor.visible) { if (visorArma !== L.arma) { visorArma = L.arma; visor.clear(); const a = modeloArma(L.arma); a.rotation.y = Math.PI; a.scale.setScalar(1.05); const m = new THREE.MeshLambertMaterial({ color: 0x4a5238 }), p = new THREE.MeshLambertMaterial({ color: 0xb98a66 }); for (const [x, y, z, r] of [[.05, -.13, .2, .25], [-.1, -.12, -.06, -.35]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.09, .09, .4), m), h = new THREE.Mesh(new THREE.BoxGeometry(.075, .07, .1), p); b.position.set(x, y, z); b.rotation.y = r; h.position.z = -.23; b.add(h); visor.add(b); } visor.add(a); } visor.position.set(.17, -.19 + bal * .008 - (L.rec > 0 ? .16 : 0), -.42 + L.coice * .06); visor.rotation.x = L.coice * .08 - (L.rec > 0 ? .5 : 0); }
 }
 /* ---------- quadro ---------- */
 let ant = 0;

@@ -6,7 +6,7 @@ body{margin:0;background:#000;color:var(--papel);font:20px/1.15 VT,monospace;ove
 button,input,select{font:inherit;color:inherit}
 #v{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #vin,#dor{position:fixed;inset:0;pointer-events:none}#vin{background:radial-gradient(ellipse at center,transparent 58%,#0009 100%)}#dor{background:radial-gradient(ellipse at center,transparent 35%,#b01208 115%);opacity:0}
-#mao{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,125vh);image-rendering:pixelated;filter:brightness(.85);pointer-events:none;display:none}
+#mao,#fogo{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,125vh);pointer-events:none;display:none}
 .hud{pointer-events:none}.fora .hud,.fora .b,.fora #tabela{display:none!important}
 
 /* informação da partida */
@@ -18,7 +18,8 @@ button,input,select{font:inherit;color:inherit}
 #aviso{position:fixed;left:50%;top:27%;transform:translateX(-50%);font-size:30px;text-align:center;text-shadow:2px 2px #000;white-space:nowrap;opacity:0;color:var(--ambar)}
 #vit{position:fixed;left:calc(18px + var(--sl));bottom:calc(14px + var(--sb));width:150px;text-shadow:2px 2px #000}#vit b{font-size:44px;font-weight:400;line-height:.9}.barra{height:9px;background:#000a;box-shadow:0 0 0 1px #000}.barra i{display:block;height:100%;width:100%;background:var(--verde)}#vit.mal b{color:var(--verm)}#vit.mal i{background:var(--verm)}
 #mun{position:fixed;right:calc(20px + var(--sr));bottom:calc(14px + var(--sb));text-align:right;text-shadow:2px 2px #000;line-height:.95}#mun b{font-size:46px;font-weight:400}#mun small{font-size:20px;color:#cfc9b8}#armaN{display:block}
-.toque #mun{right:auto;left:50%;transform:translateX(-50%);bottom:calc(8px + var(--sb));text-align:center}.toque #mun b{font-size:36px}
+.toque #mun{right:auto;left:calc(184px + var(--sl));bottom:calc(12px + var(--sb));text-align:left}.canhoto.toque #mun{left:auto;right:calc(184px + var(--sr));text-align:right}
+@media(orientation:portrait){#mao,#fogo{width:175%}}.toque #mun b{font-size:36px}
 #ping{position:fixed;left:calc(66px + var(--sl));top:calc(12px + var(--st));font-size:16px;color:#aaa;text-shadow:1px 1px #000}
 #morto{position:fixed;inset:0;display:none;place-content:center;text-align:center;background:#1a000088;font-size:28px;text-shadow:2px 2px #000}#morto p{margin:0}#morto b{font-size:64px;font-weight:400;color:var(--ambar)}#morto.on{display:grid}
 #tabela{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;pointer-events:none;background:#000c;padding:12px 16px;z-index:5;width:min(92vw,460px)}#tabela.on{display:block}

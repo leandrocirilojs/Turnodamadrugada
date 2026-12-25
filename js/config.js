@@ -15,11 +15,12 @@ export const VIDA = 100, RENASCE = 3, PROTECAO = 2;
 export const VEL_ANDA = 3.6, VEL_CORRE = 6.4, PULO = 5.3, GRAVIDADE = 13.5;
 export const RAIO = .34, ALTURA = 1.8, OLHO = 1.6;
 
+// fogoY = sobe (+) ou desce (-) o clarão nas armas com foto, em % da altura da tela
 // int = segundos entre tiros, cab = multiplicador na cabeça, espalha = abertura dos tiros
 export const ARMAS = [
   { id: 'pistola',  nome: 'COLT',     dano: 26, cab: 2.1, int: .24, pente: 7,  reserva: Infinity, recarga: 1.25, espalha: .006, balas: 1, auto: false, alc: 70, coice: .012 },
-  { id: 'escopeta', nome: 'ESCOPETA', dano: 13, cab: 1.4, int: .85, pente: 6,  reserva: 18,       recarga: 1.9,  espalha: .055, balas: 8, auto: false, alc: 30, coice: .04 },
-  { id: 'fuzil',    nome: 'FUZIL',    dano: 17, cab: 1.8, int: .11, pente: 30, reserva: 90,       recarga: 1.8,  espalha: .018, balas: 1, auto: true,  alc: 70, coice: .008 },
+  { id: 'escopeta', nome: 'ESCOPETA', dano: 13, cab: 1.4, int: .85, pente: 6,  reserva: 18,       recarga: 1.9,  espalha: .055, balas: 8, auto: false, alc: 30, coice: .04, fogoY: 0 },
+  { id: 'fuzil',    nome: 'FUZIL',    dano: 17, cab: 1.8, int: .11, pente: 30, reserva: 90,       recarga: 1.8,  espalha: .018, balas: 1, auto: true,  alc: 70, coice: .008, fogoY: 0 },
 ];
 export const ITENS = {
   vida:     { nome: '+50 VIDA', cor: 0x40ff80, volta: 18 },
