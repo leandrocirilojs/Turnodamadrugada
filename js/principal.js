@@ -17,7 +17,8 @@ function usaMapa(id) {
 
 /* ---------- estado ---------- */
 let fase = 'carga', srv = null, rede = null, codigo = '', eu = -1, js = new Map(), mons = new Map(), horda = null, fimM = null, marcos = [], info = null, resta = 0, off = null, pausado = false, para = null, acorda = null, tremor = 0, tPing = 0, ultPing = null, mesaT = 0, tAlvo = 0, sobre = false;
-const L = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: 0, hp: VIDA, vivo: false, arma: 0, esp: 0, mun: [7, 0, 0], res: [Infinity, 0, 0], rec: 0, cool: 0, n: 0, abre: 0, volta: 0, passo: 0, coice: 0, ar: false, dCam: 3, matou: null };
+const PENTES = () => ARMAS.map((a, i) => i ? 0 : a.pente), RESERVAS = () => ARMAS.map((a, i) => i ? 0 : a.reserva), ter = () => !!cfg.terceira && !L.zoom; // ter = câmera atrás do soldado
+const L = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: 0, hp: VIDA, vivo: false, arma: 0, esp: 0, mun: PENTES(), res: RESERVAS(), gran: 2, zoom: 0, rec: 0, cool: 0, n: 0, abre: 0, volta: 0, passo: 0, coice: 0, ar: false, dCam: 3, matou: null };
 const envia = (m, v) => { if (srv) srv.recebe(0, m); else if (rede) rede.envia(m, v); };
 window.__mm = { get estado() { return { fase, eu, js, L, srv, mapa, codigo, rede, fx, cam, info, ent, mons, horda, marcos }; } }; // útil para depurar no console
 
@@ -58,7 +59,7 @@ function trata(m) {
       else if (m.fase === 'jogo') { if (fase !== 'jogo') entraNoJogo(m); }
       break;
     }
-    case 'nasce': { const q = js.get(m.id); if (!q || fase !== 'jogo') break; q.vivo = true; q.buf = []; q.arma = 0; Object.assign(q.e, { x: m.x, y: 0, z: m.z, yaw: m.yaw, pitch: 0 }); if (m.id === eu) { Object.assign(L, { x: m.x, y: 0, z: m.z, vy: 0, yaw: m.yaw, pitch: 0, hp: VIDA, vivo: true, arma: 0, esp: 0, mun: [7, 0, 0], res: [Infinity, 0, 0], rec: 0, cool: .2, n: m.n, coice: 0, abre: 0 }); H.morto(false); } break; }
+    case 'nasce': { const q = js.get(m.id); if (!q || fase !== 'jogo') break; q.vivo = true; q.buf = []; q.arma = 0; Object.assign(q.e, { x: m.x, y: 0, z: m.z, yaw: m.yaw, pitch: 0 }); if (m.id === eu) { Object.assign(L, { x: m.x, y: 0, z: m.z, vy: 0, yaw: m.yaw, pitch: 0, hp: VIDA, vivo: true, arma: 0, esp: 0, mun: PENTES(), res: RESERVAS(), gran: 2, zoom: 0, rec: 0, cool: .2, n: m.n, coice: 0, abre: 0 }); H.morto(false); } break; }
     case 'onda': H.aviso(m.c ? 'ONDA ' + m.n + ': CHEFÃO!' : 'ONDA ' + m.n, 2400); S.onda(); break;
     case 'limpa': { H.aviso('ONDA ' + m.n + ' VENCIDA!', 2200); S.limpou(); const h = m.hp.find(q => q[0] === eu); if (h) L.hp = h[1]; break; }
     case 'etapa': { if (fase === 'jogo') novaEtapa(m); break; }
@@ -73,7 +74,7 @@ function trata(m) {
       const v = mons.get(m.v), k = js.get(m.k); if (k) k.k = m.kk; if (!v) break; v.vivo = false; const G = v.T.modelo === 'golem'; S.morreM(v.e, !!v.T.pesado); if (G) { fx.lava(V(v.e.x, v.e.y + 1.2, v.e.z), 26, 6); fx.fumo(V(v.e.x, v.e.y + 1, v.e.z), 1.6, 1.3, .6); } else if (mapa) fx.poca({ x: v.e.x, y: mapa.mundo.chao(v.e.x, v.e.y + .2, v.e.z), z: v.e.z }); H.feedMonstro(k, v.nome, m.a, m.c, m.k === eu); if (m.k === eu) { S.abate(); if (v.T.chefe) H.aviso('CHEFÃO DERROTADO!', 2200); else if (m.c) H.aviso('NA CABEÇA!', 900); } break;
     }
     case 'caiu': {
-      const v = js.get(m.v), n = MONSTROS[m.tipo] ? MONSTROS[m.tipo].nome : 'Monstro'; if (v) { v.m = m.vm; v.vivo = false; S.morte(m.v === eu ? null : v.e); if (mapa) fx.poca({ x: v.e.x, y: mapa.mundo.chao(v.e.x, v.e.y + .2, v.e.z), z: v.e.z }); } H.feedQueda(v, n, m.v === eu);
+      const v = js.get(m.v), n = m.tipo === 'propria' ? 'Própria granada' : MONSTROS[m.tipo] ? MONSTROS[m.tipo].nome : 'Monstro'; if (v) { v.m = m.vm; v.vivo = false; S.morte(m.v === eu ? null : v.e); if (mapa) fx.poca({ x: v.e.x, y: mapa.mundo.chao(v.e.x, v.e.y + .2, v.e.z), z: v.e.z }); } H.feedQueda(v, n, m.v === eu);
       if (m.v === eu) { L.vivo = false; L.hp = 0; L.volta = m.volta === undefined ? null : m.volta; L.matou = m.k; ent.fogo = false; H.morto(true, n, '#ff9a5a'); if (cfg.vib && navigator.vibrate) navigator.vibrate([80, 40, 120]); } break;
     }
     case 's': {
@@ -81,16 +82,18 @@ function trata(m) {
       const a = performance.now(), o = a - m.T; off = off === null || o < off || o > off + 1500 ? o : off + 1.5; resta = m.r; for (const p of m.j) { const q = js.get(p[0]); if (!q || p[0] === eu) continue; if (!q.buf.length || m.T > q.buf[q.buf.length - 1].T) { q.buf.push({ T: m.T, x: p[1], y: p[2], z: p[3], yaw: p[4], pitch: p[5] }); if (q.buf.length > 12) q.buf.shift(); q.fl = p[6]; q.arma = p[7]; } } break;
     }
     case 'tiro': { if (m.id === eu || fase !== 'jogo') break; const q = js.get(m.id), o = V(...m.o); if (q && q.s) q.s.atira(); if (q) solta1(q, m.a); fx.fogo(o); S.tiro(m.a, o); for (const p of m.f) { const b = V(...p); fx.traco(o, b); impacto(b, m.f.length < 3 || Math.random() < .4); } fx.fumo(o, .35, .6, .3); break; }
+    case 'gran': { if (fase !== 'jogo') break; fx.granada(m.g, m.o, m.v, m.a); if (m.id !== eu) { const q = js.get(m.id); if (q && q.s) q.s.atira(); if (m.a === 5) { S.tiro(5, V(...m.o)); fx.fogo(V(...m.o)); } } break; }
+    case 'bum': { if (fase !== 'jogo') break; const p = V(...m.p); fx.explode(m.g, m.p, m.r); S.explode(p); const d = Math.hypot(p.x - L.x, p.z - L.z); if (d < 16) tremor = Math.max(tremor, .34 * (1 - d / 16)); if (cfg.vib && navigator.vibrate && d < 7) navigator.vibrate(90); break; }
     case 'dano': {
       const v = js.get(m.v), d = js.get(m.de) || mons.get(m.de); if (m.v === eu) { L.hp = m.hp; tremor = Math.max(tremor, .09); S.dano(); H.sangue(m.d); if (cfg.vib && navigator.vibrate) navigator.vibrate(60); H.dor(d ? angulo(L.yaw - Math.atan2(d.e.x - L.x, d.e.z - L.z)) : null); }
-      else if (v) fx.sangue(V(v.e.x, v.e.y + (m.c ? 1.65 : 1.2), v.e.z), m.c ? 12 : 6); if (m.de === eu) { H.acerto(!!m.c); S.acerto(m.c); } break;
+      else if (v) fx.sangue(V(v.e.x, v.e.y + (m.c ? 1.65 : 1.2), v.e.z), m.c ? 12 : 6); if (m.de === eu && m.v !== eu) { H.acerto(!!m.c); S.acerto(m.c); } break;
     }
     case 'morte': {
       const v = js.get(m.v), k = js.get(m.k); if (k) { k.k = m.kk; k.m = m.km; } if (v) { v.k = m.vk; v.m = m.vm; v.vivo = false; S.morte(m.v === eu ? null : v.e); if (mapa) fx.poca({ x: v.e.x, y: mapa.mundo.chao(v.e.x, v.e.y + .2, v.e.z), z: v.e.z }); } H.feed(k, v, m.a, m.c, m.k === eu || m.v === eu);
-      if (m.v === eu) { L.vivo = false; L.hp = 0; L.volta = RENASCE; L.matou = m.k; ent.fogo = false; H.morto(true, k && k.nome, k && CORES[k.cor]); if (cfg.vib && navigator.vibrate) navigator.vibrate([80, 40, 120]); }
-      if (m.k === eu) { S.abate(); H.aviso(m.s >= 2 ? ['', '', 'DUPLA!', 'TRIPLA!', 'QUÁDRUPLA!', 'IMPARÁVEL!'][Math.min(m.s, 5)] : m.c ? 'NA CABEÇA!' : 'ABATE'); } break;
+      if (m.v === eu) { L.vivo = false; L.hp = 0; L.volta = RENASCE; L.matou = m.k; ent.fogo = false; H.morto(true, m.k === eu ? 'sua própria granada' : k && k.nome, k && CORES[k.cor]); if (cfg.vib && navigator.vibrate) navigator.vibrate([80, 40, 120]); }
+      if (m.k === eu && m.v !== eu) { S.abate(); H.aviso(m.s >= 2 ? ['', '', 'DUPLA!', 'TRIPLA!', 'QUÁDRUPLA!', 'IMPARÁVEL!'][Math.min(m.s, 5)] : m.c ? 'NA CABEÇA!' : 'ABATE'); } break;
     }
-    case 'item': { const g = itens[m.i]; if (g) g.visible = !!m.on; if (!m.on && m.id === eu && mapa) { const tp = mapa.itens[m.i][0], A = ITENS[tp].arma; S.pega(); H.aviso(ITENS[tp].nome, 1100); if (A) { L.esp = L.arma = A; L.mun[A] = ARMAS[A].pente; L.res[A] = ARMAS[A].reserva; L.rec = 0; } else L.hp = m.hp; } break; }
+    case 'item': { const g = itens[m.i]; if (g) g.visible = !!m.on; if (!m.on && m.id === eu && mapa) { const tp = mapa.itens[m.i][0], A = ITENS[tp].arma; S.pega(); H.aviso(ITENS[tp].nome, 1100); if (A) { L.esp = L.arma = A; L.mun[A] = ARMAS[A].pente; L.res[A] = ARMAS[A].reserva; L.rec = 0; L.zoom = 0; } else if (tp === 'granada') L.gran = m.g; else L.hp = m.hp; } break; }
     case 'volta': L.x = m.x; L.y = m.y; L.z = m.z; break;
     case 'fim': fimM = m; tiraMarcos(); H.legenda(''); if (m.modo === 'campanha' && m.venceu) libera(m.cap + 2); fase = 'fim'; L.vivo = false; S.fim(); solta(); H.morto(false); H.aviso(m.modo ? m.venceu ? 'VITÓRIA!' : 'FIM DO TURNO' : 'FIM!', 1500); setTimeout(() => { if (fase !== 'fim') return; foraDoJogo(); T.resultado(js, eu, !!srv, fimM); }, 1500); break;
     case 'msg': if (fase === 'jogo') H.recado(m.m); else H.toast(m.m); break;
@@ -125,29 +128,33 @@ function noAlvo(o, d, max) { // primeiro jogador atingido pelo raio
 function impacto(b, brilha) { if (!mapa) return; const n = mapa.mundo.normal(b.x, b.y, b.z); if (brilha) fx.faisca(b); if (n) { fx.marca(b, n); if (brilha) fx.fumo(b, .22, .5, .3); } }
 // de onde a cápsula salta: ao lado da arma, na mão de quem atirou. A escopeta só solta depois de bombear
 function porta(q) {
-  const eu1 = q.id === eu && !cfg.terceira, e = q.id === eu ? L : q.e; if (!q.vivo) return null; const d = direcao(e.yaw, e.pitch), l = d.clone().cross(V(0, 1, 0)).normalize(), c = l.clone().cross(d), o = V(e.x, e.y + (eu1 ? OLHO : 1.42), e.z);
+  const eu1 = q.id === eu && !ter(), e = q.id === eu ? L : q.e; if (!q.vivo) return null; const d = direcao(e.yaw, e.pitch), l = d.clone().cross(V(0, 1, 0)).normalize(), c = l.clone().cross(d), o = V(e.x, e.y + (eu1 ? OLHO : 1.42), e.z);
   const p = o.clone().addScaledVector(d, eu1 ? .5 : .34).addScaledVector(l, eu1 ? .035 : .14); if (eu1) p.addScaledVector(c, -.12); const v = p.clone().sub(o), n = v.length(), t = mapa.mundo.raio(o.x, o.y, o.z, v.x / n, v.y / n, v.z / n, n); if (t < n) p.copy(o).addScaledVector(v, Math.max(0, t - .04) / n); return { p, d, l, c };
 }
-const solta1 = (q, a) => { if (q && cam.position.distanceToSquared(V(q.e.x, q.e.y, q.e.z)) < 700) fx.capsula(a, () => porta(q), a === 1 ? .36 : 0); };
+const solta1 = (q, a) => { if (q && cam.position.distanceToSquared(V(q.e.x, q.e.y, q.e.z)) < 700) { const k = [0, 1, 2, 0, 2][a]; if (k !== undefined) fx.capsula(k, () => porta(q), a === 1 ? .36 : a === 4 ? .5 : 0); } };
 const olho = () => V(L.x, L.y + OLHO, L.z);
-function pontoMirado(d) { const o = cam.position, ini = cfg.terceira ? Math.max(0, (L.x - o.x) * d.x + (L.y + 1.4 - o.y) * d.y + (L.z - o.z) * d.z) : 0, a = o.clone().addScaledVector(d, ini), t = mapa.mundo.raio(a.x, a.y, a.z, d.x, d.y, d.z, 90), h = noAlvo(a, d, t); return a.addScaledVector(d, h ? h.t : t); }
+function pontoMirado(d) { const o = cam.position, ini = ter() ? Math.max(0, (L.x - o.x) * d.x + (L.y + 1.4 - o.y) * d.y + (L.z - o.z) * d.z) : 0, a = o.clone().addScaledVector(d, ini), t = mapa.mundo.raio(a.x, a.y, a.z, d.x, d.y, d.z, 120), h = noAlvo(a, d, t); return a.addScaledVector(d, h ? h.t : t); }
 function atira() {
   const A = ARMAS[L.arma]; if (L.rec > 0 || L.cool > 0) return; if (L.mun[L.arma] <= 0) { recarrega(); return; } L.mun[L.arma]--; L.cool = A.int; const o = olho(); let base = direcao(L.yaw, L.pitch);
   if (cfg.ajuda && toque()) { let md = .085; for (const q of (horda ? mons : js).values()) { if (q.id === eu || !q.vivo || !q.s) continue; const v = V(q.e.x, q.e.y + 1.2, q.e.z).sub(cam.position), a = v.angleTo(base); if (a < md && mapa.mundo.ve(o.x, o.y, o.z, q.e.x, q.e.y + 1.2, q.e.z)) { md = a; base = v.normalize(); } } }
   const cx = V(0, 1, 0).cross(base).normalize(), cy = base.clone().cross(cx), fim = [], ac = new Map(), boca = o.clone().addScaledVector(base, .75).addScaledVector(cx, -.12); boca.y -= .18;
-  for (let i = 0; i < A.balas; i++) {
-    const e = A.espalha + L.abre, r = Math.sqrt(Math.random()) * e, g = Math.random() * 6.283, d = base.clone().addScaledVector(cx, Math.cos(g) * r).addScaledVector(cy, Math.sin(g) * r).normalize(), p = pontoMirado(d), v = p.clone().sub(o), dist = v.length(); v.normalize();
+  if (L.arma === 5) { const alvo = pontoMirado(base), v = alvo.sub(boca), d = v.length(); v.normalize().multiplyScalar(26); v.y += Math.min(5, d * .17); envia({ t: 'gran', a: 5, o: boca.toArray(), v: v.toArray() }); }
+  else for (let i = 0; i < A.balas; i++) {
+    const e = (A.semMira && !L.zoom ? A.semMira : A.espalha) + L.abre, r = Math.sqrt(Math.random()) * e, g = Math.random() * 6.283, d = base.clone().addScaledVector(cx, Math.cos(g) * r).addScaledVector(cy, Math.sin(g) * r).normalize(), p = pontoMirado(d), v = p.clone().sub(o), dist = v.length(); v.normalize();
     const t = mapa.mundo.raio(o.x, o.y, o.z, v.x, v.y, v.z, Math.min(A.alc, dist + 3)), h = noAlvo(o, v, t), b = o.clone().addScaledVector(v, h ? h.t : t); fim.push([b.x, b.y, b.z].map(n => +n.toFixed(2))); fx.traco(boca, b);
     if (h) { const c = ac.get(h.q.id) || [0, 0]; c[h.cab]++; ac.set(h.q.id, c); } else if (t < A.alc) impacto(b, A.balas < 3 || i < 3);
   }
-  if (cfg.terceira) { fx.fogo(boca); fx.fumo(boca, .35, .6, .3); } else fx.fumo(o.clone().addScaledVector(base, 1.5).add(V(0, -.12, 0)), .4, .7, .22); S.tiro(L.arma); const q = js.get(eu); if (q && q.s) q.s.atira(); solta1(q, L.arma); L.abre = Math.min(.05, L.abre + A.coice * .7); L.pitch = limita(L.pitch + A.coice, -1.35, 1.2); L.coice = 1; tremor = Math.max(tremor, A.coice * .8); if (cfg.vib && toque() && navigator.vibrate) navigator.vibrate(12);
-  envia({ t: 'tiro', a: L.arma, o: [boca.x, boca.y, boca.z].map(n => +n.toFixed(2)), f: fim, h: [...ac].map(([id, c]) => [id, ...c]) }); if (!L.mun[L.arma]) recarrega();
+  if (ter()) { fx.fogo(boca); fx.fumo(boca, .35, .6, .3); } else fx.fumo(o.clone().addScaledVector(base, 1.5).add(V(0, -.12, 0)), .4, .7, .22); S.tiro(L.arma); const q = js.get(eu); if (q && q.s) q.s.atira(); solta1(q, L.arma); L.abre = Math.min(.05, L.abre + A.coice * .7); L.pitch = limita(L.pitch + A.coice, -1.35, 1.2); L.coice = 1; tremor = Math.max(tremor, A.coice * .8); if (cfg.vib && toque() && navigator.vibrate) navigator.vibrate(12);
+  if (L.arma !== 5) envia({ t: 'tiro', a: L.arma, o: [boca.x, boca.y, boca.z].map(n => +n.toFixed(2)), f: fim, h: [...ac].map(([id, c]) => [id, ...c]) }); if (!L.mun[L.arma]) recarrega();
 }
-function recarrega() { const A = ARMAS[L.arma]; if (L.rec > 0 || L.mun[L.arma] >= A.pente) return; if (L.res[L.arma] <= 0) { if (!L.mun[L.arma]) { L.arma = 0; L.esp = 0; } return; } L.rec = A.recarga; S.recarga(); }
+function jogaGranada() {
+  if (!L.gran || L.coolG > 0) return; L.gran--; L.coolG = .65; const d = direcao(L.yaw, limita(L.pitch + .12, -1.3, 1.3)), o = olho().addScaledVector(d, .3), alvo = ter() ? pontoMirado(direcao(L.yaw, L.pitch)).sub(o).normalize() : d; alvo.y += ter() ? .14 : 0; o.y -= .1; const v = alvo.normalize().multiplyScalar(11.5); v.y += 1.5; envia({ t: 'gran', a: 6, o: o.toArray(), v: v.toArray() }); S.pino(); if (L.rec <= 0) L.cool = Math.max(L.cool, .3); const q = js.get(eu); if (q && q.s) q.s.atira();
+}
+function recarrega() { const A = ARMAS[L.arma]; if (L.rec > 0 || L.mun[L.arma] >= A.pente) return; L.zoom = 0; if (L.res[L.arma] <= 0) { if (!L.mun[L.arma]) { L.arma = 0; L.esp = 0; } return; } L.rec = A.recarga; S.recarga(); }
 
 /* ---------- meu soldado ---------- */
 function controla(dt) {
-  L.cool -= dt; L.abre = Math.max(0, L.abre - dt * .09); L.coice = Math.max(0, L.coice - dt * 6); if (L.rec > 0 && (L.rec -= dt) <= 0) { const A = ARMAS[L.arma], n = Math.min(A.pente - L.mun[L.arma], L.res[L.arma]); L.mun[L.arma] += n; L.res[L.arma] -= n; }
+  L.cool -= dt; L.coolG = Math.max(0, (L.coolG || 0) - dt); if (ent.gran && !pausado) jogaGranada(); if (ent.mira && L.arma === 4 && L.rec <= 0) { L.zoom = L.zoom ? 0 : 1; S.bip(L.zoom ? 900 : 650); } if (L.arma !== 4) L.zoom = 0; L.abre = Math.max(0, L.abre - dt * .09); L.coice = Math.max(0, L.coice - dt * 6); if (L.rec > 0 && (L.rec -= dt) <= 0) { const A = ARMAS[L.arma], n = Math.min(A.pente - L.mun[L.arma], L.res[L.arma]); L.mun[L.arma] += n; L.res[L.arma] -= n; }
   L.yaw += ent.yaw; L.pitch = limita(L.pitch + ent.pitch, -1.35, 1.2); ent.yaw = ent.pitch = 0;
   if (ent.camera) cfg.terceira = +!cfg.terceira; if (ent.troca && L.esp) { const n = ent.troca === 'a' ? 0 : ent.troca === 'b' ? L.esp : L.arma ? 0 : L.esp; if (n !== L.arma) { L.arma = n; L.rec = 0; L.cool = .3; S.bip(500); } } if (ent.rec) recarrega();
   const a = pausado ? { x: 0, y: 0 } : anda(), M = mapa.mundo, mexe = Math.hypot(a.x, a.y), corre = a.corre && a.y > .1 && !ent.fogo, v = (corre ? VEL_CORRE : VEL_ANDA) * dt, s = Math.sin(L.yaw), c = Math.cos(L.yaw);
@@ -155,24 +162,24 @@ function controla(dt) {
   if (ent.pulo && !L.ar) { L.vy = PULO; L.ar = true; } const ch = M.chao(L.x, L.y, L.z);
   if (L.ar) { L.vy -= GRAVIDADE * dt; const ny = L.y + L.vy * dt; if (L.vy > 0 && !M.livre(L.x, ny, L.z, .3, 1.8, .1)) L.vy = 0; else L.y = ny; const c2 = M.chao(L.x, Math.max(L.y, ch - .3), L.z); if (L.vy <= 0 && L.y <= c2) { L.y = c2; L.ar = false; L.vy = 0; S.passo(null, mapa.id); } } else if (ch < L.y - .4) { L.ar = true; L.vy = 0; } else L.y += (ch - L.y) * Math.min(1, dt * 16);
   if (mexe > .2 && !L.ar && (L.passo += dt * mexe) > (corre ? .29 : .43)) { L.passo = 0; S.passo(null, mapa.id); } L.mexe = L.ar ? .5 : mexe * (corre ? 1 : .5);
-  if (!pausado && (ARMAS[L.arma].auto ? ent.fogo : ent.clique || ent.fogo && toque())) atira(); ent.clique = ent.pulo = ent.rec = ent.camera = false; ent.troca = 0;
-  mapa.itens.forEach(([t, x, y, z], i) => { if (itens[i].visible && Math.hypot(x - L.x, z - L.z) < 1.2 && Math.abs(y - L.y) < 1.2 && !(t === 'vida' && L.hp >= VIDA) && performance.now() - (itens[i].userData.t || 0) > 400) { itens[i].userData.t = performance.now(); meuPasso(); envia({ t: 'pega', i }); } });
+  if (!pausado && (ARMAS[L.arma].auto ? ent.fogo : ent.clique || ent.fogo && toque())) atira(); ent.clique = ent.pulo = ent.rec = ent.camera = ent.gran = ent.mira = false; ent.troca = 0;
+  mapa.itens.forEach(([t, x, y, z], i) => { if (itens[i].visible && Math.hypot(x - L.x, z - L.z) < 1.2 && Math.abs(y - L.y) < 1.2 && !(t === 'vida' && L.hp >= VIDA) && !(t === 'granada' && L.gran >= 4) && performance.now() - (itens[i].userData.t || 0) > 400) { itens[i].userData.t = performance.now(); meuPasso(); envia({ t: 'pega', i }); } });
 }
 function camera(dt, t) {
   if (fase !== 'jogo' && fase !== 'fim') { const [a, b] = mapa.camera(t); cam.position.copy(a); cam.lookAt(b); return; }
-  const d = direcao(L.yaw, L.pitch), o = V(L.x, L.y + (cfg.terceira ? 1.62 : OLHO), L.z), W = mapa.mundo;
+  const d = direcao(L.yaw, L.pitch), o = V(L.x, L.y + (ter() ? 1.62 : OLHO), L.z), W = mapa.mundo;
   if (!L.vivo) { const k = js.get(L.matou) || mons.get(L.matou); if (k && k.vivo) { const y = Math.atan2(k.e.x - L.x, k.e.z - L.z); L.yaw += angulo(y - L.yaw) * Math.min(1, dt * 3); } const e = V(L.x, L.y + 2.6, L.z).addScaledVector(direcao(L.yaw, 0), -Math.min(3.4, W.raio(L.x, L.y + 1.8, L.z, -Math.sin(L.yaw), 0, -Math.cos(L.yaw), 3.6) - .25)); cam.position.lerp(e, Math.min(1, dt * 5)); cam.lookAt(L.x + Math.sin(L.yaw) * 4, L.y + 1, L.z + Math.cos(L.yaw) * 4); return; }
-  if (cfg.terceira) { const lado = V(-Math.cos(L.yaw), 0, Math.sin(L.yaw)), k = Math.min(.5, W.raio(o.x, o.y, o.z, lado.x, 0, lado.z, .75) - .2), p = o.clone().addScaledVector(lado, Math.max(0, k)), q = Math.max(.35, W.raio(p.x, p.y, p.z, -d.x, -d.y, -d.z, 3) - .22); L.dCam = q < L.dCam ? q : L.dCam + (q - L.dCam) * Math.min(1, dt * 5); cam.position.copy(p).addScaledVector(d, -L.dCam); cam.position.y = Math.max(.15, cam.position.y + .12); }
+  if (ter()) { const lado = V(-Math.cos(L.yaw), 0, Math.sin(L.yaw)), k = Math.min(.5, W.raio(o.x, o.y, o.z, lado.x, 0, lado.z, .75) - .2), p = o.clone().addScaledVector(lado, Math.max(0, k)), q = Math.max(.35, W.raio(p.x, p.y, p.z, -d.x, -d.y, -d.z, 3) - .22); L.dCam = q < L.dCam ? q : L.dCam + (q - L.dCam) * Math.min(1, dt * 5); cam.position.copy(p).addScaledVector(d, -L.dCam); cam.position.y = Math.max(.15, cam.position.y + .12); }
   else { cam.position.copy(o); if (!L.ar) cam.position.y += Math.sin(t * 11) * .025 * (L.mexe || 0); }
   if (tremor > .002) { cam.position.x += (Math.random() - .5) * tremor; cam.position.y += (Math.random() - .5) * tremor; tremor *= Math.exp(-dt * 9); } cam.lookAt(cam.position.clone().add(d));
 }
 // Fotos das armas em 1ª pessoa, em assets/img. Basta a imagem 0 (parada): o fogo é desenhado por trás dela.
 // A Colt tem também a 1 (clarão) e a 2 (fogo apagando). Se a foto não carregar, aparece o modelo 3D.
 const foto = n => { const m = new Image(); m.src = 'assets/img/' + n + '.png'; return m; }, pronta = m => !!m && m.complete && m.naturalWidth > 0;
-const FOTOS = [['mao0', 'mao1', 'mao2'], ['escopeta0'], ['fuzil0']].map(l => l.map(foto)), FOGO = [foto('fogo1'), foto('fogo2')]; let luzMao = 1;
+const FOTOS = [['mao0', 'mao1', 'mao2'], ['escopeta0'], ['fuzil0'], ['fuzil0'], ['escopeta0'], ['escopeta0']].map(l => l.map(foto)), FOGO = [foto('fogo1'), foto('fogo2')]; let luzMao = 1;
 const poeImg = (e, m) => { if (e.src !== m.src) e.src = m.src; };
 function visorPrimeira(t) {
-  const on = fase === 'jogo' && L.vivo && !cfg.terceira, F = FOTOS[L.arma], png = on && pronta(F[0]), img = $('mao'), fg = $('fogo'), bal = Math.sin(t * 11) * (L.mexe || 0), et = L.coice > .7 ? 1 : L.coice > .3 ? 2 : 0;
+  const on = fase === 'jogo' && L.vivo && !cfg.terceira && !L.zoom, F = FOTOS[L.arma], png = on && pronta(F[0]), img = $('mao'), fg = $('fogo'), bal = Math.sin(t * 11) * (L.mexe || 0), et = L.coice > .7 ? 1 : L.coice > .3 ? 2 : 0;
   img.style.display = png ? 'block' : 'none'; const solto = png && et && !pronta(F[et]); fg.style.display = solto ? 'block' : 'none';
   if (png) {
     poeImg(img, et && !solto ? F[et] : F[0]); if (solto) { poeImg(fg, FOGO[et - 1]); fg.style.marginBottom = (ARMAS[L.arma].fogoY || 0) + 'vh'; }
@@ -191,16 +198,17 @@ function quadro(ms) {
     if (!jogo) { if (q.s) q.s.g.visible = false; continue; } if (!q.s) { q.s = new Soldado(CORES[q.cor], q.id === eu ? '' : q.nome); cena.add(q.s.g); q.novo = true; } const e = q.e;
     if (q.id === eu) Object.assign(e, { x: L.x, y: L.y, z: L.z, yaw: L.yaw, pitch: L.pitch, ar: L.ar, rec: L.rec > 0, vivo: L.vivo });
     else { const b = q.buf; if (b.length) { let i = b.length - 1; while (i > 0 && b[i].T > T0) i--; const a = b[i], c = b[i + 1]; if (c && T0 > a.T) { const k = (T0 - a.T) / (c.T - a.T); if (Math.hypot(c.x - a.x, c.z - a.z) > 4) Object.assign(e, { x: c.x, y: c.y, z: c.z }); else { e.x = a.x + (c.x - a.x) * k; e.y = a.y + (c.y - a.y) * k; e.z = a.z + (c.z - a.z) * k; } e.yaw = a.yaw + angulo(c.yaw - a.yaw) * k; e.pitch = a.pitch + (c.pitch - a.pitch) * k; } else Object.assign(e, { x: a.x, y: a.y, z: a.z, yaw: a.yaw, pitch: a.pitch }); } e.ar = !!(q.fl & 1); e.rec = !!(q.fl & 2); e.vivo = q.vivo; }
-    q.s.trocaArma(q.id === eu ? L.arma : q.arma); q.s.atualiza(dt, e, mapa); q.s.g.visible = q.id !== eu || !L.vivo || !!cfg.terceira && L.dCam > .7; if (q.id !== eu && q.vivo && q.s.amp > .3 && (q.ps = (q.ps || 0) + dt) > .33) { q.ps = 0; S.passo(e, mapa.id); }
+    q.s.trocaArma(q.id === eu ? L.arma : q.arma); q.s.atualiza(dt, e, mapa); q.s.g.visible = q.id !== eu || !L.vivo || ter() && L.dCam > .7; if (q.id !== eu && q.vivo && q.s.amp > .3 && (q.ps = (q.ps || 0) + dt) > .33) { q.ps = 0; S.passo(e, mapa.id); }
   }
   for (const q of [...mons.values()]) {
     if (!jogo) { if (q.s) q.s.g.visible = false; continue; } if (!q.s) { if (!temMonstros()) continue; q.s = new Monstro(q.tipo); cena.add(q.s.g); } const e = q.e, b = q.buf; q.s.g.visible = true; e.vivo = q.vivo;
     if (b.length && q.vivo) { let i = b.length - 1; while (i > 0 && b[i].T > T0) i--; const a = b[i], c = b[i + 1]; if (c && T0 > a.T) { const k = Math.hypot(c.x - a.x, c.z - a.z) > 3 ? 1 : (T0 - a.T) / (c.T - a.T); e.x = a.x + (c.x - a.x) * k; e.y = a.y + (c.y - a.y) * k; e.z = a.z + (c.z - a.z) * k; e.yaw = a.yaw + angulo(c.yaw - a.yaw) * k; } else Object.assign(e, { x: a.x, y: a.y, z: a.z, yaw: a.yaw }); }
     if (q.vivo && (q.tr -= dt) < 0) { q.tr = 4 + Math.random() * 7; S.rosna(e, !!q.T.pesado); } if (q.s.atualiza(dt, e, mapa)) { q.s.solta(cena); mons.delete(q.id); }
   }
+  { const z = fase === 'jogo' && L.vivo && L.zoom, f = z ? 17 : 68; if (Math.abs(cam.fov - f) > .1) { cam.fov += (f - cam.fov) * Math.min(1, dt * 16); if (Math.abs(cam.fov - f) < .3) cam.fov = f; cam.updateProjectionMatrix(); } $('luneta').classList.toggle('on', !!z); document.body.classList.toggle('luneta', !!z); }
   camera(dt, t); visorPrimeira(t); if (jogo) for (const q of js.values()) if (q.s && q.s.nome) { const k = limita(cam.position.distanceTo(q.s.g.position) / 8, 1, 3.2); q.s.nome.scale.set(1.5 * k, .28 * k, 1); q.s.nome.position.y = 2 + .12 * k; } fx.atualiza(dt, mapa); for (const f of mapa.anima) f(dt, t); itens.forEach((g, i) => { if (g.visible) { g.userData.n.rotation.y = t * 1.6 + i; g.userData.n.position.y = .9 + Math.sin(t * 2 + i) * .08; } });
   Som.ouvinte(L.x, L.z, L.yaw);
-  if (fase === 'jogo') { apontaAlvo(); for (const g of marcos) if (g && g.userData.n) { g.userData.n.rotation.y = t * 1.8; g.userData.n.position.y = .95 + Math.sin(t * 2) * .07; } if (info) H.status(L, resta, js, eu, info.sala.abates, horda); if ((tAlvo -= dt) <= 0 && L.vivo) { tAlvo = .06; const d = direcao(L.yaw, L.pitch), o = cam.position, w = mapa.mundo.raio(o.x, o.y, o.z, d.x, d.y, d.z, 60); sobre = !!noAlvo(o, d, w); sensibilidade(sobre && toque() && cfg.ajuda ? .55 : 1); } H.mira(5 + (ARMAS[L.arma].espalha + L.abre) * 260 + (L.mexe || 0) * 3, sobre); if ((mesaT -= dt) <= 0 || ent.placar !== mesaV) { mesaT = .4; mesaV = ent.placar; H.placar(ent.placar, js, eu, !!horda); } }
+  if (fase === 'jogo') { apontaAlvo(); for (const g of marcos) if (g && g.userData.n) { g.userData.n.rotation.y = t * 1.8; g.userData.n.position.y = .95 + Math.sin(t * 2) * .07; } if (info) H.status(L, resta, js, eu, info.sala.abates, horda); if ((tAlvo -= dt) <= 0 && L.vivo) { tAlvo = .06; const d = direcao(L.yaw, L.pitch), o = cam.position, w = mapa.mundo.raio(o.x, o.y, o.z, d.x, d.y, d.z, 60); sobre = !!noAlvo(o, d, w); sensibilidade((sobre && toque() && cfg.ajuda ? .55 : 1) * (L.zoom ? .3 : 1)); } H.mira(5 + (ARMAS[L.arma].espalha + L.abre) * 260 + (L.mexe || 0) * 3, sobre); if ((mesaT -= dt) <= 0 || ent.placar !== mesaV) { mesaT = .4; mesaV = ent.placar; H.placar(ent.placar, js, eu, !!horda); } }
   tela.render(cena, cam);
 }
 let mesaV = false;

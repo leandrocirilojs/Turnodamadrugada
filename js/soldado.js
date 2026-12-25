@@ -10,6 +10,9 @@ const PEGA = [
   { arma: [-.02, .0, .47], dir: [-.035, -.012, .455], esq: [.02, -.025, .45] },
   { arma: [-.08, -.035, .25], dir: [-.085, -.045, .235], esq: [-.05, .0, .58] },
   { arma: [-.08, -.02, .28], dir: [-.085, -.05, .27], esq: [-.045, .005, .56] },
+  { arma: [-.07, -.02, .32], dir: [-.075, -.06, .305], esq: [-.04, -.015, .56] },
+  { arma: [-.08, -.035, .25], dir: [-.085, -.06, .235], esq: [-.045, -.01, .55] },
+  { arma: [-.08, -.05, .26], dir: [-.085, -.09, .25], esq: [-.045, -.1, .55] },
 ];
 function prepara() {
   const d = R.corpo; geo = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', d.p, 3], ['normal', d.n, 3], ['uv', d.u, 2]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(a, n));

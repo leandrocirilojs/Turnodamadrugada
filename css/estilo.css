@@ -60,3 +60,8 @@ table.pl{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.
 #legenda.on{opacity:1}@media(orientation:portrait){#legenda{max-width:86vw;top:15%;bottom:auto}}
 .caps{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px;width:100%;max-width:760px;margin:6px 0 10px}.caps button{text-align:left;padding:9px 13px;background:#0009;border:1px solid #fff3;color:inherit;font:inherit;font-size:21px;cursor:pointer}.caps button small{display:block;font-size:16px;opacity:.75;margin-top:2px}.caps button.ok{border-color:#4fd06a}.caps button.novo{border-color:#ffc23a;background:#3a2c08c0}.caps button:disabled{opacity:.38;cursor:default}
 @media(orientation:portrait){#lider{max-width:50vw;margin:0 auto;white-space:normal;line-height:1.15}}
+
+/* granada e luneta */
+#bG{--x:20px;--y:190px;--d:60px;font-size:15px}#bZ{--x:184px;--y:74px;--d:62px}#bG.vazio{opacity:.4}#gr{display:block;margin-top:2px;color:#b8d060!important}
+#luneta{position:fixed;inset:0;display:none;pointer-events:none;background:radial-gradient(circle at 50% 50%,#0000 0 41vmin,#000c 42vmin,#000 43vmin)}
+#luneta.on{display:block}#luneta::before,#luneta::after{content:"";position:absolute;background:#000c}#luneta::before{left:50%;top:8vmin;bottom:8vmin;width:1.5px}#luneta::after{top:50%;left:calc(50% - 42vmin);width:84vmin;height:1.5px}.luneta #mira{display:none}

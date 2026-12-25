@@ -42,7 +42,7 @@ const foto = u => new Promise((ok, no) => { const m = new Image(); m.onload = ()
 // corpo do soldado e armas vistas de fora
 async function tropa() {
   const p = 'assets/soldado/', j = n => baixa(p + n + '.json').then(r => r.json()); [R.corpo, R.corpoFoto] = await Promise.all([j('corpo'), foto(p + 'corpo.webp')]);
-  R.perfil = {}; await Promise.all([['pistola', 0], ['escopeta', 1], ['fuzil', 2]].map(async ([n, i]) => { const [d, f] = await Promise.all([j(n), foto(p + n + '.webp')]); d.foto = f; R.perfil[i] = d; }));
+  R.perfil = {}; await Promise.all([['pistola', 0], ['escopeta', 1], ['fuzil', 2], ['smg', 3], ['rifle', 4], ['lanca', 5]].map(async ([n, i]) => { const [d, f] = await Promise.all([j(n), foto(p + n + '.webp')]); d.foto = f; R.perfil[i] = d; }));
 }
 export async function carrega(prog) {
   let n = 0; const T = 5, conta = p => p.then(x => { prog(++n / T); return x; });

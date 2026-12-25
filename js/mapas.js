@@ -309,4 +309,15 @@ function marte(R) {
   return m;
 }
 const FABRICA = { posto, nave, marte, hospital, floresta, metro };
-export const criaMapa = (id, recursos) => (FABRICA[id] || posto)(recursos);
+// armas novas e granadas de cada fase: [tipo, x, y, z]
+const EXTRAS = {
+  posto: [['smg', -11, 0, 18.5], ['rifle', 21.5, 0, -6.5], ['lanca', -21.8, 0, -18.5], ['granada', 5.4, 0, -18.4], ['granada', -14, 0, 3.5], ['granada', 14.5, 0, 14.5]],
+  nave: [['smg', -7, 0, -19.5], ['rifle', 0, 0, 23.4], ['lanca', 17.5, 0, -7], ['granada', -6.2, 0, 4], ['granada', 7.2, 0, 19.5], ['granada', -19, 0, -13.5]],
+  marte: [['smg', 9, 0, 16.5], ['rifle', -24.5, 0, 22.5], ['lanca', 0, 0, -23], ['granada', -9, 0, -16], ['granada', 18.5, 0, 0], ['granada', -16.5, 0, 14]],
+  hospital: [['smg', -4.6, 0, 18.8], ['rifle', 0, 0, -17.4], ['lanca', 14.4, 0, 17.4], ['granada', 17.6, 0, -4.4], ['granada', -19.4, 0, 14.6], ['granada', 0, 0, 16.4]],
+  floresta: [['smg', 20.5, 0, 9], ['rifle', -11, 0, -15], ['lanca', -24.5, 0, 24.8], ['granada', 5.4, 0, -10], ['granada', -21, 0, 7], ['granada', 11, 0, 20]],
+  metro: [['smg', -20, 0, 9.6], ['rifle', 24.5, 0, -5], ['lanca', 23.6, 0, 9], ['granada', -5, 0, -9], ['granada', 14.6, 0, 11.8], ['granada', -16, 0, -5.2]],
+};
+export function criaMapa(id, recursos) {
+  const m = (FABRICA[id] || posto)(recursos), W = m.mundo; if (!W.grade) W.preparaGrade(); for (let [t, x, y, z] of EXTRAS[m.id] || []) { if (!W.livre(x, y, z, .36)) { const c = W.celula(x, z); if (c < 0) continue; x = ((c / W.gz | 0) + .5) / 2 - W.lx; z = (c % W.gz + .5) / 2 - W.lz; } m.itens.push([t, x, y, z]); } return m; // se o ponto cair num móvel, vai para o lugar livre mais perto
+}

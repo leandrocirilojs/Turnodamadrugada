@@ -1,5 +1,5 @@
 // Ajustes gerais do jogo. É o arquivo mais fácil de mexer.
-export const VERSAO = 8;                       // mude quando alterar as regras: versões diferentes não se misturam
+export const VERSAO = 9;                       // mude quando alterar as regras: versões diferentes não se misturam
 export const PREFIXO = 'turno-madrugada-mm-';  // identifica as salas deste jogo no servidor público do PeerJS
 export const MAX_JOGADORES = 8;
 
@@ -21,11 +21,19 @@ export const ARMAS = [
   { id: 'pistola',  nome: 'COLT',     dano: 26, cab: 2.1, int: .24, pente: 7,  reserva: Infinity, recarga: 1.25, espalha: .006, balas: 1, auto: false, alc: 70, coice: .012 },
   { id: 'escopeta', nome: 'ESCOPETA', dano: 13, cab: 1.4, int: .85, pente: 6,  reserva: 18,       recarga: 1.9,  espalha: .055, balas: 8, auto: false, alc: 30, coice: .04, fogoY: 0 },
   { id: 'fuzil',    nome: 'FUZIL',    dano: 17, cab: 1.8, int: .11, pente: 30, reserva: 90,       recarga: 1.8,  espalha: .018, balas: 1, auto: true,  alc: 70, coice: .008, fogoY: 0 },
+  { id: 'smg',      nome: 'SUBMETRALHADORA', dano: 12, cab: 1.7, int: .072, pente: 35, reserva: 140, recarga: 1.5, espalha: .027, balas: 1, auto: true, alc: 50, coice: .005, fogoY: 0 },
+  { id: 'rifle',    nome: 'RIFLE',    dano: 95, cab: 2.3, int: 1.2, pente: 5,  reserva: 20,       recarga: 2.3,  espalha: .0008, semMira: .035, balas: 1, auto: false, alc: 120, coice: .045, fogoY: 0 },
+  { id: 'lanca',    nome: 'LANÇA-GRANADAS', dano: 125, cab: 1, int: .85, pente: 6, reserva: 6,    recarga: 2.8,  espalha: .004, balas: 1, auto: false, alc: 90, coice: .05, fogoY: 0 },
+  { id: 'granada',  nome: 'GRANADA',  dano: 170, cab: 1, int: .7, pente: 4,  reserva: 0,         recarga: 1,    espalha: 0, balas: 0, auto: false, alc: 60, coice: 0 }, // só para o placar e o registro de mortes
 ];
 export const ITENS = {
   vida:     { nome: '+50 VIDA', cor: 0x40ff80, volta: 18 },
-  escopeta: { nome: 'ESCOPETA', cor: 0xffc23a, volta: 22, arma: 1 },
-  fuzil:    { nome: 'FUZIL',    cor: 0x40c0ff, volta: 30, arma: 2 },
+  escopeta: { nome: 'ESCOPETA', cor: 0xffc23a, volta: 22, arma: 1, bot: 1 },
+  fuzil:    { nome: 'FUZIL',    cor: 0x40c0ff, volta: 30, arma: 2, bot: 1 },
+  smg:      { nome: 'SUBMETRALHADORA', cor: 0xb070ff, volta: 28, arma: 3, bot: 1 },
+  rifle:    { nome: 'RIFLE DE PRECISÃO', cor: 0xff5a90, volta: 40, arma: 4 },
+  lanca:    { nome: 'LANÇA-GRANADAS', cor: 0xff6a20, volta: 55, arma: 5 },
+  granada:  { nome: '+2 GRANADAS', cor: 0x9ac040, volta: 26 },
 };
 // Modo Monstros. hp = vida, vel = m/s, dano por golpe, alc = alcance do golpe, golpe = duração (s), raio = largura, esc = tamanho,
 // desde = a partir de que onda aparece, peso = quanto vale na conta da onda, partes = [altura, raio, é cabeça?, quanto fica à frente]
