@@ -50,16 +50,16 @@ export class Mundo {
     return d < .01 || this.raio(ax, ay, az, dx / d, dy / d, dz / d, d) >= d - .05;
   }
 
-  // grade de 1 m no nível do chão, para os bots acharem caminho
+  // grade de 0,5 m no nível do chão, para bots e monstros acharem caminho sem atravessar parede fina
   preparaGrade() {
-    this.gx = Math.floor(this.lx * 2); this.gz = Math.floor(this.lz * 2);
+    this.gx = Math.floor(this.lx * 4); this.gz = Math.floor(this.lz * 4);
     this.grade = new Uint8Array(this.gx * this.gz);
-    for (let i = 0; i < this.gx; i++) for (let j = 0; j < this.gz; j++) this.grade[i * this.gz + j] = this.livre(i - this.lx + .5, 0, j - this.lz + .5, .36) ? 1 : 0;
+    for (let i = 0; i < this.gx; i++) for (let j = 0; j < this.gz; j++) this.grade[i * this.gz + j] = this.livre((i + .5) / 2 - this.lx, 0, (j + .5) / 2 - this.lz, .36) ? 1 : 0;
   }
   celula(x, z) {
-    const i0 = Math.floor(x + this.lx), j0 = Math.floor(z + this.lz);
-    for (let r = 0; r < 5; r++) for (let i = i0 - r; i <= i0 + r; i++) for (let j = j0 - r; j <= j0 + r; j++)
-      if (i >= 0 && j >= 0 && i < this.gx && j < this.gz && this.grade[i * this.gz + j]) return i * this.gz + j;
+    const i0 = Math.floor((x + this.lx) * 2), j0 = Math.floor((z + this.lz) * 2);
+    for (const reto of [1, 0]) for (let r = 0; r < (reto ? 5 : 9); r++) for (let i = i0 - r; i <= i0 + r; i++) for (let j = j0 - r; j <= j0 + r; j++)
+      if (i >= 0 && j >= 0 && i < this.gx && j < this.gz && this.grade[i * this.gz + j] && (!reto || this.ve(x, .5, z, (i + .5) / 2 - this.lx, .5, (j + .5) / 2 - this.lz))) return i * this.gz + j;
     return -1;
   }
   // caminho em largura: devolve lista de pontos [x, z]
@@ -81,7 +81,7 @@ export class Mundo {
     }
     if (de[ini] < 0) return [];
     const r = []; let c = ini, n = 0;
-    while (c !== fim && n++ < 400) { c = de[c]; r.push([(c / G | 0) - this.lx + .5, c % G - this.lz + .5]); }
+    while (c !== fim && n++ < 800) { c = de[c]; r.push([((c / G | 0) + .5) / 2 - this.lx, (c % G + .5) / 2 - this.lz]); }
     return r;
   }
 }

@@ -1,5 +1,5 @@
 // Ajustes gerais do jogo. É o arquivo mais fácil de mexer.
-export const VERSAO = 4;                       // mude quando alterar as regras: versões diferentes não se misturam
+export const VERSAO = 5;                       // mude quando alterar as regras: versões diferentes não se misturam
 export const PREFIXO = 'turno-madrugada-mm-';  // identifica as salas deste jogo no servidor público do PeerJS
 export const MAX_JOGADORES = 8;
 
@@ -27,9 +27,18 @@ export const ITENS = {
   escopeta: { nome: 'ESCOPETA', cor: 0xffc23a, volta: 22, arma: 1 },
   fuzil:    { nome: 'FUZIL',    cor: 0x40c0ff, volta: 30, arma: 2 },
 };
+// Modo Monstros. hp = vida, vel = m/s, dano por golpe, alc = alcance do golpe, golpe = duração (s), raio = largura, esc = tamanho,
+// desde = a partir de que onda aparece, peso = quanto vale na conta da onda, partes = [altura, raio, é cabeça?, quanto fica à frente]
+export const MONSTROS = {
+  zumbi:    { nome: 'Zumbi',    modelo: 'zumbi', hp: 70,   vel: 1.9, dano: 12, alc: 1.45, golpe: .8,  raio: .34, esc: 1,    desde: 1, peso: 1, partes: [[1.68, .19, 1, .1], [1.36, .3, 0, 0], [1.05, .28, 0, 0], [.7, .26, 0, 0], [.3, .25, 0, 0]] },
+  corredor: { nome: 'Corredor', modelo: 'zumbi', hp: 45,   vel: 4.7, dano: 9,  alc: 1.4,  golpe: .6,  raio: .32, esc: .94,  desde: 2, peso: 1, tinta: 0xffd0c0, partes: [[1.55, .19, 1, .28], [1.28, .3, 0, .12], [1, .28, 0, 0], [.65, .26, 0, 0], [.3, .25, 0, 0]] },
+  golem:    { nome: 'Golem',    modelo: 'golem', hp: 420,  vel: 1.55, dano: 28, alc: 2.1, golpe: 1.15, raio: .4, esc: 1,   desde: 3, peso: 4, joga: 7, partes: [[2.12, .27, 1, .3], [1.75, .5, 0, 0], [1.3, .46, 0, 0], [.85, .4, 0, 0], [.35, .38, 0, 0]] },
+  chefe:    { nome: 'Chefão',   modelo: 'golem', hp: 1350, vel: 1.75, dano: 40, alc: 2.4, golpe: 1.2,  raio: .42, esc: 1.18, desde: 99, peso: 9, joga: 4.5, tinta: 0xffbcae, partes: [[2.5, .32, 1, .36], [2.05, .58, 0, 0], [1.5, .54, 0, 0], [1, .47, 0, 0], [.42, .44, 0, 0]] },
+};
+export const MODOS = { mata: 'Mata-mata', monstros: 'Monstros (juntos)' };
 export const CORES = ['#e2402c', '#3f8cff', '#4fd06a', '#ffc23a', '#c06cff', '#ff8a30', '#35d6d0', '#f27ab0'];
 export const MAPAS = { posto: 'O posto', nave: 'A nave', marte: 'Marte' };
-export const LIMITES = { tempo: [3, 5, 10, 15], abates: [10, 20, 30, 50], bots: [0, 1, 2, 3, 4, 5, 6, 7] };
+export const LIMITES = { tempo: [3, 5, 10, 15], abates: [10, 20, 30, 50], ondas: [5, 10, 20], bots: [0, 1, 2, 3, 4, 5, 6, 7] };
 
 export const cfg = { sens: 1, vol: .9, luz: 1.1, res: 360, botoes: 1, vib: 1, ajuda: 1, canhoto: 0, nome: '', cor: 0, terceira: 1 };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('mm_cfg'))); } catch (e) {}

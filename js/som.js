@@ -15,6 +15,8 @@ export const S = {
   passo(p, chao) { ruido(.08, p ? .32 : .2, chao === 'nave' ? 1500 : 420, chao === 'nave' ? 'bandpass' : 'lowpass', p); },
   acerto(cab) { tom(cab ? 1500 : 950, .07, .3, 'square', null, cab ? 1900 : 800); }, abate() { tom(520, .12, .35, 'square', null, 700); setTimeout(() => tom(780, .2, .35, 'square', null, 1100), 100); },
   dano() { tom(130, .25, .6, 'triangle'); ruido(.12, .4, 700); }, morte(p) { tom(260, .7, .4, 'sawtooth', p, 60); }, pega() { tom(660, .1, .3, 'sine', null, 900); setTimeout(() => tom(990, .16, .3, 'sine', null, 1300), 80); },
+  // Modo Monstros
+  rosna(p, grande) { const f = grande ? 55 : 95 + Math.random() * 40; tom(f, grande ? .9 : .6, grande ? .55 : .3, 'sawtooth', p, f * .55); ruido(grande ? .8 : .5, grande ? .5 : .28, grande ? 240 : 520, 'lowpass', p); }, pancada(p, grande) { ruido(grande ? .5 : .16, grande ? 1 : .45, grande ? 180 : 600, 'lowpass', p); tom(grande ? 60 : 130, grande ? .4 : .12, grande ? .8 : .4, 'sine', p, 30); }, morreM(p, grande) { tom(grande ? 110 : 210, grande ? 1.1 : .7, .5, 'sawtooth', p, grande ? 25 : 50); ruido(grande ? .9 : .4, .6, grande ? 300 : 800, 'lowpass', p); }, onda() { [98, 98, 131].forEach((f, i) => setTimeout(() => tom(f, .5, .5, 'sawtooth', null, f * .8), i * 260)); }, limpou() { [392, 494, 587].forEach((f, i) => setTimeout(() => tom(f, .22, .3, 'square', null, f), i * 120)); },
   recarga() { tom(900, .05, .2, 'square'); setTimeout(() => tom(480, .07, .25, 'square'), 650); }, seco() { tom(1400, .03, .15, 'square'); }, bip(f = 700) { tom(f, .12, .3, 'sine', null, f); }, fim() { [523, 659, 784].forEach((f, i) => setTimeout(() => tom(f, .3, .3, 'square', null, f), i * 160)); },
 };
 export function ambiente(tipo) {

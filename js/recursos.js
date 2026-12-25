@@ -1,5 +1,6 @@
 // Carrega modelos e converte para o visual do jogo.
 import { V } from './config.js';
+import { carregaMonstros } from './monstros.js';
 export const R = {};
 const M = 'assets/modelos/';
 async function baixa(u) { const r = await fetch(u); if (!r.ok) throw new Error('não baixou ' + u); return r; }
@@ -46,9 +47,9 @@ async function tropa() {
 export async function carrega(prog) {
   let n = 0; const T = 5, conta = p => p.then(x => { prog(++n / T); return x; });
   R.tex = {}; const fotos = conta(Promise.all(TEXTURAS.map(k => imagem(k).then(m => { R.tex[k] = m; }))));
-  const autos = Promise.all(CARROS.map(carro));
+  const autos = Promise.all(CARROS.map(carro)), bichos = carregaMonstros();
   const [, ufo, trex, dono] = await Promise.all([conta(tropa()), conta(glb('ufo')), conta(glb('trex').catch(() => null)), conta(glb('dono').catch(() => null))]);
-  await fotos; 
+  await fotos; await bichos;
   R.ufo = normaliza(lambert(ufo.scene), 7, 'x');
   if (trex) { const c = normaliza(lambert(trex.scene), 9), mix = new THREE.AnimationMixer(trex.scene), a = trex.animations.find(q => /WalkCycle$/.test(q.name)) || trex.animations[0]; if (a) mix.clipAction(a).play(); R.trex = { cena: c, mix }; }
   if (dono) R.dono = normaliza(lambert(dono.scene), 42);

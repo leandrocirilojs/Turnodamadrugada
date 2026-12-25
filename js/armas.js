@@ -55,7 +55,7 @@ function modeloCapsula(k) { // eixo em y: fundo embaixo, boca aberta em cima. A 
 const Q = new THREE.Quaternion(), QA = new THREE.Quaternion(), EIXO = V(0, 1, 0), VA = V(0, 0, 0), VB = V(0, 0, 0), UM = V(1, 1, 1), MT = new THREE.Matrix4(), NADA = new THREE.Matrix4().makeScale(0, 0, 0), al = (a, b) => a + Math.random() * (b - a);
 export class Efeitos {
   constructor(cena) {
-    this.cena = cena; this.v = []; this.fila = []; this.mapa = null; this.gB = new THREE.BoxGeometry(.025, .025, 1).translate(0, 0, .5); this.gC = new THREE.BoxGeometry(.07, .07, .07);
+    this.cena = cena; this.v = []; this.fila = []; this.voo = []; this.mapa = null; this.gB = new THREE.BoxGeometry(.025, .025, 1).translate(0, 0, .5); this.gC = new THREE.BoxGeometry(.07, .07, .07);
     this.mB = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .8, fog: false, depthWrite: false }); this.mF = new THREE.MeshBasicMaterial({ color: 0xffd860, fog: false }); this.mS = new THREE.MeshBasicMaterial({ color: 0xa80c08 }); this.mP = new THREE.MeshLambertMaterial({ color: 0x9a9488 });
     this.clarao = new THREE.OctahedronGeometry(.13);
   }
@@ -108,8 +108,15 @@ export class Efeitos {
   traco(a, b) { const d = a.distanceTo(b); if (d < 1) return; const m = new THREE.Mesh(this.gB, this.mB); m.position.copy(a); m.lookAt(b); m.scale.z = d; this.add(m, .06); }
   fogo(p) { const m = new THREE.Mesh(this.clarao, this.mF); m.position.copy(p); m.rotation.set(Math.random() * 3, Math.random() * 3, 0); this.add(m, .05); }
   cubos(p, n, mt, f) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(this.gC, mt); m.position.copy(p); m.scale.setScalar(.5 + Math.random()); this.add(m, .5 + Math.random() * .4, V((Math.random() - .5) * f, Math.random() * f * .7, (Math.random() - .5) * f)); } }
+  lava(p, n = 6, f = 4) { this.mL = this.mL || new THREE.MeshBasicMaterial({ color: 0xff7a20 }); this.mR = this.mR || new THREE.MeshLambertMaterial({ color: 0x5a3a30 }); this.cubos(p, n >> 1, this.mL, f); this.cubos(p, n - (n >> 1), this.mR, f); }
+  // projétil em arco: pedra de lava (golem) ou ácido (zumbi)
+  arremessa(tipo, de, ate, dur, espera, fim) {
+    if (!this.gR) { this.gR = new THREE.IcosahedronGeometry(.24, 0); this.gA = new THREE.IcosahedronGeometry(.12, 1); this.mLa = new THREE.MeshLambertMaterial({ color: 0x6a4030, emissive: 0xc84a10, flatShading: true }); this.mAc = new THREE.MeshBasicMaterial({ color: 0x9be03a }); this.gAn = new THREE.RingGeometry(.86, 1, 32).rotateX(-Math.PI / 2); }
+    const o = new THREE.Mesh(tipo ? this.gR : this.gA, tipo ? this.mLa : this.mAc), raio = tipo ? 2.1 : 1.25, an = new THREE.Mesh(this.gAn, new THREE.MeshBasicMaterial({ color: tipo ? 0xff5a20 : 0x9be03a, transparent: true, opacity: 0, depthWrite: false })); an.position.set(ate.x, ate.y + .05, ate.z); an.scale.setScalar(raio); o.visible = false; this.cena.add(o, an); this.voo.push({ o, an, de, ate, dur, t: -espera, fim, tipo });
+  }
+  moveVoo(dt) { for (let i = this.voo.length - 1; i >= 0; i--) { const v = this.voo[i]; v.t += dt; const k = v.t / v.dur; v.an.material.opacity = Math.min(.75, Math.max(0, k + .4) * .7) * (.7 + .3 * Math.sin(v.t * 22)); if (k < 0) continue; v.o.visible = true; v.o.position.lerpVectors(v.de, v.ate, Math.min(1, k)); v.o.position.y += Math.sin(Math.min(1, k) * Math.PI) * (.8 + v.dur * 1.1); v.o.rotation.x += dt * 9; v.o.rotation.z += dt * 5; if (k >= 1) { this.cena.remove(v.o, v.an); v.an.material.dispose(); this.voo.splice(i, 1); v.fim(v.ate); } } }
   faisca(p) { this.cubos(p, 3, this.mP, 3); }
   sangue(p, n = 7) { this.cubos(p, n, this.mS, 4.5); }
-  atualiza(dt, mapa) { this.mapa = mapa; if (mapa) this.moveCapsulas(dt); for (let i = this.v.length - 1; i >= 0; i--) { const q = this.v[i]; q.t += dt; if (q.cresce) { const k = Math.min(1, q.t / q.dur); q.o.scale.setScalar(q.cresce * (1 + k * 1.6)); q.o.position.y += dt * .35; q.o.material.opacity = q.op * (1 - k) ** 1.4; } if (q.v) { q.v.y -= 14 * dt; q.o.position.addScaledVector(q.v, dt); if (q.o.position.y < .03) { q.o.position.y = .03; q.v.set(0, 0, 0); } } if (q.t > q.dur) this.tira(i); } }
-  limpa() { while (this.v.length) this.tira(0); this.fila.length = 0; for (const G of this.caps || []) { G.l.length = G.i = 0; for (let j = 0; j < G.im.count; j++) G.im.setMatrixAt(j, NADA); G.im.instanceMatrix.needsUpdate = true; } for (const o of [...this.ms || [], ...this.pos || []]) o.visible = false; }
+  atualiza(dt, mapa) { this.mapa = mapa; this.moveVoo(dt); if (mapa) this.moveCapsulas(dt); for (let i = this.v.length - 1; i >= 0; i--) { const q = this.v[i]; q.t += dt; if (q.cresce) { const k = Math.min(1, q.t / q.dur); q.o.scale.setScalar(q.cresce * (1 + k * 1.6)); q.o.position.y += dt * .35; q.o.material.opacity = q.op * (1 - k) ** 1.4; } if (q.v) { q.v.y -= 14 * dt; q.o.position.addScaledVector(q.v, dt); if (q.o.position.y < .03) { q.o.position.y = .03; q.v.set(0, 0, 0); } } if (q.t > q.dur) this.tira(i); } }
+  limpa() { while (this.v.length) this.tira(0); for (const v of this.voo) this.cena.remove(v.o, v.an); this.voo.length = 0; this.fila.length = 0; for (const G of this.caps || []) { G.l.length = G.i = 0; for (let j = 0; j < G.im.count; j++) G.im.setMatrixAt(j, NADA); G.im.instanceMatrix.needsUpdate = true; } for (const o of [...this.ms || [], ...this.pos || []]) o.visible = false; }
 }
