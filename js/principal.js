@@ -11,7 +11,7 @@ cena.add(new THREE.AmbientLight(0xffffff, .62)); { const s = new THREE.Direction
 const fx = new Efeitos(cena), visor = new THREE.Group(); cam.add(visor); let visorArma = -1, mapa = null, itens = [];
 function usaMapa(id) {
   if (mapa && mapa.id === id) return mapa; if (mapa) { cena.remove(mapa.cena); mapa.descarta(); } itens.forEach(i => cena.remove(i));
-  mapa = criaMapa(id, R); cena.add(mapa.cena); cena.background = new THREE.Color(mapa.ceu); cena.fog.color.set(mapa.ceu); [cena.fog.near, cena.fog.far] = mapa.nevoa; cam.far = id === 'posto' ? 90 : 240; cam.updateProjectionMatrix();
+  mapa = criaMapa(id, R); cena.add(mapa.cena); cena.background = new THREE.Color(mapa.ceu); cena.fog.color.set(mapa.ceu); [cena.fog.near, cena.fog.far] = mapa.nevoa; cam.far = mapa.longe || (id === 'posto' ? 90 : 240); cam.updateProjectionMatrix();
   itens = mapa.itens.map(([t, x, y, z]) => { const g = modeloItem(t); g.position.set(x, y, z); g.visible = false; cena.add(g); return g; }); return mapa;
 }
 
@@ -194,4 +194,4 @@ T.acoes({ criar, treinar, monstros, entrar, sair, comecar, aplicar, voltarSala: 
 prepara(() => fase === 'jogo' && !pausado, pausa); aplicar();
 addEventListener('pagehide', () => { if (rede) rede.fecha(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden && fase === 'jogo' && navigator.wakeLock && !acorda) navigator.wakeLock.request('screen').then(w => acorda = w).catch(() => {}); });
 const daUrl = () => limpaCodigo((location.hash.match(/sala=([\w]+)/) || [])[1] || ''); addEventListener('hashchange', () => { if (fase === 'menu' && daUrl()) T.entrar(daUrl()); });
-carrega(p => { const c = $('cg'); if (c) c.style.width = p * 100 + '%'; }).then(() => document.fonts.load('40px VT').catch(() => {})).then(() => { usaMapa(['posto', 'nave', 'marte'][Math.random() * 3 | 0]); fase = 'menu'; requestAnimationFrame(quadro); daUrl() ? T.entrar(daUrl()) : T.menu(); }).catch(e => { console.error(e); const p = document.createElement('p'); p.className = 'erro'; p.textContent = location.protocol === 'file:' ? 'Este jogo precisa rodar num site (GitHub Pages) ou num servidor local. Veja o README.' : 'Erro ao carregar: ' + e.message; $('tela').append(p); });
+carrega(p => { const c = $('cg'); if (c) c.style.width = p * 100 + '%'; }).then(() => document.fonts.load('40px VT').catch(() => {})).then(() => { { const n = Object.keys(MAPAS); usaMapa(n[Math.random() * n.length | 0]); } fase = 'menu'; requestAnimationFrame(quadro); daUrl() ? T.entrar(daUrl()) : T.menu(); }).catch(e => { console.error(e); const p = document.createElement('p'); p.className = 'erro'; p.textContent = location.protocol === 'file:' ? 'Este jogo precisa rodar num site (GitHub Pages) ou num servidor local. Veja o README.' : 'Erro ao carregar: ' + e.message; $('tela').append(p); });

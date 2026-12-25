@@ -1,5 +1,5 @@
 // Ajustes gerais do jogo. É o arquivo mais fácil de mexer.
-export const VERSAO = 6;                       // mude quando alterar as regras: versões diferentes não se misturam
+export const VERSAO = 7;                       // mude quando alterar as regras: versões diferentes não se misturam
 export const PREFIXO = 'turno-madrugada-mm-';  // identifica as salas deste jogo no servidor público do PeerJS
 export const MAX_JOGADORES = 8;
 
@@ -40,10 +40,10 @@ Object.assign(MONSTROS, { // joga = segundos entre arremessos, tiro = 1 pedra de
   chefeExp: { nome: 'Experimento Zero', modelo: 'exp', hp: 1050, vel: 1.9, dano: 32, alc: 2.3, golpe: 1.05, raio: .42, esc: 1.2, desde: 99, peso: 9, joga: 4.4, tiro: 2, pesado: 1, chefe: 1, estoura: 3.4, tinta: 0xd8ffc8, partes: [[2.34, .29, 1, .36], [1.92, .55, 0, 0], [1.44, .55, 0, .1], [.96, .48, 0, 0], [.42, .41, 0, 0]] },
 });
 // quem é o monstro grande e o chefão de cada mapa: [chance do golem, chance do experimento, chefão]
-export const HORDAS = { posto: [.12, .12, 'chefe'], nave: [.05, .24, 'chefeExp'], marte: [.24, .05, 'chefe'] };
+export const HORDAS = { posto: [.12, .12, 'chefe'], nave: [.05, .24, 'chefeExp'], marte: [.24, .05, 'chefe'], hospital: [.04, .24, 'chefeExp'], floresta: [.2, .08, 'chefe'], metro: [.1, .18, 'chefeExp'] };
 export const MODOS = { mata: 'Mata-mata', monstros: 'Monstros (juntos)' };
 export const CORES = ['#e2402c', '#3f8cff', '#4fd06a', '#ffc23a', '#c06cff', '#ff8a30', '#35d6d0', '#f27ab0'];
-export const MAPAS = { posto: 'O posto', nave: 'A nave', marte: 'Marte' };
+export const MAPAS = { posto: 'O posto', nave: 'A nave', marte: 'Marte', hospital: 'Hospital', floresta: 'Floresta', metro: 'Metrô' };
 export const LIMITES = { tempo: [3, 5, 10, 15], abates: [10, 20, 30, 50], ondas: [5, 10, 20], bots: [0, 1, 2, 3, 4, 5, 6, 7] };
 
 export const cfg = { sens: 1, vol: .9, luz: 1.1, res: 360, botoes: 1, vib: 1, ajuda: 1, canhoto: 0, nome: '', cor: 0, terceira: 1 };
