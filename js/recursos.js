@@ -37,12 +37,18 @@ async function carro(n) {
     return { g, m: d.m };
   } catch (e) { return null; }
 }
+const foto = u => new Promise((ok, no) => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => no(new Error('não baixou ' + u)); m.src = u; });
+// corpo do soldado e armas vistas de fora
+async function tropa() {
+  const p = 'assets/soldado/', j = n => baixa(p + n + '.json').then(r => r.json()); [R.corpo, R.corpoFoto] = await Promise.all([j('corpo'), foto(p + 'corpo.webp')]);
+  R.perfil = {}; await Promise.all([['escopeta', 1], ['fuzil', 2]].map(async ([n, i]) => { const [d, f] = await Promise.all([j(n), foto(p + n + '.webp')]); d.foto = f; R.perfil[i] = d; }));
+}
 export async function carrega(prog) {
   let n = 0; const T = 6, conta = p => p.then(x => { prog(++n / T); return x; });
   R.tex = {}; const fotos = conta(Promise.all(TEXTURAS.map(k => imagem(k).then(m => { R.tex[k] = m; }))));
   const autos = Promise.all(CARROS.map(carro));
-  const [sol, colt, ufo, trex, dono] = await Promise.all([conta(glb('soldier')), conta(glb('colt')), conta(glb('ufo')), conta(glb('trex').catch(() => null)), conta(glb('dono').catch(() => null))]);
-  await fotos; R.soldado = sol.scene;
+  const [, colt, ufo, trex, dono] = await Promise.all([conta(tropa()), conta(glb('colt')), conta(glb('ufo')), conta(glb('trex').catch(() => null)), conta(glb('dono').catch(() => null))]);
+  await fotos; 
   const g = lambert(colt.scene); g.rotation.y = -Math.PI / 2; g.scale.setScalar(.27 / new THREE.Box3().setFromObject(g).getSize(V()).z); const w = new THREE.Group(); w.add(g); g.position.sub(new THREE.Box3().setFromObject(g).getCenter(V())); R.colt = w;
   R.ufo = normaliza(lambert(ufo.scene), 7, 'x');
   if (trex) { const c = normaliza(lambert(trex.scene), 9), mix = new THREE.AnimationMixer(trex.scene), a = trex.animations.find(q => /WalkCycle$/.test(q.name)) || trex.animations[0]; if (a) mix.clipAction(a).play(); R.trex = { cena: c, mix }; }

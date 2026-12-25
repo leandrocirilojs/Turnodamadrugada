@@ -2,10 +2,16 @@
 import { V, ITENS } from './config.js';
 import { R } from './recursos.js';
 const mat = c => new THREE.MeshLambertMaterial({ color: c }), ESC = mat(0x25272b), MAD = mat(0x6b4425), VER = mat(0x3f4a35);
+// recorta a silhueta da arma e dá espessura; a foto cobre os dois lados
+function perfil(d) {
+  const s = new THREE.Shape(d.pontos.map(([x, y]) => new THREE.Vector2(x, y))), g = new THREE.ExtrudeGeometry(s, { depth: d.grosso, bevelEnabled: false, steps: 1 }), p = g.attributes.position, uv = g.attributes.uv, [x0, y0, w, h] = d.caixa; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - x0) / w, (p.getY(i) - y0) / h);
+  g.translate(0, 0, -d.grosso / 2); g.rotateY(-Math.PI / 2); const t = new THREE.Texture(d.foto); t.anisotropy = 4; t.needsUpdate = true; return new THREE.Mesh(g, [new THREE.MeshLambertMaterial({ map: t, emissive: 0x0a0a0b }), new THREE.MeshLambertMaterial({ color: 0x2b2d30 })]); // [lados com foto, borda lisa]
+}
 const bx = (g, m, x, y, z, w, h, d) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); };
 const prontos = {};
 export function modeloArma(i) { // cano apontando para +z
   if (i === 0) return R.colt.clone();
+  if (!prontos[i] && R.perfil && R.perfil[i]) { prontos[i] = new THREE.Group(); prontos[i].add(perfil(R.perfil[i])); }
   if (!prontos[i]) {
     const g = prontos[i] = new THREE.Group();
     if (i === 1) { bx(g, ESC, 0, .03, .22, .04, .04, .62); bx(g, MAD, 0, -.02, .2, .06, .05, .2); bx(g, ESC, 0, .01, -.12, .055, .09, .24); bx(g, MAD, 0, -.04, -.32, .05, .1, .24); }
@@ -16,7 +22,7 @@ export function modeloArma(i) { // cano apontando para +z
 export function modeloItem(tipo) {
   const g = new THREE.Group(), it = ITENS[tipo], n = new THREE.Group();
   if (tipo === 'vida') { const b = new THREE.MeshBasicMaterial({ color: 0xe8ece8 }), v = new THREE.MeshBasicMaterial({ color: 0xe03020 }); bx(n, b, 0, 0, 0, .46, .34, .2); bx(n, v, 0, 0, .105, .24, .08, .01); bx(n, v, 0, 0, .105, .08, .24, .011); bx(n, v, 0, 0, -.105, .24, .08, .01); bx(n, v, 0, 0, -.105, .08, .24, .011); }
-  else { const a = modeloArma(it.arma); a.scale.setScalar(1.5); n.add(a); }
+  else { const a = modeloArma(it.arma); a.scale.setScalar(1.15); a.position.z = -.12; n.add(a); }
   n.position.y = .9; g.add(n); g.userData.n = n;
   const m = new THREE.MeshBasicMaterial({ color: it.cor, transparent: true, opacity: .32, side: 2, depthWrite: false }), c = new THREE.Mesh(new THREE.CylinderGeometry(.42, .55, 1.7, 12, 1, true), m), a = new THREE.Mesh(new THREE.TorusGeometry(.6, .05, 5, 18), m); c.position.y = .85; a.rotation.x = Math.PI / 2; a.position.y = .08; g.add(c, a); return g;
 }

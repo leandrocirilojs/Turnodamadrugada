@@ -1,56 +1,59 @@
-// O soldado do jogo original ganhou esqueleto: agora quem anima é a placa de vídeo, e 8 na tela não pesam.
-import { V, ARMAS, limita, angulo } from './config.js';
+// O soldado: corpo 3D feito das fotos de frente, costas e lado, com esqueleto. Os braços se ajustam à arma que ele segura.
+import { V, limita } from './config.js';
 import { R } from './recursos.js';
 import { modeloArma } from './armas.js';
 let geo, mapa; const X = V(1, 0, 0), Q = () => new THREE.Quaternion();
-const mira = {}; for (const s of [-1, 1]) mira[s] = Q().setFromUnitVectors(V(s * .44, -.59, .04).normalize(), V(-s * .2, -.12, .5).normalize());
-
+// posições de descanso (metros): ombro, cotovelo e palma. O outro lado é espelhado.
+const OMBRO = [.205, .007, -.012], COTO = [.339, -.325, -.012], MAO = [.379, -.622, -.012];
+// por arma: onde ela fica e onde cada mão segura, a partir da altura dos ombros (direita = -x)
+const PEGA = [
+  { arma: [-.03, .035, .5], dir: [-.045, -.03, .47], esq: [.015, -.04, .46] },
+  { arma: [-.08, -.015, .22], dir: [-.085, -.035, .19], esq: [-.05, .0, .57] },
+  { arma: [-.08, -.02, .28], dir: [-.085, -.05, .27], esq: [-.045, .005, .56] },
+];
 function prepara() {
-  let m; R.soldado.updateMatrixWorld(true); R.soldado.traverse(o => { if (o.isMesh && !m) m = o; });
-  geo = m.geometry.clone().applyMatrix4(m.matrixWorld); geo.computeBoundingBox(); const b = geo.boundingBox; geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, 0);
-  mapa = m.material.map; if (mapa) mapa.magFilter = mapa.minFilter = THREE.NearestFilter;
-  const p = geo.attributes.position, si = [], sw = [], v = V();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i); const s = v.x < 0 ? -1 : 1, k = s < 0 ? 0 : 1, a = V(s * .2, 1.45, -.06), ab = V(s * .64, .86, -.02).sub(a), u = limita(v.clone().sub(a).dot(ab) / ab.lengthSq(), 0, 1), dist = v.distanceTo(a.clone().addScaledVector(ab, u));
-    let I = [1, 0, 0, 0], W = [1, 0, 0, 0];
-    if (v.y > .7 && v.y < 1.5 && (Math.abs(v.x) > .3 || Math.abs(v.x) > .21 && dist < .14)) { const w = Math.min(1, u * 5); I = [4 + k, 1, 0, 0]; W = [w, 1 - w, 0, 0]; }
-    else if (v.y > 1.48) { const w = limita((v.y - 1.48) / .08, 0, 1); I = [2, 1, 0, 0]; W = [w, 1 - w, 0, 0]; }
-    else if (v.y < .9) { const w = Math.min(1, (.9 - v.y) * 8), j = limita((.6 - v.y) / .18, 0, 1), f = v.y < .16 ? 1 : 0; I = [1, 6 + k, 8 + k, 10 + k]; W = [1 - w, w * (1 - j), w * j * (1 - f), w * j * f]; }
-    si.push(...I); sw.push(...W);
-  }
-  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  const d = R.corpo; geo = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', d.p, 3], ['normal', d.n, 3], ['uv', d.u, 2]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(d.si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(d.sw, 4)); geo.setIndex(d.i); mapa = new THREE.Texture(R.corpoFoto); mapa.anisotropy = 4; mapa.needsUpdate = true;
 }
 export function etiqueta(txt, cor) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 48; const g = c.getContext('2d'); g.font = '40px VT,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.strokeStyle = '#000'; g.strokeText(txt, 128, 26, 250); g.fillStyle = cor; g.fillText(txt, 128, 26, 250);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); s.scale.set(1.5, .28, 1); s.position.y = 2.12; return s;
 }
+// dobra ombro e cotovelo até a palma chegar no alvo
+function braco(s, ombro, coto, alvo) {
+  const S = V(s * OMBRO[0], OMBRO[1], OMBRO[2]), C = V(s * COTO[0], COTO[1], COTO[2]), M = V(s * MAO[0], MAO[1], MAO[2]), a = C.clone().sub(S), b = M.sub(C), A = a.length(), B = b.length(), d = alvo.clone().sub(S), D = limita(d.length(), .12, A + B - .004); d.normalize();
+  const k = (A * A - B * B + D * D) / (2 * D), h = Math.sqrt(Math.max(0, A * A - k * k)), polo = V(s * .75, -1, -.15); polo.addScaledVector(d, -polo.dot(d)).normalize(); const E = S.clone().addScaledVector(d, k).addScaledVector(polo, h), fim = S.clone().addScaledVector(d, D);
+  const qo = Q().setFromUnitVectors(a.normalize(), E.clone().sub(S).normalize()), qf = Q().setFromUnitVectors(b.normalize(), fim.sub(E).normalize()); ombro.quaternion.copy(qo); coto.quaternion.copy(qo.clone().invert().multiply(qf));
+}
 export class Soldado {
   constructor(cor, nome) {
     if (!geo) prepara();
     const o = [], n = (pai, x, y, z) => { const b = new THREE.Bone(); b.position.set(x, y, z); if (pai) pai.add(b); o.push(b); return b; };
-    const raiz = n(null, 0, 0, 0), tronco = n(raiz, 0, .95, 0); n(tronco, 0, .55, -.03); const mi = n(tronco, 0, .5, -.06);
-    for (const s of [-1, 1]) n(mi, s * .2, 0, 0); for (const s of [-1, 1]) n(raiz, s * .1, .92, 0);
-    n(o[6], 0, -.42, 0); n(o[7], 0, -.42, 0); n(o[8], 0, -.36, -.04); n(o[9], 0, -.36, -.04);
-    this.cor = new THREE.Color(cor); this.mat = new THREE.MeshLambertMaterial({ map: mapa, skinning: true, side: 2, emissive: this.cor.clone(), emissiveIntensity: .2 });
+    const raiz = n(null, 0, 0, 0), tronco = n(raiz, 0, 1, 0); n(tronco, 0, .55, -.01); const mi = n(tronco, 0, .45, 0);
+    for (const s of [-1, 1]) n(mi, s * OMBRO[0], OMBRO[1], OMBRO[2]); for (const i of [0, 1]) { const s = i ? 1 : -1; n(o[4 + i], s * (COTO[0] - OMBRO[0]), COTO[1] - OMBRO[1], 0); }
+    for (const s of [-1, 1]) n(raiz, s * .125, .87, 0); for (const i of [0, 1]) n(o[8 + i], (i ? 1 : -1) * .03, -.39, .01); for (const i of [0, 1]) n(o[10 + i], (i ? 1 : -1) * .03, -.33, -.035);
+    this.cor = new THREE.Color(cor); this.mat = new THREE.MeshLambertMaterial({ map: mapa, skinning: true, emissive: this.cor.clone(), emissiveIntensity: .07 });
     const m = this.malha = new THREE.SkinnedMesh(geo, this.mat); m.frustumCulled = false; m.add(raiz); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(o)); this.o = o;
     this.g = new THREE.Group(); this.g.rotation.order = 'YXZ'; this.g.add(m); if (nome) this.g.add(this.nome = etiqueta(nome, cor));
-    const f = new THREE.Mesh(new THREE.BoxGeometry(.3, .07, .02), new THREE.MeshBasicMaterial({ color: cor })); f.position.set(0, .34, -.33); tronco.add(f); // faixa da cor na mochila
-    this.suporte = new THREE.Group(); this.suporte.position.set(0, -.14, .56); mi.add(this.suporte); this.arma = -1; this.trocaArma(0);
-    const sb = new THREE.Mesh(new THREE.CircleGeometry(.42, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .45, depthWrite: false })); sb.position.y = .03; this.g.add(this.sombra = sb);
-    this.ph = 0; this.amp = 0; this.queda = 0; this.coice = 0; this.tLuz = 0; this.vx = this.vz = 0;
+    const fm = new THREE.MeshBasicMaterial({ color: cor }), fx = (w, h, y, z) => { const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, .012), fm); f.position.set(0, y, z); tronco.add(f); }; fx(.2, .045, .27, -.311); fx(.13, .035, .375, .163); // faixas da cor: mochila e peito
+    this.suporte = new THREE.Group(); mi.add(this.suporte); this.arma = -1; this.trocaArma(0);
+    const sb = new THREE.Mesh(new THREE.CircleGeometry(.4, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .45, depthWrite: false })); sb.position.y = .03; this.g.add(this.sombra = sb);
+    this.ph = 0; this.amp = 0; this.queda = 0; this.coice = 0; this.tLuz = 0; this.solta_ = 0;
   }
-  trocaArma(i) { if (i === this.arma) return; this.arma = i; this.suporte.clear(); this.suporte.add(modeloArma(i)); }
+  trocaArma(i) { if (i === this.arma) return; this.arma = i; for (const m of this.mArma || []) m.dispose(); this.mArma = []; const ar = modeloArma(i); ar.traverse(q => { if (q.isMesh) { const l = [].concat(q.material).map(m => { const c = m.clone(); c.userData.c = m.color.clone(); this.mArma.push(c); return c; }); q.material = l.length > 1 ? l : l[0]; } }); this.suporte.clear(); this.suporte.add(ar); this.tLuz = 0; this.suporte.position.set(...PEGA[i].arma); this.maos(0); }
+  maos(k) { const p = PEGA[this.arma]; braco(-1, this.o[4], this.o[6], V(...p.dir)); braco(1, this.o[5], this.o[7], V(...p.esq).add(V(k * .05, -k * .2, -k * .26))); } // k = 1: mão esquerda buscando o pente
   atira() { this.coice = 1; }
-  luz(mapa_) { const l = mapa_.amostra(this.g.position.x, this.g.position.y + 1.4, this.g.position.z); this.mat.color.copy(l).multiplyScalar(2.3).lerp(this.cor, .22); }
+  luz(mapa_) { const l = mapa_.amostra(this.g.position.x, this.g.position.y + 1.4, this.g.position.z); this.mat.color.copy(l).multiplyScalar(1.55); this.mat.color.multiply(new THREE.Color(1, 1, 1).lerp(this.cor, .22)); for (const m of this.mArma) m.color.copy(m.userData.c).multiply(l).multiplyScalar(1.35); }
   atualiza(dt, e, mapa_) { // e: {x,y,z,yaw,pitch,vivo,ar,rec}
     const g = this.g, dx = e.x - g.position.x, dz = e.z - g.position.z, vel = Math.min(8, Math.hypot(dx, dz) / Math.max(dt, .004)); g.position.set(e.x, e.y, e.z); g.rotation.y = e.yaw;
     const frente = dx * Math.sin(e.yaw) + dz * Math.cos(e.yaw) < -.001 ? -1 : 1, alvo = e.vivo ? (vel > 4.6 ? .85 : vel > .4 ? .5 : 0) : 0;
     this.amp += (alvo - this.amp) * Math.min(1, dt * 9); this.ph += dt * frente * (vel > 4.6 ? 10.5 : 7.5); this.coice = Math.max(0, this.coice - dt * 5);
     const o = this.o, a = this.amp, rx = (b, v) => { b.rotation.x = v; };
-    for (const [i, f] of [[0, this.ph + Math.PI], [1, this.ph]]) { rx(o[6 + i], e.ar ? (i ? -.7 : .2) : Math.sin(f) * a); rx(o[8 + i], e.ar ? .9 : Math.max(0, -Math.cos(f)) * a * 1.9 + a * .15); rx(o[10 + i], Math.sin(f - 1.1) * a * .6); }
-    rx(o[1], Math.max(0, a - .6) * .5); rx(o[2], -e.pitch * .5); rx(o[3], -e.pitch - this.coice * .25 + (e.rec ? .55 : 0)); o[4].quaternion.copy(mira[-1]); o[5].quaternion.copy(mira[1]);
-    this.queda = e.vivo ? 0 : Math.min(1, this.queda + dt * 2.6); this.malha.rotation.x = -1.5 * this.queda ** 2; this.malha.position.y = this.queda * .16; if (this.nome) this.nome.visible = e.vivo;
+    for (const [i, f] of [[0, this.ph + Math.PI], [1, this.ph]]) { rx(o[8 + i], e.ar ? (i ? -.7 : .2) : Math.sin(f) * a - (a < .1 ? (i ? .14 : -.1) : 0)); rx(o[10 + i], e.ar ? .9 : Math.max(0, -Math.cos(f)) * a * 1.9 + a * .15 + (a < .1 ? .06 : 0)); rx(o[12 + i], Math.sin(f - 1.1) * a * .6); o[8 + i].rotation.z = (i ? -1 : 1) * .05; }
+    rx(o[1], Math.max(0, a - .6) * .5 + .05); rx(o[2], -e.pitch * .5); rx(o[3], -e.pitch - this.coice * .06 - .05); this.suporte.position.z = PEGA[this.arma].arma[2] - this.coice * .035;
+    const k = this.solta_ + ((e.rec ? 1 : 0) - this.solta_) * Math.min(1, dt * 8); if (Math.abs(k - this.solta_) > .002) { this.solta_ = k; this.maos(k); this.suporte.rotation.x = k * .25; }
+    this.queda = e.vivo ? 0 : Math.min(1, this.queda + dt * 2.6); this.malha.rotation.x = -1.5 * this.queda ** 2; this.malha.position.y = this.queda * .3; if (this.nome) this.nome.visible = e.vivo;
     if (mapa_ && (this.tLuz -= dt) <= 0) { this.tLuz = .15; this.luz(mapa_); }
   }
-  solta(cena) { cena.remove(this.g); this.mat.dispose(); if (this.nome) { this.nome.material.map.dispose(); this.nome.material.dispose(); } }
+  solta(cena) { cena.remove(this.g); for (const m of this.mArma) m.dispose(); this.mat.dispose(); if (this.nome) { this.nome.material.map.dispose(); this.nome.material.dispose(); } }
 }
