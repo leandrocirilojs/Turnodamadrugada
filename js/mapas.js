@@ -118,6 +118,14 @@ export class Mapa {
     cx(.66, 1.42, .52, .71, [2, 2, 252, 508], [258, 2, 196, 508], [364, 524, 132, 100]); cx(.48, .24, .26, 1.6, [2, 522, 252, 106], [264, 522, 76, 106], [264, 522, 60, 20]); cx(.2, .08, .16, 1.45, [364, 524, 132, 100], [364, 524, 132, 100], [364, 524, 132, 100]);
     g.position.set(x, y0, z); if (lado < 0) g.rotation.y = Math.PI; this.cena.add(g); this.mundo.bloco(x, z, .54, .68, y0, 1.72, false); return true;
   }
+  // planeta com lado iluminado, lado escuro e atmosfera na borda. sol = direção da luz, ar = cor da atmosfera
+  planeta(k, x, y, z, raio, sol, ar, giro = .01, ini = 0) {
+    const o = new THREE.Mesh(new THREE.SphereGeometry(raio, 56, 36), new THREE.ShaderMaterial({ uniforms: { f: { value: textura(k) }, s: { value: V(...sol).normalize() }, a: { value: new THREE.Color(...ar) }, g: { value: ini } },
+      vertexShader: 'varying vec2 u;varying vec3 n,v;void main(){u=uv;n=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);v=normalize(cameraPosition-p.xyz);gl_Position=projectionMatrix*viewMatrix*p;}',
+      fragmentShader: 'uniform sampler2D f;uniform vec3 s,a;uniform float g;varying vec2 u;varying vec3 n,v;void main(){vec3 m=normalize(n);float l=dot(m,s),d=smoothstep(-.12,.75,l),b=1.-max(dot(m,normalize(v)),0.);vec3 c=texture2D(f,vec2(u.x+g,u.y)).rgb;gl_FragColor=vec4(c*(d*1.2+.015)+a*pow(b,3.2)*smoothstep(-.25,.5,l)*.75,1.);}' }));
+    const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.halo || (TEX.halo = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), e = q.createRadialGradient(64, 64, 50, 64, 64, 64); e.addColorStop(0, '#fff6'); e.addColorStop(.35, '#fff2'); e.addColorStop(1, '#fff0'); q.fillStyle = e; q.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })()), color: new THREE.Color(...ar), blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: .55 })); h.scale.setScalar(raio * 2.42); h.position.set(x, y, z); this.cena.add(h);
+    TEX[k].wrapS = THREE.RepeatWrapping; o.position.set(x, y, z); this.cena.add(o); this.anima.push(dt => { o.material.uniforms.g.value += dt * giro * .16; }); return o;
+  }
   // céu em foto: uma esfera que acompanha a câmera
   ceuFoto(k, giro = 0, raio = 85) {
     if (!REC.tex || !REC.tex[k]) return false; const o = new THREE.Mesh(new THREE.SphereGeometry(raio, 32, 20), new THREE.MeshBasicMaterial({ map: textura(k), side: THREE.BackSide, fog: false, depthWrite: false }));
@@ -210,7 +218,7 @@ function nave(R) {
   m.caixa(0, 0, 2.2, 2.2, 0, .9, 'metal'); m.caixa(0, 0, 1.2, 1.2, .9, 2.4, 'liso', { cor: 0x60e8ff, brilha: 1 }); m.caixa(0, 0, 2.2, 2.2, 3.3, .7, 'metal');
   // corredor
   for (const [x, z] of [[-2.8, -8], [2.8, -5.5], [2.8, 8], [-2.8, 5.5], [-2.9, 15.5], [2.9, -15.5]]) m.caixa(x, z, 1.2, 1.2, 0, 1.2, 'caixote');
-  m.caixa(0, -23.2, 5, .9, 0, 1.05, 'metal'); for (let i = -4; i <= 4; i++) m.caixa(i * .5, -23, .3, .3, 1.05, .05, 'liso', { cor: [0x40ff80, 0xff4040, 0x40c0ff, 0xffd030][(i + 4) % 4], brilha: 1, solido: false });
+  m.caixa(0, -23.2, 5, .9, 0, 1.05, 'metal'); if (!REC.tex || !REC.tex.painel) for (let i = -4; i <= 4; i++) m.caixa(i * .5, -23, .3, .3, 1.05, .05, 'liso', { cor: [0x40ff80, 0xff4040, 0x40c0ff, 0xffd030][(i + 4) % 4], brilha: 1, solido: false });
   // refeitório
   for (const z of [13.5, 19]) { m.caixa(-12, z, 5, 1.6, .75, .12, 'liso', { cor: 0xaab4c0 }); m.caixa(-12, z, .5, 1, 0, .75, 'metal'); } m.caixa(-20, 17, 1.4, 6, 0, 1.1, 'metal'); m.caixa(-7, 23, 1.6, 1.6, 0, 2.2, 'liso', { cor: 0xdde6ee });
   // estoque: pilhas que dão para subir
@@ -225,9 +233,16 @@ function nave(R) {
   // cela
   for (let z = -23; z <= -11; z += .8) if (Math.abs(z + 17) > 1.3) m.caixa(14, z, .1, .1, 0, 4, 'liso', { cor: 0x99a4ae }); m.caixa(9, -21, 2.4, 1.2, 0, 1, 'metal'); m.caixa(18, -12, 3, 1.4, 0, .6, 'metal'); m.caixa(9, -12, 1.3, 1.3, 0, 1.3, 'caixote');
   for (let i = 0; i < 9; i++) m.caixa(9 + i * 1.2, -14 - i * 5 % 8, .9, .6, .005, .012, 'liso', { cor: 0x6a0c08, solido: false });
-  m.monta(); m.estrelas();
-  const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(12, 2), new THREE.MeshLambertMaterial({ color: 0xc4532a, emissive: 0x3a1004, flatShading: true, fog: false })); pl.position.set(14, 5, -80); m.cena.add(pl);
-  const sat = new THREE.Mesh(new THREE.IcosahedronGeometry(6, 1), new THREE.MeshBasicMaterial({ color: 0xc8a86a, fog: false })), an = new THREE.Mesh(new THREE.TorusGeometry(10, .8, 4, 24), new THREE.MeshBasicMaterial({ color: 0xe8d8a8, fog: false })); an.rotation.x = 1.3; sat.add(an); sat.position.set(-8, 4, 80); m.cena.add(sat);
+  m.monta();
+  if (m.ceuFoto('ceu_nave', .6, 200)) {
+    m.planeta('planeta_marte', 13, 6, -88, 17, [-.75, .35, .55], [1, .55, .32], .012, .42); const s_ = m.planeta('planeta_saturno', -9, 6, 92, 9, [.8, .4, -.5], [1, .85, .6], .02, 0);
+    const an = new THREE.RingGeometry(1.28, 2.35, 96, 1), p = an.attributes.position, u = an.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, (Math.hypot(p.getX(i), p.getY(i)) - 1.28) / 1.07, .5);
+    const o = new THREE.Mesh(an, new THREE.MeshBasicMaterial({ map: textura('aneis'), transparent: true, side: 2, depthWrite: false, fog: false })); o.scale.setScalar(9); o.position.set(-9, 6, 92); o.rotation.set(1.28, .32, 0); s_.rotation.set(-.29, 0, -.3); m.cena.add(o);
+    const pn = new THREE.Mesh(new THREE.PlaneGeometry(4.9, .86).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: textura('painel') })); pn.position.set(0, 1.062, -23.2); pn.rotation.y = 0; m.cena.add(pn);
+  } else { m.estrelas();
+    const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(12, 2), new THREE.MeshLambertMaterial({ color: 0xc4532a, emissive: 0x3a1004, flatShading: true, fog: false })); pl.position.set(14, 5, -80); m.cena.add(pl);
+    const sat = new THREE.Mesh(new THREE.IcosahedronGeometry(6, 1), new THREE.MeshBasicMaterial({ color: 0xc8a86a, fog: false })), an = new THREE.Mesh(new THREE.TorusGeometry(10, .8, 4, 24), new THREE.MeshBasicMaterial({ color: 0xe8d8a8, fog: false })); an.rotation.x = 1.3; sat.add(an); sat.position.set(-8, 4, 80); m.cena.add(sat);
+  }
   m.nascer = [[-18, 22.5], [18.5, 17], [-19, -10], [18.5, -23], [-14, 0], [12, 0], [0, 22.5], [0, -20.5], [-9, -22], [7, 11], [-7, 11], [8, -15.5]];
   m.itens = [['fuzil', 0, 0, 14], ['escopeta', -12, 0, -10.5], ['vida', 0, 0, -13], ['vida', -15, 0, 3], ['fuzil', 18, 0, -17], ['vida', 13, 0, 17], ['escopeta', 17, 0, 0], ['vida', -17.5, 0, 12]];
   m.camera = t => [V(Math.sin(t * .1) * 2.4, 2.6, 22 - (t * .5 % 4) * 0), V(Math.sin(t * .07) * 3, 1.5, 0)];
