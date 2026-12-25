@@ -7,8 +7,8 @@ let geo, mapa; const X = V(1, 0, 0), Q = () => new THREE.Quaternion();
 const OMBRO = [.205, .007, -.012], COTO = [.339, -.325, -.012], MAO = [.379, -.622, -.012];
 // por arma: onde ela fica e onde cada mão segura, a partir da altura dos ombros (direita = -x)
 const PEGA = [
-  { arma: [-.03, .035, .5], dir: [-.045, -.03, .47], esq: [.015, -.04, .46] },
-  { arma: [-.08, -.015, .22], dir: [-.085, -.035, .19], esq: [-.05, .0, .57] },
+  { arma: [-.02, .0, .47], dir: [-.035, -.012, .455], esq: [.02, -.025, .45] },
+  { arma: [-.08, -.035, .25], dir: [-.085, -.045, .235], esq: [-.05, .0, .58] },
   { arma: [-.08, -.02, .28], dir: [-.085, -.05, .27], esq: [-.045, .005, .56] },
 ];
 function prepara() {

@@ -4,15 +4,14 @@ import { R } from './recursos.js';
 const mat = c => new THREE.MeshLambertMaterial({ color: c }), ESC = mat(0x25272b), MAD = mat(0x6b4425), VER = mat(0x3f4a35);
 // recorta a silhueta da arma e dá espessura; a foto cobre os dois lados
 function perfil(d) {
-  const s = new THREE.Shape(d.pontos.map(([x, y]) => new THREE.Vector2(x, y))), g = new THREE.ExtrudeGeometry(s, { depth: d.grosso, bevelEnabled: false, steps: 1 }), p = g.attributes.position, uv = g.attributes.uv, [x0, y0, w, h] = d.caixa; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - x0) / w, (p.getY(i) - y0) / h);
+  const s = new THREE.Shape(d.pontos.map(([x, y]) => new THREE.Vector2(x, y))); for (const f of d.furos || []) s.holes.push(new THREE.Path(f.map(([x, y]) => new THREE.Vector2(x, y)))); const g = new THREE.ExtrudeGeometry(s, { depth: d.grosso, bevelEnabled: false, steps: 1 }), p = g.attributes.position, uv = g.attributes.uv, [x0, y0, w, h] = d.caixa; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - x0) / w, (p.getY(i) - y0) / h);
   g.translate(0, 0, -d.grosso / 2); g.rotateY(-Math.PI / 2); const t = new THREE.Texture(d.foto); t.anisotropy = 4; t.needsUpdate = true; return new THREE.Mesh(g, [new THREE.MeshLambertMaterial({ map: t, emissive: 0x0a0a0b }), new THREE.MeshLambertMaterial({ color: 0x2b2d30 })]); // [lados com foto, borda lisa]
 }
 const bx = (g, m, x, y, z, w, h, d) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); };
 const prontos = {};
 export function modeloArma(i) { // cano apontando para +z
-  if (i === 0) return R.colt.clone();
   if (!prontos[i] && R.perfil && R.perfil[i]) { prontos[i] = new THREE.Group(); prontos[i].add(perfil(R.perfil[i])); }
-  if (!prontos[i]) {
+  if (!prontos[i]) { // sem a foto: modelo simples de blocos
     const g = prontos[i] = new THREE.Group();
     if (i === 1) { bx(g, ESC, 0, .03, .22, .04, .04, .62); bx(g, MAD, 0, -.02, .2, .06, .05, .2); bx(g, ESC, 0, .01, -.12, .055, .09, .24); bx(g, MAD, 0, -.04, -.32, .05, .1, .24); }
     else { bx(g, ESC, 0, .03, .34, .03, .03, .34); bx(g, VER, 0, .02, .1, .06, .08, .3); bx(g, ESC, 0, .02, -.12, .06, .1, .22); bx(g, ESC, 0, -.12, -.02, .04, .2, .08); bx(g, VER, 0, -.01, -.32, .05, .1, .22); bx(g, ESC, 0, .1, -.08, .03, .04, .16); }
