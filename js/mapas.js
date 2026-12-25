@@ -2,6 +2,7 @@
 import { V } from './config.js';
 import { Mundo } from './mundo.js';
 import { R as REC } from './recursos.js';
+import * as MV from './moveis.js';
 
 const TEX = {};
 const BASE = { madeira: '#9a6a40', metal: '#6d7885', chao: '#3d454f', teto: '#2b323c', piso: '#d9d4c8', parede: '#d8c9a4', tijolo: '#9c4a36', asfalto: '#4a4c50', concreto: '#8d8f88', areia: '#c8602f', rocha: '#8a3a1e', caixote: '#8a6238', liso: '#ffffff', grade: '#59616b' };
@@ -33,7 +34,7 @@ const FACES = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]];
 
 export class Mapa {
   constructor(id, lx, lz, amb) {
-    this.id = id; this.mundo = new Mundo(lx, lz); this.amb = new THREE.Color(amb); this.luzes = []; this.caixas = [];
+    this.id = id; this.mundo = new Mundo(lx, lz); this.amb = new THREE.Color(amb); this.luzes = []; this.caixas = []; this.pecas = [];
     this.cena = new THREE.Group(); this.nascer = []; this.itens = []; this.anima = [];
   }
   // y0 = base da caixa. op: solido, brilha (luz própria), cor
@@ -55,6 +56,21 @@ export class Mapa {
     for (const l of this.luzes) { const d = Math.hypot(l.x - x, l.y - y, l.z - z); if (d < l.alc) { const k = (1 - d / l.alc) ** 1.3 * .75; c.r += l.c.r * k; c.g += l.c.g * k; c.b += l.c.b * k; } }
     c.r = Math.min(c.r, 1.3); c.g = Math.min(c.g, 1.3); c.b = Math.min(c.b, 1.3);
     return c;
+  }
+  // peça 3D solta (geometria com uv na folha de móveis), iluminada junto com o mapa
+  peca(g, x, y, z, ry = 0, op = {}) { g.applyMatrix4(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z)); this.pecas.push({ g, tex: op.tex || 'moveis', cor: new THREE.Color(op.cor === undefined ? 0xffffff : op.cor), brilha: op.brilha, neutro: op.neutro || 0, ganho: op.ganho || 1 }); }
+  montaPecas(grupos) {
+    const w = new Mundo(this.mundo.lx, this.mundo.lz); w.blocos = this.mundo.blocos.filter(b => b[3] - b[2] >= .5 && b[3] >= 3.9 && Math.min(b[1] - b[0], b[5] - b[4]) < .4); // só as paredes fazem sombra nas peças
+    for (const q of this.pecas) {
+      const G = grupos[q.tex] || (grupos[q.tex] = { p: [], u: [], c: [], i: [] }), p = q.g.attributes.position, n = q.g.attributes.normal, u = q.g.attributes.uv, base = G.p.length / 3;
+      for (let i = 0; i < p.count; i++) {
+        const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i); G.p.push(X, Y, Z); G.u.push(u.getX(i), u.getY(i)); let r = 1, g = 1, b = 1;
+        if (!q.brilha) { const f = .95 + ny * .2; r = this.amb.r * f; g = this.amb.g * f; b = this.amb.b * f; for (const l of this.luzes) { const dx = l.x - X, dy = l.y - Y, dz = l.z - Z, d = Math.hypot(dx, dy, dz); if (d > l.alc || d < .01) continue; const nl = Math.max(0, (dx * nx + dy * ny + dz * nz) / d); if (w.raio(X + nx * .03, Y + ny * .03, Z + nz * .03, dx / d, dy / d, dz / d, d) < d - .3) continue; const k = (1 - d / l.alc) ** 1.3 * (nl * .8 + .25); r += l.c.r * k; g += l.c.g * k; b += l.c.b * k; } const c = (r + g + b) / 3, t = q.neutro, k = q.ganho; r = Math.min((r + (c - r) * t) * k, 1.35); g = Math.min((g + (c - g) * t) * k, 1.35); b = Math.min((b + (c - b) * t) * k, 1.35); }
+        G.c.push(r * q.cor.r, g * q.cor.g, b * q.cor.b);
+      }
+      const ix = q.g.index; if (ix) for (let i = 0; i < ix.count; i++) G.i.push(base + ix.getX(i)); else for (let i = 0; i < p.count; i++) G.i.push(base + i); q.g.dispose();
+    }
+    this.pecas = null;
   }
   monta() {
     const grupos = {}, P = [0, 0, 0], N = [0, 0, 0], m = this.mundo;
@@ -86,6 +102,7 @@ export class Mapa {
         for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) { const v = base + i * (nb + 1) + j; s > 0 ? G.i.push(v, v + nb + 1, v + 1, v + 1, v + nb + 1, v + nb + 2) : G.i.push(v, v + 1, v + nb + 1, v + 1, v + nb + 2, v + nb + 1); }
       }
     }
+    this.montaPecas(grupos);
     for (const k in grupos) {
       const q = grupos[k], g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(q.c, 3)); g.setIndex(q.i);
@@ -202,38 +219,39 @@ function posto(R) {
 function nave(R) {
   const m = new Mapa('nave', 21, 25, 0x465264); m.ceu = 0x02030a; m.nevoa = [16, 60]; m.som = 'zumbido';
   for (const z of [-20, -10, 10, 20]) m.luz(0, 3.6, z, 0xaaffee, .8, 10); m.luz(0, 2.4, 0, 0x40e0ff, 1.2, 10);
-  for (const [x, z, c] of [[-12, 16.5, 0xffe0b0], [12, 16.5, 0xffc880], [-12, 0, 0xbbccff], [12, 0, 0x90ff90], [-12, -16.5, 0xffffff], [12, -16.5, 0xff4028]]) { m.luz(x - 4, 3.6, z, c, .75, 11); m.luz(x + 4, 3.6, z, c, .75, 11); }
+  for (const [x, z, c] of [[-12, 16.5, 0xffe0b0], [12, 16.5, 0xffc880], [-12, 0, 0xbbccff], [12, 0, 0x90ff90], [-12, -16.5, 0xffffff], [12, -16.5, 0xff4028]]) { m.luz(x - 4, 3.6, z, c, .98, 11.5); m.luz(x + 4, 3.6, z, c, .98, 11.5); }
   m.caixa(0, 0, 42, 50, -.2, .2, 'chao', { solido: false }); m.caixa(0, 0, 42, 50, 4, .2, 'teto');
-  const M = 'metal', faixa = { cor: 0x40ffc0, brilha: 1, solido: false };
+  const M = 'metal', faixa = { cor: 0x40ffc0, brilha: 1, solido: false }, F3 = MV.temMoveis(REC), QP = Math.PI / 2;
   for (const s of [-1, 1]) {
     m.parede('z', s * 21, -25, 25, 4, M); m.parede('z', s * 4, -25, 25, 4, M, [[-19, 2.6], [-12, 2.6], [0, 3.6], [12, 2.6], [19, 2.6]]);
     for (const z of [-8.3, 8.3]) m.parede('x', z, Math.min(s * 4, s * 21), Math.max(s * 4, s * 21), 4, M, [[s * 8, 2.4], [s * 17, 2.4]]);
-    for (const x of [s * 3.83, s * 4.17]) for (const [a, b] of [[-25, -20.3], [-17.7, -13.3], [-10.7, -1.8], [1.8, 10.7], [13.3, 17.7], [20.3, 25]]) m.caixa(x, (a + b) / 2, .03, b - a, .25, .1, 'liso', faixa);
-    m.caixa(s * 20.82, 0, .03, 50, .25, .1, 'liso', faixa);
-    for (const z of [-19, -12, 0, 12, 19]) m.caixa(s * 4, z, .34, 1, 2.7, .16, 'liso', { cor: 0xff5030, brilha: 1, solido: false });
+    for (const x of [s * 3.83, s * 4.17]) for (const [a, b] of [[-25, -20.3], [-17.7, -13.3], [-10.7, -1.8], [1.8, 10.7], [13.3, 17.7], [20.3, 25]]) F3 ? MV.faixa(m, 'fx', x + Math.sign(x - s * 4) * .016 - Math.sign(x - s * 4) * .01, .3, (a + b) / 2, b - a, .17, Math.sign(x - s * 4) * QP, { brilha: 1, cor: 0x8cf5d0 }) : m.caixa(x, (a + b) / 2, .03, b - a, .25, .1, 'liso', faixa);
+    if (F3) for (const [a, b] of [[-25, -8.45], [-8.15, 8.15], [8.45, 25]]) MV.faixa(m, 'fx', s * 20.835, .3, (a + b) / 2, b - a, .17, -s * QP, { brilha: 1, cor: 0x8cf5d0 }); else m.caixa(s * 20.82, 0, .03, 50, .25, .1, 'liso', faixa);
+    for (const z of [-19, -12, 0, 12, 19]) { m.caixa(s * 4, z, .34, 1, F3 ? 2.86 : 2.7, F3 ? .12 : .16, 'liso', { cor: 0xff5030, brilha: 1, solido: false }); if (F3) for (const l of [-1, 1]) MV.faixa(m, 'hz', s * 4 + l * .165, 2.71, z, z ? 2.6 : 3.6, .17, l * QP); }
   }
   m.parede('x', -25, -21, 21, 4, M, [[0, 7, 1.1, 3.4]]); m.parede('x', 25, -21, 21, 4, M, [[0, 7, 1.1, 3.4]]);
-  for (let z = -21; z <= 21; z += 6) { if (Math.abs(z) > 2) m.caixa(0, z, 2.4, .5, 3.95, .06, 'liso', { cor: 0xcfffee, brilha: 1, solido: false }); for (const s of [-1, 1]) for (const x of [8, 16]) m.caixa(s * x, z, 2.4, .4, 3.95, .06, 'liso', { cor: 0xbfe0ff, brilha: 1, solido: false }); }
+  for (let z = -21; z <= 21; z += 6) if (F3) { if (Math.abs(z) > 2) MV.luminaria(m, 0, 4, z); for (const s of [-1, 1]) for (const x of [8, 16]) MV.painelLuz(m, s * x, 4, z); } else { if (Math.abs(z) > 2) m.caixa(0, z, 2.4, .5, 3.95, .06, 'liso', { cor: 0xcfffee, brilha: 1, solido: false }); for (const s of [-1, 1]) for (const x of [8, 16]) m.caixa(s * x, z, 2.4, .4, 3.95, .06, 'liso', { cor: 0xbfe0ff, brilha: 1, solido: false }); }
   // reator no centro
-  m.caixa(0, 0, 2.2, 2.2, 0, .9, 'metal'); m.caixa(0, 0, 1.2, 1.2, .9, 2.4, 'liso', { cor: 0x60e8ff, brilha: 1 }); m.caixa(0, 0, 2.2, 2.2, 3.3, .7, 'metal');
+  if (F3) { MV.reator(m, 0, 0, 4, textura('moveis')); m.mundo.bloco(0, 0, 1.36, 1.36, 0, 4); } else { m.caixa(0, 0, 2.2, 2.2, 0, .9, 'metal'); m.caixa(0, 0, 1.2, 1.2, .9, 2.4, 'liso', { cor: 0x60e8ff, brilha: 1 }); m.caixa(0, 0, 2.2, 2.2, 3.3, .7, 'metal'); }
   // corredor
   for (const [x, z] of [[-2.8, -8], [2.8, -5.5], [2.8, 8], [-2.8, 5.5], [-2.9, 15.5], [2.9, -15.5]]) m.caixa(x, z, 1.2, 1.2, 0, 1.2, 'caixote');
   m.caixa(0, -23.2, 5, .9, 0, 1.05, 'metal'); if (!REC.tex || !REC.tex.painel) for (let i = -4; i <= 4; i++) m.caixa(i * .5, -23, .3, .3, 1.05, .05, 'liso', { cor: [0x40ff80, 0xff4040, 0x40c0ff, 0xffd030][(i + 4) % 4], brilha: 1, solido: false });
   // refeitório
-  for (const z of [13.5, 19]) { m.caixa(-12, z, 5, 1.6, .75, .12, 'liso', { cor: 0xaab4c0 }); m.caixa(-12, z, .5, 1, 0, .75, 'metal'); } m.caixa(-20, 17, 1.4, 6, 0, 1.1, 'metal'); m.caixa(-7, 23, 1.6, 1.6, 0, 2.2, 'liso', { cor: 0xdde6ee });
+  if (F3) { for (const z of [13.5, 19]) for (const x of [-13.35, -10.65]) MV.mesa(m, x, z, 2.5); MV.mesaRedonda(m, -6.9, 15.6); } else for (const z of [13.5, 19]) { m.caixa(-12, z, 5, 1.6, .75, .12, 'liso', { cor: 0xaab4c0 }); m.caixa(-12, z, .5, 1, 0, .75, 'metal'); } m.caixa(-20, 17, 1.4, 6, 0, 1.1, 'metal'); if (F3) { for (const x of [-7.7, -6.6]) MV.armario(m, x, 24.55, 1.08, 2.1, .55, Math.PI, 'gab'); m.mundo.bloco(-7.15, 24.55, 2.2, .57, 0, 2.1); } else m.caixa(-7, 23, 1.6, 1.6, 0, 2.2, 'liso', { cor: 0xdde6ee });
   // estoque: pilhas que dão para subir
   for (const [x, z, y] of [[9, 14, 0], [10.3, 14, 0], [10.3, 14, 1.25], [10.3, 15.3, 0], [15, 20, 0], [16.3, 20, 0], [16.3, 20, 1.25], [17.6, 20, 0], [15, 12, 0], [19.8, 23.8, 0], [19.8, 12, 0], [7, 22.5, 0]]) m.caixa(x, z, 1.25, 1.25, y, 1.25, 'caixote'); m.caixa(13, 23.5, 1.2, 1.4, 0, .7, 'caixote');
   // alojamento
-  for (const z of [-5, 0, 5]) { m.caixa(-19, z, 3, 1.5, 0, .55, 'metal'); m.caixa(-19, z, 2.8, 1.35, .55, .14, 'liso', { cor: 0x4f9a8a, solido: false }); m.caixa(-19, z, 3, 1.5, 2, .15, 'metal'); } m.caixa(-11, -2.5, 1, 3, 0, 2, 'metal', { cor: 0x90a0b0 }); m.caixa(-11, 4, 1, 3, 0, 2, 'metal', { cor: 0x90a0b0 });
+  if (F3) { for (const z of [-5, 0, 5]) MV.cama(m, -19.65, z, 0, 2); for (const z of [-2.5, 4]) { for (const l of [-1, 1]) for (const d of [-.75, .75]) MV.armario(m, -11 + l * .25, z + d, 1.5, 2, .5, l * QP, 'arm'); m.mundo.bloco(-11, z, 1, 3, 0, 2); } } else { for (const z of [-5, 0, 5]) { m.caixa(-19, z, 3, 1.5, 0, .55, 'metal'); m.caixa(-19, z, 2.8, 1.35, .55, .14, 'liso', { cor: 0x4f9a8a, solido: false }); m.caixa(-19, z, 3, 1.5, 2, .15, 'metal'); } m.caixa(-11, -2.5, 1, 3, 0, 2, 'metal', { cor: 0x90a0b0 }); m.caixa(-11, 4, 1, 3, 0, 2, 'metal', { cor: 0x90a0b0 }); }
   // laboratório
-  for (const [x, z] of [[9, -4], [9, 4], [15, -3], [15, 3]]) { m.caixa(x, z, 1.3, 2.8, 0, 1, 'metal', { cor: 0xc8d4e0 }); m.caixa(x, z, .5, .5, 1, .6, 'liso', { cor: 0x60ff60, brilha: 1, solido: false }); }
-  for (const z of [-5, 0, 5]) { m.caixa(19.8, z, 1.4, 1.4, 0, .4, 'metal'); m.caixa(19.8, z, 1.1, 1.1, .4, 2.6, 'liso', { cor: 0x3fae78, brilha: 1 }); m.caixa(19.8, z, 1.4, 1.4, 3, 1, 'metal'); }
+  for (const [x, z] of [[9, -4], [9, 4], [15, -3], [15, 3]]) { m.caixa(x, z, 1.3, 2.8, 0, 1, 'metal', { cor: 0xc8d4e0 }); if (F3) { for (const d of [-.5, .5]) MV.tubo(m, x, z + d, 1, .85, x < 12 ? -QP : QP); } else m.caixa(x, z, .5, .5, 1, .6, 'liso', { cor: 0x60ff60, brilha: 1, solido: false }); }
+  if (F3) for (const z of [-5, 0, 5]) { MV.tubo(m, 19.9, z, 0, 4, -QP); m.mundo.bloco(19.95, z, 1.3, 1.2, 0, 4); } else for (const z of [-5, 0, 5]) { m.caixa(19.8, z, 1.4, 1.4, 0, .4, 'metal'); m.caixa(19.8, z, 1.1, 1.1, .4, 2.6, 'liso', { cor: 0x3fae78, brilha: 1 }); m.caixa(19.8, z, 1.4, 1.4, 3, 1, 'metal'); }
   // banheiro
   for (const z of [-22, -19, -16, -13]) { m.caixa(-18.4, z - 1.4, 5, .12, 0, 2.6, 'liso', { cor: 0x6a7684 }); m.caixa(-20, z, .9, .8, 0, .75, 'liso', { cor: 0xeef2f4 }); } m.caixa(-10, -16.5, .8, 5, 0, 1.1, 'liso', { cor: 0xd8e0e4 });
   // cela
-  for (let z = -23; z <= -11; z += .8) if (Math.abs(z + 17) > 1.3) m.caixa(14, z, .1, .1, 0, 4, 'liso', { cor: 0x99a4ae }); m.caixa(9, -21, 2.4, 1.2, 0, 1, 'metal'); m.caixa(18, -12, 3, 1.4, 0, .6, 'metal'); m.caixa(9, -12, 1.3, 1.3, 0, 1.3, 'caixote');
-  for (let i = 0; i < 9; i++) m.caixa(9 + i * 1.2, -14 - i * 5 % 8, .9, .6, .005, .012, 'liso', { cor: 0x6a0c08, solido: false });
-  m.monta();
+  for (let z = -23; z <= -11; z += .8) if (Math.abs(z + 17) > 1.3) m.caixa(14, z, .1, .1, 0, 4, 'liso', { cor: 0x99a4ae }); m.caixa(9, -21, 2.4, 1.2, 0, 1, 'metal'); if (F3) MV.cama(m, 19.65, -12, Math.PI); else m.caixa(18, -12, 3, 1.4, 0, .6, 'metal'); m.caixa(9, -12, 1.3, 1.3, 0, 1.3, 'caixote');
+  if (REC.tex && REC.tex.sangue) for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: textura('sangue'), color: 0x8a7070, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })); o.position.set(9 + i * 1.2, .012 + i * .001, -14 - i * 5 % 8); o.rotation.y = i * 2.3; o.scale.setScalar(1 + i * 7 % 5 * .22); m.cena.add(o); }
+  else for (let i = 0; i < 9; i++) m.caixa(9 + i * 1.2, -14 - i * 5 % 8, .9, .6, .005, .012, 'liso', { cor: 0x6a0c08, solido: false });
+  m.monta(); if (F3) MV.bolhas(m);
   if (m.ceuFoto('ceu_nave', .6, 200)) {
     m.planeta('planeta_marte', 13, 6, -88, 17, [-.75, .35, .55], [1, .55, .32], .012, .42); const s_ = m.planeta('planeta_saturno', -9, 6, 92, 9, [.8, .4, -.5], [1, .85, .6], .02, 0);
     const an = new THREE.RingGeometry(1.28, 2.35, 96, 1), p = an.attributes.position, u = an.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, (Math.hypot(p.getX(i), p.getY(i)) - 1.28) / 1.07, .5);
