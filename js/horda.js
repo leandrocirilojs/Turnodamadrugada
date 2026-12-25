@@ -1,18 +1,18 @@
 // Modo Monstros: ondas, cérebro dos monstros e dano neles. Roda só no aparelho do anfitrião, junto com o servidor.js.
-import { MONSTROS, VIDA, OLHO, angulo, limita } from './config.js';
+import { MONSTROS, HORDAS, VIDA, OLHO, angulo, limita } from './config.js';
 const r2 = v => Math.round(v * 100) / 100, MAX_VIVOS = 14, PAUSA = 8;
 
 export class Horda {
   constructor(S) { this.S = S; this.m = new Map(); this.id = 1000; this.onda = 0; this.fila = []; this.pausa = 4; this.venceu = false; this.tNasce = 0; this.pedras = []; }
   get falta() { return this.pausa > 0 ? -this.pausa : this.fila.length + this.m.size; }
-  resumo() { const c = [...this.m.values()].find(q => q.tipo === 'chefe'); return [this.onda, Math.ceil(this.falta), c ? Math.max(1, Math.ceil(c.hp / c.max * 100)) : 0]; }
+  resumo() { const c = [...this.m.values()].find(q => q.T.chefe); return [this.onda, Math.ceil(this.falta), c ? Math.max(1, Math.ceil(c.hp / c.max * 100)) : 0]; }
   gente() { return [...this.S.j.values()].filter(q => q.vivo); }
 
   // monta a fila de uma onda: cresce com o número da onda e com quantos estão jogando
   comeca() {
     const S = this.S, n = ++this.onda, jog = S.j.size, forca = .75 + jog * .25; let verba = Math.round((5 + n * 2.6) * forca); this.fila = []; this.vida = 1 + (n - 1) * .07 + (jog - 1) * .06;
-    if (n % 5 === 0) { this.fila.push('chefe'); if (n >= 15) this.fila.push('chefe'); verba = Math.round(verba * .7); }
-    let golens = 0; while (verba > 0) { const op = ['zumbi', 'corredor', 'golem'].filter(t => MONSTROS[t].desde <= n && MONSTROS[t].peso <= verba && (t !== 'golem' || golens < 1 + (n - 2) / 2)), x = Math.random(), t = op.includes('golem') && x < .22 ? 'golem' : op.includes('corredor') && x < .5 ? 'corredor' : 'zumbi'; if (t === 'golem') golens++; this.fila.push(t); verba -= MONSTROS[t].peso; }
+    const HM = HORDAS[S.sala.mapa] || HORDAS.posto; if (n % 5 === 0) { this.fila.push(HM[2]); if (n >= 15) this.fila.push(HM[2] === 'chefe' ? 'chefeExp' : 'chefe'); verba = Math.round(verba * .7); }
+    let grandes = 0; while (verba > 0) { const op = ['zumbi', 'corredor', 'golem', 'exp'].filter(t => MONSTROS[t].desde <= n && MONSTROS[t].peso <= verba && (!MONSTROS[t].pesado || grandes < 1 + (n - 2) / 2)), x = Math.random(), t = op.includes('golem') && x < HM[0] ? 'golem' : op.includes('exp') && x > 1 - HM[1] ? 'exp' : op.includes('corredor') && x < .52 ? 'corredor' : 'zumbi'; if (MONSTROS[t].pesado) grandes++; this.fila.push(t); verba -= MONSTROS[t].peso; }
     for (let i = this.fila.length - 1; i > (n % 5 ? 0 : 1); i--) { const j = (n % 5 ? 0 : 1) + Math.random() * (i + (n % 5 ? 1 : 0)) | 0; [this.fila[i], this.fila[j]] = [this.fila[j], this.fila[i]]; }
     this.tNasce = .5; for (const q of S.j.values()) if (!q.vivo) S.nasce(q); S.todos({ t: 'onda', n, c: n % 5 === 0 ? 1 : 0 });
   }
@@ -25,6 +25,7 @@ export class Horda {
     if (!m.vivo || dano <= 0) return; m.hp -= dano; m.alvo = q.id; m.tAlvo = 2.5; const S = this.S; S.todos({ t: 'dm', v: m.id, de: q.id, d: dano, c: cab ? 1 : 0 });
     if (m.T.modelo === 'zumbi' && dano > 18 && Math.random() < .6) m.trava = .28; // o tiro segura o zumbi por um instante
     if (m.hp > 0) return; m.vivo = false; this.m.delete(m.id); q.k++; q.seq = (q.seq || 0) + 1; S.todos({ t: 'mm', v: m.id, k: q.id, a, c: cab ? 1 : 0, kk: q.k, s: q.seq });
+    if (m.T.estoura) { this.pedras.push({ x: m.x, y: m.y, z: m.z, t: 1.15, r: m.T.estoura, d: m.T.dano, m }); S.todos({ t: 'estoura', x: r2(m.x), y: r2(m.y), z: r2(m.z), r: m.T.estoura, v: 1.15 }); }
   }
   // golpe ou pedra acertando um jogador
   morde(m, q, dano) {
@@ -44,11 +45,11 @@ export class Horda {
     let q = S.j.get(m.alvo); if (!q || !q.vivo || m.tAlvo <= 0) { m.tAlvo = 1.2 + Math.random(); q = g.reduce((a, b) => Math.hypot(b.x - m.x, b.z - m.z) + Math.abs(b.y - m.y) * 3 < Math.hypot(a.x - m.x, a.z - m.z) + Math.abs(a.y - m.y) * 3 ? b : a); m.alvo = q.id; }
     const dx = q.x - m.x, dz = q.z - m.z, d = Math.hypot(dx, dz) || .01, dy = q.y - m.y, ve = W.ve(m.x, m.y + 1.3, m.z, q.x, q.y + 1.2, q.z), yaw = Math.atan2(dx, dz);
     // golpe em andamento: acerta quem ainda estiver na frente e perto
-    if (m.at > 0) { m.yaw += angulo(yaw - m.yaw) * Math.min(1, dt * 4); const antes = m.at; m.at -= dt; const hora = T.golpe * .4; if (antes > hora && m.at <= hora) for (const o of g) { const ox = o.x - m.x, oz = o.z - m.z, od = Math.hypot(ox, oz); if (od < T.alc + .35 && Math.abs(o.y - m.y) < 1.5 * T.esc && Math.abs(angulo(Math.atan2(ox, oz) - m.yaw)) < 1.05 && W.ve(m.x, m.y + 1.2, m.z, o.x, o.y + 1.1, o.z) && (o === q || T.modelo === 'golem')) this.morde(m, o, Math.round(T.dano * (1 + (this.onda - 1) * .03))); if (S.fase !== 'jogo') return; } return; }
+    if (m.at > 0) { m.yaw += angulo(yaw - m.yaw) * Math.min(1, dt * 4); const antes = m.at; m.at -= dt; const hora = T.golpe * .4; if (antes > hora && m.at <= hora) for (const o of g) { const ox = o.x - m.x, oz = o.z - m.z, od = Math.hypot(ox, oz); if (od < T.alc + .35 && Math.abs(o.y - m.y) < 1.5 * T.esc && Math.abs(angulo(Math.atan2(ox, oz) - m.yaw)) < 1.05 && W.ve(m.x, m.y + 1.2, m.z, o.x, o.y + 1.1, o.z) && (o === q || T.pesado)) this.morde(m, o, Math.round(T.dano * (1 + (this.onda - 1) * .03))); if (S.fase !== 'jogo') return; } return; }
     if (d < T.alc * .92 && Math.abs(dy) < 1.2 * T.esc && ve && m.espera <= 0 && !m.trava) { m.at = T.golpe; m.espera = T.golpe + .35; m.st++; m.yaw = yaw; S.todos({ t: 'gm', id: m.id }); return; }
     // de longe, ou se você subiu em algo: o golem joga pedra de lava e o zumbi cospe ácido
     const alto = dy > 1 && d < 13, joga = T.joga ? d > 4.5 && d < 19 : alto; if (joga && ve && m.tj <= 0) {
-      m.tj = (T.joga || 3.4) * (.8 + Math.random() * .4) * (alto ? .6 : 1); const v = T.joga ? 11 : 10, tv = .45 + d / v, px = q.x + (q.vx || 0) * tv * .5, pz = q.z + (q.vz || 0) * tv * .5, p = { x: r2(px), y: r2(W.chao(px, q.y + .2, pz)), z: r2(pz), t: tv + .42, r: T.joga ? 2.1 : 1.25, d: T.joga ? T.dano * .8 : 11, m }; this.pedras.push(p); m.yaw = yaw; m.at = 0; m.trava = .75; S.todos({ t: 'pedra', id: m.id, a: T.joga ? 1 : 0, o: [r2(m.x + Math.sin(yaw) * .5), r2(m.y + (T.joga ? 2.3 * T.esc : 1.6)), r2(m.z + Math.cos(yaw) * .5)], p: [p.x, p.y, p.z], v: r2(tv) }); return;
+      m.tj = (T.joga || 3.4) * (.8 + Math.random() * .4) * (alto ? .6 : 1); const v = T.joga ? 11 : 10, tv = .45 + d / v, px = q.x + (q.vx || 0) * tv * .5, pz = q.z + (q.vz || 0) * tv * .5, p = { x: r2(px), y: r2(W.chao(px, q.y + .2, pz)), z: r2(pz), t: tv + .42, r: T.tiro === 2 ? 1.8 : T.joga ? 2.1 : 1.25, d: T.tiro === 2 ? T.dano * .7 : T.joga ? T.dano * .8 : 11, m }; this.pedras.push(p); m.yaw = yaw; m.at = 0; m.trava = .75; S.todos({ t: 'pedra', id: m.id, a: T.tiro || (T.joga ? 1 : 0), o: [r2(m.x + Math.sin(yaw) * .5), r2(m.y + (T.joga ? 2.3 * T.esc : 1.6)), r2(m.z + Math.cos(yaw) * .5)], p: [p.x, p.y, p.z], v: r2(tv) }); return;
     }
     if (m.trava > 0) return;
     // você se escondeu num lugar alto: depois de um tempo ele surge do seu lado
@@ -56,7 +57,7 @@ export class Horda {
     // andar: em linha reta quando enxerga, senão pelo caminho do mapa
     let mx = dx / d, mz = dz / d; if (!(ve && d < 9 && Math.abs(dy) < .7 && W.ve(m.x, m.y + .45, m.z, q.x, q.y + .45, q.z)) || m.desvia > 0) { m.desvia = (m.desvia || 0) - dt; if (!m.cam || !m.cam.length || (m.tc -= dt) <= 0) { m.tc = 1.1 + Math.random() * .8; m.cam = W.caminho(m.x, m.z, q.x, q.z); } while (m.cam.length && Math.hypot(m.cam[0][0] - m.x, m.cam[0][1] - m.z) < .5) m.cam.shift(); if (m.cam.length) { const cx = m.cam[0][0] - m.x, cz = m.cam[0][1] - m.z, l = Math.hypot(cx, cz) || 1; mx = cx / l; mz = cz / l; } } else m.cam = null;
     for (const o of this.m.values()) if (o !== m) { const ox = m.x - o.x, oz = m.z - o.z, l = Math.hypot(ox, oz), min = T.raio + o.T.raio + .25; if (l < min && l > .001) { mx += ox / l * (1 - l / min) * 1.6; mz += oz / l * (1 - l / min) * 1.6; } }
-    const L = Math.hypot(mx, mz) || 1, para = d < T.alc * .7 && ve && Math.abs(dy) < 1 ? 0 : 1, x = m.x, z = m.z; m.yaw += angulo(Math.atan2(mx, mz) - m.yaw) * Math.min(1, dt * (T.modelo === 'golem' ? 4 : 7));
+    const L = Math.hypot(mx, mz) || 1, para = d < T.alc * .7 && ve && Math.abs(dy) < 1 ? 0 : 1, x = m.x, z = m.z; m.yaw += angulo(Math.atan2(mx, mz) - m.yaw) * Math.min(1, dt * (T.pesado ? 4 : 7));
     if (para) W.anda(m, mx / L * m.vel * dt, mz / L * m.vel * dt); m.y = W.chao(m.x, m.y, m.z); m.vx = (m.x - x) / dt; m.vz = (m.z - z) / dt;
     const andou = Math.hypot(m.vx, m.vz); if (para && andou < m.vel * .3) { if ((m.preso += dt) > .6) { m.preso = 0; m.cam = null; m.desvia = 1.2; m.tc = 0; const a = Math.random() * 6.28; W.anda(m, Math.cos(a) * .25, Math.sin(a) * .25); } if (d > 3 && (m.longe += dt) > 7) { m.longe = 0; const p = S.mapa.nascer[Math.random() * S.mapa.nascer.length | 0]; if (g.every(o => Math.hypot(o.x - p[0], o.z - p[1]) > 7)) { m.x = p[0]; m.z = p[1]; m.y = 0; m.cam = null; } } } else { m.preso = 0; m.longe = Math.max(0, m.longe - dt); }
   }

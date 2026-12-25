@@ -1,5 +1,5 @@
 // Ajustes gerais do jogo. É o arquivo mais fácil de mexer.
-export const VERSAO = 5;                       // mude quando alterar as regras: versões diferentes não se misturam
+export const VERSAO = 6;                       // mude quando alterar as regras: versões diferentes não se misturam
 export const PREFIXO = 'turno-madrugada-mm-';  // identifica as salas deste jogo no servidor público do PeerJS
 export const MAX_JOGADORES = 8;
 
@@ -32,9 +32,15 @@ export const ITENS = {
 export const MONSTROS = {
   zumbi:    { nome: 'Zumbi',    modelo: 'zumbi', hp: 70,   vel: 1.9, dano: 12, alc: 1.45, golpe: .8,  raio: .34, esc: 1,    desde: 1, peso: 1, partes: [[1.68, .19, 1, .1], [1.36, .3, 0, 0], [1.05, .28, 0, 0], [.7, .26, 0, 0], [.3, .25, 0, 0]] },
   corredor: { nome: 'Corredor', modelo: 'zumbi', hp: 45,   vel: 4.7, dano: 9,  alc: 1.4,  golpe: .6,  raio: .32, esc: .94,  desde: 2, peso: 1, tinta: 0xffd0c0, partes: [[1.55, .19, 1, .28], [1.28, .3, 0, .12], [1, .28, 0, 0], [.65, .26, 0, 0], [.3, .25, 0, 0]] },
-  golem:    { nome: 'Golem',    modelo: 'golem', hp: 420,  vel: 1.55, dano: 28, alc: 2.1, golpe: 1.15, raio: .4, esc: 1,   desde: 3, peso: 4, joga: 7, partes: [[2.12, .27, 1, .3], [1.75, .5, 0, 0], [1.3, .46, 0, 0], [.85, .4, 0, 0], [.35, .38, 0, 0]] },
-  chefe:    { nome: 'Chefão',   modelo: 'golem', hp: 1350, vel: 1.75, dano: 40, alc: 2.4, golpe: 1.2,  raio: .42, esc: 1.18, desde: 99, peso: 9, joga: 4.5, tinta: 0xffbcae, partes: [[2.5, .32, 1, .36], [2.05, .58, 0, 0], [1.5, .54, 0, 0], [1, .47, 0, 0], [.42, .44, 0, 0]] },
+  golem:    { nome: 'Golem',    modelo: 'golem', hp: 420,  vel: 1.55, dano: 28, alc: 2.1, golpe: 1.15, raio: .4, esc: 1,   desde: 3, peso: 4, joga: 7, pesado: 1, partes: [[2.12, .27, 1, .3], [1.75, .5, 0, 0], [1.3, .46, 0, 0], [.85, .4, 0, 0], [.35, .38, 0, 0]] },
+  chefe:    { nome: 'Chefão',   modelo: 'golem', hp: 1350, vel: 1.75, dano: 40, alc: 2.4, golpe: 1.2,  raio: .42, esc: 1.18, desde: 99, peso: 9, joga: 4.5, pesado: 1, chefe: 1, tinta: 0xffbcae, partes: [[2.5, .32, 1, .36], [2.05, .58, 0, 0], [1.5, .54, 0, 0], [1, .47, 0, 0], [.42, .44, 0, 0]] },
 };
+Object.assign(MONSTROS, { // joga = segundos entre arremessos, tiro = 1 pedra de lava ou 2 bola de ácido, estoura = raio da explosão de ácido ao morrer
+  exp:      { nome: 'Experimento', modelo: 'exp', hp: 260, vel: 2.05, dano: 24, alc: 1.95, golpe: 1, raio: .4, esc: 1, desde: 3, peso: 3, joga: 5.5, tiro: 2, pesado: 1, estoura: 2.3, partes: [[1.95, .24, 1, .3], [1.6, .46, 0, 0], [1.2, .46, 0, .08], [.8, .4, 0, 0], [.35, .34, 0, 0]] },
+  chefeExp: { nome: 'Experimento Zero', modelo: 'exp', hp: 1050, vel: 1.9, dano: 32, alc: 2.3, golpe: 1.05, raio: .42, esc: 1.2, desde: 99, peso: 9, joga: 4.4, tiro: 2, pesado: 1, chefe: 1, estoura: 3.4, tinta: 0xd8ffc8, partes: [[2.34, .29, 1, .36], [1.92, .55, 0, 0], [1.44, .55, 0, .1], [.96, .48, 0, 0], [.42, .41, 0, 0]] },
+});
+// quem é o monstro grande e o chefão de cada mapa: [chance do golem, chance do experimento, chefão]
+export const HORDAS = { posto: [.12, .12, 'chefe'], nave: [.05, .24, 'chefeExp'], marte: [.24, .05, 'chefe'] };
 export const MODOS = { mata: 'Mata-mata', monstros: 'Monstros (juntos)' };
 export const CORES = ['#e2402c', '#3f8cff', '#4fd06a', '#ffc23a', '#c06cff', '#ff8a30', '#35d6d0', '#f27ab0'];
 export const MAPAS = { posto: 'O posto', nave: 'A nave', marte: 'Marte' };
