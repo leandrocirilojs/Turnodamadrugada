@@ -3,6 +3,7 @@ import { V } from './config.js';
 import { Mundo } from './mundo.js';
 import { R as REC } from './recursos.js';
 import * as MV from './moveis.js';
+import * as LJ from './loja.js';
 
 const TEX = {};
 const BASE = { madeira: '#9a6a40', metal: '#6d7885', chao: '#3d454f', teto: '#2b323c', piso: '#d9d4c8', parede: '#d8c9a4', tijolo: '#9c4a36', asfalto: '#4a4c50', concreto: '#8d8f88', areia: '#c8602f', rocha: '#8a3a1e', caixote: '#8a6238', liso: '#ffffff', grade: '#59616b' };
@@ -60,7 +61,7 @@ export class Mapa {
   // peça 3D solta (geometria com uv na folha de móveis), iluminada junto com o mapa
   peca(g, x, y, z, ry = 0, op = {}) { g.applyMatrix4(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z)); this.pecas.push({ g, tex: op.tex || 'moveis', cor: new THREE.Color(op.cor === undefined ? 0xffffff : op.cor), brilha: op.brilha, neutro: op.neutro || 0, ganho: op.ganho || 1 }); }
   montaPecas(grupos) {
-    const w = new Mundo(this.mundo.lx, this.mundo.lz); w.blocos = this.mundo.blocos.filter(b => b[3] - b[2] >= .5 && b[3] >= 3.9 && Math.min(b[1] - b[0], b[5] - b[4]) < .4); // só as paredes fazem sombra nas peças
+    const w = new Mundo(this.mundo.lx, this.mundo.lz); w.blocos = this.mundo.blocos.filter(b => (b[3] - b[2] >= .5 && b[3] >= 3.1 && Math.min(b[1] - b[0], b[5] - b[4]) < .4) || (b[2] >= 3 && b[3] - b[2] < .4 && b[1] - b[0] > 4)); // só as paredes fazem sombra nas peças
     for (const q of this.pecas) {
       const G = grupos[q.tex] || (grupos[q.tex] = { p: [], u: [], c: [], i: [] }), p = q.g.attributes.position, n = q.g.attributes.normal, u = q.g.attributes.uv, base = G.p.length / 3;
       for (let i = 0; i < p.count; i++) {
@@ -172,15 +173,15 @@ function posto(R) {
   // muro
   for (const s of [-1, 1]) { m.caixa(0, s * 23, 50.4, .4, 0, 2.6, 'tijolo'); m.caixa(s * 25, 0, .4, 46, 0, 2.6, 'tijolo'); }
   // loja: frente com porta e janelas, duas saídas laterais e depósito
-  const W = 'parede';
+  const W = 'parede', L3 = LJ.temLoja(REC); if (L3) m.luz(6, 1.4, -12, 0xe8f6ff, .55, 4);
   m.caixa(0, -13, 16, 14, 0, .05, 'piso', { solido: false });
   m.parede('x', -6, -8, 8, 3.4, W, [[0, 2.6], [-5, 3.4, 1, 2.5], [5, 3.4, 1, 2.5]]);
   m.parede('x', -20, -8, 8, 3.4, W); m.parede('z', -8, -20, -6, 3.4, W, [[-16.5, 1.8]]); m.parede('z', 8, -20, -6, 3.4, W, [[-9, 1.8]]);
   m.parede('x', -13, -8, 8, 3.4, W, [[-4.5, 2], [4.5, 2]], .25);
-  m.caixa(0, -13, 16.6, 14.6, 3.4, .25, 'concreto'); m.caixa(0, -5.75, 12, .2, 2.75, .6, 'liso', { cor: 0xffc23a, brilha: 1, solido: false });
-  for (const x of [-4, 4]) m.caixa(x, -9.5, 2, .4, 3.3, .08, 'liso', { cor: 0xdfffe8, brilha: 1, solido: false });
-  for (const x of [-3.4, 0, 3.4]) { m.caixa(x, -10, .9, 2.8, 0, 1.5, 'madeira'); for (let i = 0; i < 10; i++) m.caixa(x + (i % 2 ? .5 : -.5), -11.1 + (i >> 1) * .55, .14, .3, .35 + (i % 3) * .4, .25, 'liso', { cor: [0xc83030, 0x3080c0, 0x38a850, 0xe0b840][i % 4], solido: false }); }
-  m.caixa(-6.9, -10, .9, 3, 0, 1.1, 'madeira'); m.caixa(7.3, -12, .8, 1.6, 0, 2, 'liso', { cor: 0xb02828 });
+  m.caixa(0, -13, 16.6, 14.6, 3.4, .25, 'concreto'); if (L3 && REC.tex.letreiro) LJ.letreiro(m, 0, 2.98, -5.77); else m.caixa(0, -5.75, 12, .2, 2.75, .6, 'liso', { cor: 0xffc23a, brilha: 1, solido: false });
+  for (const x of [-4, 4]) if (L3) MV.painelLuz(m, x, 3.4, -9.5, 2.2, .55); else m.caixa(x, -9.5, 2, .4, 3.3, .08, 'liso', { cor: 0xdfffe8, brilha: 1, solido: false });
+  for (const x of [-3.4, 0, 3.4]) if (L3) { LJ.gondola(m, x, -10, Math.PI / 2); m.mundo.bloco(x, -10, .9, 2.8, 0, 1.5); } else { m.caixa(x, -10, .9, 2.8, 0, 1.5, 'madeira'); for (let i = 0; i < 10; i++) m.caixa(x + (i % 2 ? .5 : -.5), -11.1 + (i >> 1) * .55, .14, .3, .35 + (i % 3) * .4, .25, 'liso', { cor: [0xc83030, 0x3080c0, 0x38a850, 0xe0b840][i % 4], solido: false }); }
+  if (L3) { LJ.balcao(m, -6.9, -10, Math.PI / 2); LJ.caixa(m, -6.95, 1.1, -9.2, -Math.PI / 2); LJ.geladeira(m, 7.42, -12, -Math.PI / 2); m.mundo.bloco(-6.9, -10, .9, 3, 0, 1.1); m.mundo.bloco(7.42, -12, .84, 1.6, 0, 2); } else { m.caixa(-6.9, -10, .9, 3, 0, 1.1, 'madeira'); m.caixa(7.3, -12, .8, 1.6, 0, 2, 'liso', { cor: 0xb02828 }); }
   for (const [x, z, y] of [[-6.6, -18.8, 0], [-5.2, -18.8, 0], [-6, -18.8, 1.2], [1, -16.6, 0], [6.8, -18.6, 0], [6.8, -15, 0], [-1.4, -18.9, 0]]) m.caixa(x, z, 1.2, 1.2, y, 1.2, 'caixote');
   // escada de caixas para o telhado, com mureta
   m.caixa(9.3, -18.5, 1.6, 1.8, 0, .95, 'caixote'); m.caixa(9.3, -16.7, 1.6, 1.8, 0, 1.9, 'caixote'); m.caixa(9.3, -14.9, 1.6, 1.8, 0, 2.8, 'caixote');
