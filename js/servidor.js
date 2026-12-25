@@ -1,0 +1,80 @@
+// Regras da partida. Roda só no aparelho do anfitrião: vida, dano, placar, itens e bots são decididos aqui.
+import { VERSAO, MAX_JOGADORES, VIDA, RENASCE, PROTECAO, ARMAS, ITENS, MAPAS, LIMITES, OLHO, limita } from './config.js';
+import { pensa } from './bots.js';
+const NOMES = ['Jurandir', 'Marilene', 'Cabo Dias', 'Dona Cida', 'Toninho', 'Wesley', 'Gilson', 'Frentista'];
+const num = (v, a, b) => { v = +v; return Number.isFinite(v) ? limita(v, a, b) : 0; }, r2 = v => Math.round(v * 100) / 100;
+
+export class Servidor {
+  constructor(envia, sala) { this.envia = envia; this.sala = { mapa: 'posto', tempo: 5, abates: 20, bots: 0, ...sala }; this.j = new Map(); this.fase = 'lobby'; this.t = 0; this.itens = []; }
+  todos(m, v) { this.envia(null, m, v); }
+  estado() { return { t: 'sala', fase: this.fase, sala: this.sala, resta: this.resta || 0, j: [...this.j.values()].map(q => ({ id: q.id, nome: q.nome, cor: q.cor, bot: q.bot ? 1 : 0, k: q.k, m: q.m, vivo: q.vivo ? 1 : 0 })), itens: this.itens.map(i => i.volta > 0 ? 0 : 1) }; }
+  avisa() { this.todos(this.estado()); }
+  cria(id, nome, cor, bot) {
+    nome = String(nome || '').replace(/[^\p{L}\p{N} _.\-]/gu, '').trim().slice(0, 12) || 'Soldado'; const usados = [...this.j.values()]; let n = nome, i = 2; while (usados.some(q => q.nome === n)) n = nome.slice(0, 10) + i++;
+    cor = num(cor, 0, 7) | 0; for (let k = 0; k < 8 && usados.some(q => q.cor === cor); k++) cor = (cor + 1) % 8;
+    const q = { id, nome: n, cor, bot, k: 0, m: 0, hp: VIDA, vivo: false, volta: 0, prot: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fl: 0, arma: 0, n: 0, ult: -9 }; this.j.set(id, q); return q;
+  }
+  entra(id, m) {
+    if (this.j.has(id)) return;
+    if (m.v !== VERSAO) { this.envia(id, { t: 'tchau', m: 'Sua versão do jogo é diferente da do anfitrião. Atualize a página.' }); return; }
+    if (this.j.size >= MAX_JOGADORES) { const b = [...this.j.values()].reverse().find(q => q.bot); if (!b) { this.envia(id, { t: 'tchau', m: 'A sala está cheia (8 jogadores).' }); return; } this.j.delete(b.id); }
+    const q = this.cria(id, m.nome, m.cor); this.envia(id, { t: 'eu', id }); this.avisa(); this.todos({ t: 'msg', m: q.nome + ' entrou' }); if (this.fase === 'jogo') this.nasce(q);
+  }
+  saiu(id) { const q = this.j.get(id); if (!q) return; this.j.delete(id); this.todos({ t: 'msg', m: q.nome + ' saiu' }); this.ajustaBots(); this.avisa(); }
+  ajustaBots() {
+    const humanos = [...this.j.values()].filter(q => !q.bot).length, quer = Math.min(this.sala.bots, MAX_JOGADORES - humanos), bots = [...this.j.values()].filter(q => q.bot);
+    while (bots.length > quer) this.j.delete(bots.pop().id);
+    for (let i = 0, c = bots.length; c < quer && i < 8; i++) if (!this.j.has(100 + i)) { const q = this.cria(100 + i, NOMES[i], i + 3, {}); c++; if (this.fase === 'jogo') this.nasce(q); }
+  }
+  muda(s) { if (this.fase === 'jogo') return; if (MAPAS[s.mapa]) this.sala.mapa = s.mapa; for (const k in LIMITES) if (LIMITES[k].includes(+s[k])) this.sala[k] = +s[k]; this.ajustaBots(); this.avisa(); }
+  inicia(mapa) {
+    this.mapa = mapa; this.mundo = mapa.mundo; this.fase = 'jogo'; this.resta = this.sala.tempo * 60; this.t = 0; this.itens = mapa.itens.map(([tipo, x, y, z]) => ({ tipo, x, y, z, volta: 0 })); this.ajustaBots();
+    for (const q of this.j.values()) Object.assign(q, { k: 0, m: 0, vivo: false, volta: 0, seq: 0 }); this.avisa(); this.todos({ t: 'ini' }); for (const q of this.j.values()) this.nasce(q);
+  }
+  lobby() { this.fase = 'lobby'; for (const q of this.j.values()) q.vivo = false; this.avisa(); }
+  nasce(q) {
+    const vivos = [...this.j.values()].filter(o => o !== q && o.vivo), pts = this.mapa.nascer.map(([x, z]) => ({ x, z, d: vivos.length ? Math.min(...vivos.map(o => Math.hypot(o.x - x, o.z - z) + (this.mundo.ve(o.x, o.y + OLHO, o.z, x, 1.2, z) ? 0 : 14))) : Math.random() * 40 })).sort((a, b) => b.d - a.d), p = pts[Math.random() * Math.min(3, pts.length) | 0];
+    Object.assign(q, { x: p.x, y: 0, z: p.z, yaw: Math.atan2(-p.x, -p.z), pitch: 0, hp: VIDA, vivo: true, prot: this.t + PROTECAO, arma: 0, esp: 0, n: q.n + 1, ultPos: this.t }); if (q.bot) q.bot = { mun: 7 };
+    this.todos({ t: 'nasce', id: q.id, x: q.x, z: q.z, yaw: r2(q.yaw), n: q.n });
+  }
+  recebe(id, m) {
+    if (m.t === 'oi') { this.entra(id, m); return; } const q = this.j.get(id); if (!q) return;
+    if (m.t === 'ping') { this.envia(id, { t: 'pong', a: m.a }, true); return; }
+    if (this.fase !== 'jogo') return;
+    if (m.t === 'p') { // posição: ignora a de antes de renascer e saltos impossíveis
+      if (!q.vivo || m.n !== q.n || !Array.isArray(m.p)) return; const [x, y, z, yaw, pitch, fl, arma] = m.p, nx = num(x, -99, 99), nz = num(z, -99, 99), dt = Math.max(.05, this.t - q.ultPos);
+      if (Math.hypot(nx - q.x, nz - q.z) > 9 * dt + 2.5) { this.envia(id, { t: 'volta', x: q.x, y: q.y, z: q.z }); q.ultPos = this.t; return; }
+      q.x = nx; q.y = num(y, 0, 20); q.z = nz; q.yaw = num(yaw, -1e4, 1e4); q.pitch = num(pitch, -1.5, 1.5); q.fl = num(fl, 0, 15) | 0; q.arma = arma && q.esp === arma ? arma : 0; q.ultPos = this.t;
+    } else if (m.t === 'tiro') this.tiro(q, m); else if (m.t === 'pega') this.pega(q, m.i | 0);
+  }
+  tiro(q, m) {
+    const a = m.a | 0, A = ARMAS[a]; if (!A || !q.vivo || (a && q.esp !== a) ) return; const ag = performance.now() / 1000; q.cad = Math.max(q.cad || 0, ag) + A.int * .85; if (q.cad - ag > A.int + .4) { q.cad -= A.int * .85; return; } q.ult = this.t; q.prot = 0;
+    const lim = v => Array.isArray(v) && v.length === 3 ? v.map(n => r2(num(n, -200, 200))) : null, o = lim(m.o), f = (Array.isArray(m.f) ? m.f : []).slice(0, A.balas).map(lim).filter(Boolean); if (!o) return;
+    this.todos({ t: 'tiro', id: q.id, a, o, f }); let sobra = A.balas;
+    for (const h of (Array.isArray(m.h) ? m.h : []).slice(0, 8)) {
+      const v = this.j.get(h[0]), c = limita(h[1] | 0, 0, sobra); sobra -= c; const cab = limita(h[2] | 0, 0, sobra); sobra -= cab; if (!v || v === q || !v.vivo || !(c + cab)) continue;
+      const d = Math.hypot(v.x - q.x, v.z - q.z); if (d > A.alc + 3) continue;
+      const olho = q.y + OLHO, ve = [[0, 1.65], [0, 1.1], [0, .4], [.45, 1.2], [-.45, 1.2]].some(([l, y]) => this.mundo.ve(q.x, olho, q.z, v.x + l * (v.z - q.z) / (d || 1), v.y + y, v.z - l * (v.x - q.x) / (d || 1))); if (!ve) continue;
+      this.fere(q, v, this.danoDe(a, c, cab, d), a, cab > 0);
+    }
+  }
+  danoDe(a, corpo, cab, d) { const A = ARMAS[a], k = a === 1 ? limita(1 - (d - 7) / 16, .2, 1) : a === 2 ? limita(1.1 - d / 90, .7, 1) : 1; return Math.round((corpo + cab * A.cab) * A.dano * k); }
+  fere(q, v, dano, a, cab) {
+    if (!v.vivo || this.t < v.prot || dano <= 0 || this.fase !== 'jogo') return; v.hp -= dano; this.todos({ t: 'dano', v: v.id, de: q.id, hp: Math.max(0, v.hp), d: dano, c: cab ? 1 : 0 });
+    if (v.bot) { v.bot.alvo = q.id; v.bot.viu = this.t; }
+    if (v.hp > 0) return; v.vivo = false; v.volta = this.t + RENASCE; v.m++; q.k++; q.seq = (q.seq || 0) + 1; v.seq = 0;
+    this.todos({ t: 'morte', v: v.id, k: q.id, a, c: cab ? 1 : 0, vk: v.k, vm: v.m, kk: q.k, km: q.m, s: q.seq }); if (q.k >= this.sala.abates) this.fim();
+  }
+  pega(q, i) {
+    const it = this.itens[i]; if (!it || it.volta > 0 || !q.vivo || Math.hypot(it.x - q.x, it.z - q.z) > 3 || Math.abs(it.y - q.y) > 2) return; const I = ITENS[it.tipo];
+    if (it.tipo === 'vida') { if (q.hp >= VIDA) return; q.hp = Math.min(VIDA, q.hp + 50); } else q.esp = I.arma;
+    it.volta = I.volta; if (q.bot && I.arma) { q.arma = I.arma; q.bot.mun = ARMAS[I.arma].pente; q.bot.res = ARMAS[I.arma].reserva; } this.todos({ t: 'item', i, on: 0, id: q.id, hp: q.hp });
+  }
+  fim() { this.fase = 'fim'; this.todos({ t: 'fim' }); this.avisa(); }
+  tick(dt) {
+    if (this.fase !== 'jogo') return; this.t += dt; this.resta -= dt; if (this.resta <= 0) { this.resta = 0; this.fim(); return; }
+    this.itens.forEach((it, i) => { if (it.volta > 0 && (it.volta -= dt) <= 0) this.todos({ t: 'item', i, on: 1 }); });
+    for (const q of [...this.j.values()]) { if (!q.vivo) { if (this.t >= q.volta) this.nasce(q); } else if (q.bot) pensa(this, q, dt); if (this.fase !== 'jogo') return; }
+    this.todos({ t: 's', T: Math.round(this.t * 1000), r: Math.ceil(this.resta), j: [...this.j.values()].filter(q => q.vivo).map(q => [q.id, r2(q.x), r2(q.y), r2(q.z), r2(q.yaw), r2(q.pitch), q.fl, q.arma]) }, true);
+  }
+}
