@@ -104,12 +104,28 @@ export class Mapa {
     const v = []; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, y = Math.random() * 60 - 14, r = 90 + Math.random() * 20; v.push(Math.cos(a) * r, y, Math.sin(a) * r); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); this.cena.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false })));
   }
+  // céu em foto: uma esfera que acompanha a câmera
+  ceuFoto(k, giro = 0) {
+    if (!REC.tex || !REC.tex[k]) return false; const o = new THREE.Mesh(new THREE.SphereGeometry(85, 32, 20), new THREE.MeshBasicMaterial({ map: textura(k), side: THREE.BackSide, fog: false, depthWrite: false }));
+    o.rotation.y = giro; o.renderOrder = 1; o.frustumCulled = false; o.onBeforeRender = (r, c, cam) => { o.position.setFromMatrixPosition(cam.matrixWorld); o.updateMatrixWorld(); }; this.cena.add(o); return true;
+  }
+  // pinheiros em volta do muro: a fileira da frente são dois planos cruzados, as de trás são um só, virado para o mapa
+  mata() {
+    const f = REC.tex && REC.tex.arvore; if (!f) return false; const L = f.naturalWidth / f.naturalHeight, a = new THREE.PlaneGeometry(L, 1).translate(0, .5, 0), b = a.clone().rotateY(Math.PI / 2), g = new THREE.BufferGeometry(), n = a.attributes.position.count;
+    for (const k of ['position', 'uv']) g.setAttribute(k, new THREE.Float32BufferAttribute([...a.attributes[k].array, ...b.attributes[k].array], k === 'uv' ? 2 : 3)); g.setIndex([...a.index.array, ...[...b.index.array].map(i => i + n)]);
+    const N = 87, mat = new THREE.MeshBasicMaterial({ map: textura('arvore'), alphaTest: .4, side: 2 }), I = [new THREE.InstancedMesh(g, mat, N / 3), new THREE.InstancedMesh(a, mat, N / 3 * 2)], q_ = [0, 0], d = new THREE.Object3D(), c = new THREE.Color();
+    for (let i = 0; i < N; i++) {
+      const fila = i % 3, t = fila ? 1 : 0, w = (i + fila * .33) / N * 6.283, q = Math.max(Math.abs(Math.cos(w)), Math.abs(Math.sin(w))), r = (29 + fila * 5.5 + i * 7 % 5 * .5) / q, alt = 10.5 + i * 13 % 7 * .8 + fila * 1.6, k = .8 - fila * .2 + i % 4 * .05;
+      d.position.set(Math.cos(w) * r, -.35, Math.sin(w) * r); d.rotation.y = t ? Math.PI / 2 - w + (i % 5 - 2) * .12 : i * 1.9; d.scale.set(i % 2 ? alt : -alt, alt, alt); d.updateMatrix(); I[t].setMatrixAt(q_[t], d.matrix); I[t].setColorAt(q_[t]++, c.setRGB(k * .86, k * .95, k));
+    }
+    for (const m of I) { m.frustumCulled = false; this.cena.add(m); } return true;
+  }
   descarta() { this.cena.traverse(o => { if (o.geometry && !o.userData.fica) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
 }
 
 /* ---------- O POSTO ---------- */
 function posto(R) {
-  const m = new Mapa('posto', 25, 23, 0x465468); m.ceu = 0x121a26; m.nevoa = [14, 62]; m.som = 'floresta';
+  const m = new Mapa('posto', 25, 23, 0x465468); m.ceu = 0x0f141c; m.nevoa = [16, 74]; m.som = 'floresta';
   m.luz(0, 4.1, 7, 0xffd9a0, 1.25, 14); m.luz(-6, 4.1, 7, 0xffd9a0, .8, 11); m.luz(6, 4.1, 7, 0xffd9a0, .8, 11);
   m.luz(-4, 3, -9.5, 0xd8ffe4, .9, 9); m.luz(4, 3, -9.5, 0xd8ffe4, .9, 9); m.luz(0, 3, -16.5, 0xff9a60, .8, 9);
   m.luz(-19, 5.4, -1, 0xffb060, 1.1, 13); m.luz(19, 5.4, 2, 0xffb060, 1.1, 13); m.luz(-14, 5.4, 18, 0xffb060, .8, 11); m.luz(15, 5.4, 18, 0xffb060, .8, 11); m.luz(18.5, 3, -15, 0xfff0c0, 1, 9); m.luz(-18, 3.8, -15, 0x80b0ff, .8, 9);
@@ -144,9 +160,12 @@ function posto(R) {
   for (const [x, z] of [[-19, -1], [19, 2], [-14, 18], [15, 18]]) { m.caixa(x, z, .22, .22, 0, 5.4, 'metal'); m.caixa(x, z, .9, .4, 5.4, .2, 'liso', { cor: 0xffd9a0, brilha: 1, solido: false }); }
   m.monta();
   const C = R.cenario; m.poe(C.perua, 13.5, 0, 9, 0, 1, [2.2, 4.8, 1.35]); m.poe(C.carros[0], -14, 0, 11.5, 0, 1, [4.2, 2, 1.3]); m.poe(C.carros[2], 18.7, 0, -14.6, Math.PI / 2, 1, [2, 4.6, 1.4]);
-  const pts = []; for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283, r = 33 + (i * 7 % 11); pts.push([Math.cos(a) * (r + 2), Math.sin(a) * r]); }
-  const d = new THREE.Object3D(), l = m.amb.clone().multiplyScalar(2.6);
-  for (const p of C.arvore.children) { const mat = p.material.clone(); mat.color.multiply(l); const I = new THREE.InstancedMesh(p.geometry, mat, pts.length); I.userData.fica = 1; pts.forEach(([x, z], i) => { d.position.set(x, -.2, z); d.rotation.y = i; d.scale.setScalar(.8 + i % 5 * .1); d.updateMatrix(); I.setMatrixAt(i, d.matrix); }); I.frustumCulled = false; m.cena.add(I); }
+  if (!m.mata()) { // sem a foto do pinheiro, usa as árvores antigas
+    const pts = []; for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283, r = 33 + (i * 7 % 11); pts.push([Math.cos(a) * (r + 2), Math.sin(a) * r]); }
+    const d = new THREE.Object3D(), l = m.amb.clone().multiplyScalar(2.6);
+    for (const p of C.arvore.children) { const mat = p.material.clone(); mat.color.multiply(l); const I = new THREE.InstancedMesh(p.geometry, mat, pts.length); I.userData.fica = 1; pts.forEach(([x, z], i) => { d.position.set(x, -.2, z); d.rotation.y = i; d.scale.setScalar(.8 + i % 5 * .1); d.updateMatrix(); I.setMatrixAt(i, d.matrix); }); I.frustumCulled = false; m.cena.add(I); }
+  }
+  m.ceuFoto('ceu_posto', 1);
   m.nascer = [[-22, 21], [22, 21], [-22.5, -20], [12, -21], [0, 19.5], [-6, -16], [5, -16], [22, -6], [-22, 3], [18, -11.5], [-11, -20], [22, 14]];
   m.itens = [['fuzil', 0, 3.65, -9.5], ['escopeta', 0, 0, -15], ['vida', 0, 0, 7], ['vida', -18, 0, -15], ['escopeta', 21, 0, -18.5], ['vida', 5.4, 0, -8], ['vida', 22, 0, 18]];
   m.camera = t => [V(Math.sin(t * .08) * 13, 4.6 + Math.sin(t * .1), 20), V(-2, 2, -4)];
