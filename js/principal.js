@@ -121,9 +121,9 @@ function camera(dt, t) {
   if (tremor > .002) { cam.position.x += (Math.random() - .5) * tremor; cam.position.y += (Math.random() - .5) * tremor; tremor *= Math.exp(-dt * 9); } cam.lookAt(cam.position.clone().add(d));
 }
 // Fotos das armas em 1ª pessoa, em assets/img. Basta a imagem 0 (parada): o fogo é desenhado por trás dela.
-// Se existirem também a 1 (clarão) e a 2 (fogo apagando), elas são usadas. Sem foto, aparece o modelo 3D.
-const foto = n => { const m = new Image(); m.src = 'assets/img/' + n + '.png'; return m; }, pronta = m => m.complete && m.naturalWidth > 0;
-const FOTOS = ['mao', 'escopeta', 'fuzil'].map(n => [0, 1, 2].map(i => foto(n + i))), FOGO = [foto('fogo1'), foto('fogo2')]; let luzMao = 1;
+// A Colt tem também a 1 (clarão) e a 2 (fogo apagando). Se a foto não carregar, aparece o modelo 3D.
+const foto = n => { const m = new Image(); m.src = 'assets/img/' + n + '.png'; return m; }, pronta = m => !!m && m.complete && m.naturalWidth > 0;
+const FOTOS = [['mao0', 'mao1', 'mao2'], ['escopeta0'], ['fuzil0']].map(l => l.map(foto)), FOGO = [foto('fogo1'), foto('fogo2')]; let luzMao = 1;
 const poeImg = (e, m) => { if (e.src !== m.src) e.src = m.src; };
 function visorPrimeira(t) {
   const on = fase === 'jogo' && L.vivo && !cfg.terceira, F = FOTOS[L.arma], png = on && pronta(F[0]), img = $('mao'), fg = $('fogo'), bal = Math.sin(t * 11) * (L.mexe || 0), et = L.coice > .7 ? 1 : L.coice > .3 ? 2 : 0;
