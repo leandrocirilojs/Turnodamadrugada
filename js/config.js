@@ -1,5 +1,5 @@
 // Ajustes gerais do jogo. É o arquivo mais fácil de mexer.
-export const VERSAO = 7;                       // mude quando alterar as regras: versões diferentes não se misturam
+export const VERSAO = 8;                       // mude quando alterar as regras: versões diferentes não se misturam
 export const PREFIXO = 'turno-madrugada-mm-';  // identifica as salas deste jogo no servidor público do PeerJS
 export const MAX_JOGADORES = 8;
 
@@ -41,7 +41,7 @@ Object.assign(MONSTROS, { // joga = segundos entre arremessos, tiro = 1 pedra de
 });
 // quem é o monstro grande e o chefão de cada mapa: [chance do golem, chance do experimento, chefão]
 export const HORDAS = { posto: [.12, .12, 'chefe'], nave: [.05, .24, 'chefeExp'], marte: [.24, .05, 'chefe'], hospital: [.04, .24, 'chefeExp'], floresta: [.2, .08, 'chefe'], metro: [.1, .18, 'chefeExp'] };
-export const MODOS = { mata: 'Mata-mata', monstros: 'Monstros (juntos)' };
+export const MODOS = { mata: 'Mata-mata', monstros: 'Monstros (ondas)', campanha: 'Campanha' };
 export const CORES = ['#e2402c', '#3f8cff', '#4fd06a', '#ffc23a', '#c06cff', '#ff8a30', '#35d6d0', '#f27ab0'];
 export const MAPAS = { posto: 'O posto', nave: 'A nave', marte: 'Marte', hospital: 'Hospital', floresta: 'Floresta', metro: 'Metrô' };
 export const LIMITES = { tempo: [3, 5, 10, 15], abates: [10, 20, 30, 50], ondas: [5, 10, 20], bots: [0, 1, 2, 3, 4, 5, 6, 7] };

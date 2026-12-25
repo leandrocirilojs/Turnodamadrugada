@@ -23,6 +23,7 @@ export function pensa(S, q, dt) {
     // vai atrás de vida, arma ou de quem viu por último
     if (!b.cam || !b.cam.length || (b.tc = (b.tc || 0) - dt) <= 0) {
       b.tc = 2.5 + Math.random() * 2; let alvo = null, md = 1e9; S.itens.forEach(it => { if (it.volta > 0 || it.y > .5) return; const quer = it.tipo === 'vida' ? q.hp < 60 : !q.arma; const d = Math.hypot(it.x - q.x, it.z - q.z); if (quer && d < md && d < 26) { md = d; alvo = it; } });
+      if (!alvo && S.h && S.h.camp) { const hu = [...S.j.values()].filter(o => !o.bot && o.vivo); if (hu.length && Math.random() < .8) { const h = hu[Math.random() * hu.length | 0]; if (Math.hypot(h.x - q.x, h.z - q.z) > 4) alvo = h; } } // na campanha, acompanha os jogadores
       if (!alvo && al && al.vivo && S.t - b.viu < 6) alvo = al; if (!alvo) { const o = [...INI.values()].filter(o => o !== q && o.vivo); alvo = o.length && Math.random() < .65 ? o[Math.random() * o.length | 0] : null; }
       if (!alvo) { const p = S.mapa.nascer[Math.random() * S.mapa.nascer.length | 0]; alvo = { x: p[0], z: p[1] }; } b.cam = W.caminho(q.x, q.z, alvo.x, alvo.z);
     }

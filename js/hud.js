@@ -6,6 +6,7 @@ const el = (t, c, s) => { const e = document.createElement(t); if (c) e.classNam
 export const relogioTxt = s => Math.floor(s / 60) + ':' + String(Math.max(0, s % 60)).padStart(2, '0');
 export function status(L, resta, js, eu, limite, h) { // h = horda do Modo Monstros
   muda($('hp'), String(Math.ceil(L.hp))); $('hpb').style.width = L.hp / VIDA * 100 + '%'; $('vit').classList.toggle('mal', L.hp <= 30); const A = ARMAS[L.arma]; muda($('armaN'), A.nome); muda($('bal'), L.rec > 0 ? '···' : String(L.mun[L.arma])); const r = L.res[L.arma]; muda($('res'), r === Infinity ? ' / ∞' : ' / ' + r);
+  if (h && h.camp) { muda($('tempo'), h.titulo || ''); $('tempo').classList.remove('fim'); $('bT').classList.toggle('sumiu', !L.esp); const E = h.E, p = h.prog; muda($('lider'), (E ? E.txt + (E.tipo === 'pegar' ? ` · ${p} de ${E.pts.length}` : E.tipo === 'segurar' ? ` · ${p}%` : E.tipo === 'matar' ? ` · ${p} de ${E.n}` : E.tipo === 'chefe' && h.chefe ? ` · ${h.chefe}%` : '') : 'Prepare-se') + ` · vidas ${h.vidas}`); return; }
   if (h) { muda($('tempo'), 'ONDA ' + h.onda); $('tempo').classList.remove('fim'); $('bT').classList.toggle('sumiu', !L.esp); const m = js.get(eu); muda($('lider'), (h.falta < 0 ? `Próxima onda em ${Math.max(1, Math.ceil(-h.falta))}` : h.chefe ? `CHEFÃO ${h.chefe}% · restam ${h.falta}` : `Restam ${h.falta}`) + ` · você matou ${m ? m.k : 0}`); return; }
   muda($('tempo'), relogioTxt(resta)); $('tempo').classList.toggle('fim', resta <= 30); $('bT').classList.toggle('sumiu', !L.esp);
   const o = ordem(js), m = js.get(eu); if (m && o.length) { const p = o.indexOf(m) + 1, l = o[0]; muda($('lider'), p === 1 ? `1º · ${m.k} de ${limite}` : `${p}º · ${m.k} de ${limite} · líder ${l.nome} ${l.k}`); }
@@ -24,8 +25,12 @@ export function feedQueda(v, nome, meu) { const d = el('div', meu ? 'eu' : ''), 
 export function recado(s) { linha(el('div', '', s)); }
 function linha(d) { const f = $('feed'); f.append(d); while (f.children.length > 5) f.firstChild.remove(); setTimeout(() => d.remove(), 5500); }
 export function morto(on, quem, cor) { $('morto').classList.toggle('on', on); if (on) { const p = $('quem'); p.textContent = ''; if (quem) { const s = el('span', '', quem); s.style.color = cor; p.append('Você foi abatido por ', s); } else p.textContent = 'Entrando…'; } }
-export const contagem = s => muda($('volta'), s === null ? 'volta na próxima onda' : String(Math.max(1, Math.ceil(s))));
+export const contagem = s => muda($('volta'), s === null ? 'volta na próxima onda' : typeof s === 'string' ? s : String(Math.max(1, Math.ceil(s))));
 export function tabela(js, eu, ab = 'Abates', mo = 'Mortes') { const t = el('table', 'pl'), h = el('tr'); for (const s of ['', 'Jogador', ab, mo]) h.append(el('th', '', s)); t.append(h); ordem(js).forEach((q, i) => { const r = el('tr', q.id === eu ? 'eu' : ''), n = el('td'), c = el('span', 'c'); c.style.setProperty('--c', CORES[q.cor]); n.append(c, q.nome + (q.bot ? ' (bot)' : '')); r.append(el('td', '', i + 1 + 'º'), n, el('td', '', q.k), el('td', '', q.m)); t.append(r); }); return t; }
 export function placar(on, js, eu, mon) { const e = $('tabela'); e.classList.toggle('on', on); if (on) e.replaceChildren(mon ? tabela(js, eu, 'Monstros', 'Quedas') : tabela(js, eu)); }
 export function ping(ms) { muda($('ping'), ms === null ? '' : ms + ' ms'); }
-export function limpa() { $('feed').textContent = ''; morto(false); placar(false); }
+// legenda do rádio, no rodapé
+let tLeg = 0; export function legenda(s, ms = 6500) { const e = $('legenda'); clearTimeout(tLeg); e.textContent = s; e.classList.toggle('on', !!s); if (s) tLeg = setTimeout(() => e.classList.remove('on'), ms); }
+// losango que aponta o objetivo: x e y de 0 a 1 na tela, d = metros
+export function alvo(x, y, d, fora) { const e = $('alvo'); if (x === null) { e.classList.remove('on'); return; } e.classList.add('on'); e.classList.toggle('fora', fora); e.style.left = x * 100 + '%'; e.style.top = y * 100 + '%'; muda($('alvoD'), Math.round(d) + ' m'); }
+export function limpa() { legenda(''); alvo(null); $('feed').textContent = ''; morto(false); placar(false); }

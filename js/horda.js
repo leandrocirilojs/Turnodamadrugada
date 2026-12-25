@@ -24,19 +24,25 @@ export class Horda {
   fere(q, m, dano, a, cab) {
     if (!m.vivo || dano <= 0) return; m.hp -= dano; m.alvo = q.id; m.tAlvo = 2.5; const S = this.S; S.todos({ t: 'dm', v: m.id, de: q.id, d: dano, c: cab ? 1 : 0 });
     if (m.T.modelo === 'zumbi' && dano > 18 && Math.random() < .6) m.trava = .28; // o tiro segura o zumbi por um instante
-    if (m.hp > 0) return; m.vivo = false; this.m.delete(m.id); q.k++; q.seq = (q.seq || 0) + 1; S.todos({ t: 'mm', v: m.id, k: q.id, a, c: cab ? 1 : 0, kk: q.k, s: q.seq });
+    if (m.hp > 0) return; m.vivo = false; this.m.delete(m.id); q.k++; q.seq = (q.seq || 0) + 1; S.todos({ t: 'mm', v: m.id, k: q.id, a, c: cab ? 1 : 0, kk: q.k, s: q.seq }); this.morreu(m);
     if (m.T.estoura) { this.pedras.push({ x: m.x, y: m.y, z: m.z, t: 1.15, r: m.T.estoura, d: m.T.dano, m }); S.todos({ t: 'estoura', x: r2(m.x), y: r2(m.y), z: r2(m.z), r: m.T.estoura, v: 1.15 }); }
   }
   // golpe ou pedra acertando um jogador
   morde(m, q, dano) {
     const S = this.S; if (!q.vivo || S.t < q.prot || S.fase !== 'jogo') return; q.hp -= dano; S.todos({ t: 'dano', v: q.id, de: m.id, hp: Math.max(0, q.hp), d: dano, c: 0 }); if (q.bot) { q.bot.alvo = m.id; q.bot.viu = S.t; }
-    if (q.hp > 0) return; q.vivo = false; q.m++; q.seq = 0; S.todos({ t: 'caiu', v: q.id, k: m.id, tipo: m.tipo, vm: q.m }); if (!this.gente().length) S.fim();
+    if (q.hp > 0) return; q.vivo = false; q.m++; q.seq = 0; const volta = this.caiu(q); S.todos({ t: 'caiu', v: q.id, k: m.id, tipo: m.tipo, vm: q.m, volta }); if (!this.camp && !this.gente().length) S.fim();
   }
+  morreu() {} caiu() { return null; } // a campanha troca estes dois
   tick(dt) {
     const S = this.S; if (this.onda && !(this.pausa > 0) && !this.gente().length) { S.fim(); return; } if (this.pausa > 0) { if ((this.pausa -= dt) <= 0) { this.pausa = 0; this.comeca(); } } else if (!this.fila.length && !this.m.size) {
       if (this.onda >= S.sala.ondas) { this.venceu = true; S.fim(); return; } this.pausa = PAUSA; for (const q of this.gente()) q.hp = Math.min(VIDA, q.hp + 40); S.todos({ t: 'limpa', n: this.onda, hp: this.gente().map(q => [q.id, q.hp]) });
     }
     if (this.fila.length && this.m.size < Math.min(MAX_VIVOS, 5 + S.j.size * 2.5) && (this.tNasce -= dt) <= 0) { this.tNasce = Math.max(.45, 1.5 - this.onda * .08); this.nasce(this.fila.shift()); }
+    this.avanca(dt);
+  }
+  // pedras no ar e cérebro de cada monstro
+  avanca(dt) {
+    const S = this.S;
     for (let i = this.pedras.length - 1; i >= 0; i--) { const p = this.pedras[i]; if ((p.t -= dt) > 0) continue; this.pedras.splice(i, 1); for (const q of this.gente()) { const d = Math.hypot(q.x - p.x, q.z - p.z), al = Math.abs(q.y + .8 - p.y); if (d < p.r && al < 1.7 && S.mundo.ve(p.x, p.y + .25, p.z, q.x, q.y + 1, q.z)) this.morde(p.m, q, Math.round(p.d * (1 - d / p.r * .5))); if (S.fase !== 'jogo') return; } }
     for (const m of [...this.m.values()]) { this.pensa(m, dt); if (S.fase !== 'jogo') return; }
   }

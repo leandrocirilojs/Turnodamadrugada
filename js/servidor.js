@@ -2,13 +2,15 @@
 import { VERSAO, MAX_JOGADORES, VIDA, RENASCE, PROTECAO, ARMAS, ITENS, MAPAS, MODOS, LIMITES, OLHO, limita } from './config.js';
 import { pensa } from './bots.js';
 import { Horda } from './horda.js';
+import { Campanha } from './campanha.js';
+import { CAPS } from './historia.js';
 const NOMES = ['Jurandir', 'Marilene', 'Cabo Dias', 'Dona Cida', 'Toninho', 'Wesley', 'Gilson', 'Frentista'];
 const num = (v, a, b) => { v = +v; return Number.isFinite(v) ? limita(v, a, b) : 0; }, r2 = v => Math.round(v * 100) / 100;
 
 export class Servidor {
-  constructor(envia, sala) { this.envia = envia; this.sala = { modo: 'mata', mapa: 'posto', tempo: 5, abates: 20, ondas: 10, bots: 0, ...sala }; if (!MODOS[this.sala.modo]) this.sala.modo = 'mata'; this.h = null; this.j = new Map(); this.fase = 'lobby'; this.t = 0; this.itens = []; }
+  constructor(envia, sala) { this.envia = envia; this.sala = { modo: 'mata', mapa: 'posto', tempo: 5, abates: 20, ondas: 10, bots: 0, cap: 0, ...sala }; if (!CAPS[this.sala.cap]) this.sala.cap = 0; if (this.sala.modo === 'campanha') this.sala.mapa = CAPS[this.sala.cap].mapa; if (!MODOS[this.sala.modo]) this.sala.modo = 'mata'; this.h = null; this.j = new Map(); this.fase = 'lobby'; this.t = 0; this.itens = []; }
   todos(m, v) { this.envia(null, m, v); }
-  estado() { return { t: 'sala', fase: this.fase, sala: this.sala, resta: this.resta || 0, j: [...this.j.values()].map(q => ({ id: q.id, nome: q.nome, cor: q.cor, bot: q.bot ? 1 : 0, k: q.k, m: q.m, vivo: q.vivo ? 1 : 0 })), itens: this.itens.map(i => i.volta > 0 ? 0 : 1), h: this.h ? this.h.resumo() : 0 }; }
+  estado() { return { t: 'sala', fase: this.fase, sala: this.sala, resta: this.resta || 0, j: [...this.j.values()].map(q => ({ id: q.id, nome: q.nome, cor: q.cor, bot: q.bot ? 1 : 0, k: q.k, m: q.m, vivo: q.vivo ? 1 : 0 })), itens: this.itens.map(i => i.volta > 0 ? 0 : 1), h: this.h ? this.h.resumo() : 0, e: this.h && this.h.camp && this.h.i >= 0 ? this.h.etapa() : 0 }; }
   avisa() { this.todos(this.estado()); }
   cria(id, nome, cor, bot) {
     nome = String(nome || '').replace(/[^\p{L}\p{N} _.\-]/gu, '').trim().slice(0, 12) || 'Soldado'; const usados = [...this.j.values()]; let n = nome, i = 2; while (usados.some(q => q.nome === n)) n = nome.slice(0, 10) + i++;
@@ -27,9 +29,9 @@ export class Servidor {
     while (bots.length > quer) this.j.delete(bots.pop().id);
     for (let i = 0, c = bots.length; c < quer && i < 8; i++) if (!this.j.has(100 + i)) { const q = this.cria(100 + i, NOMES[i], i + 3, {}); c++; if (this.fase === 'jogo') this.nasce(q); }
   }
-  muda(s) { if (this.fase === 'jogo') return; if (MAPAS[s.mapa]) this.sala.mapa = s.mapa; if (MODOS[s.modo]) this.sala.modo = s.modo; for (const k in LIMITES) if (LIMITES[k].includes(+s[k])) this.sala[k] = +s[k]; this.ajustaBots(); this.avisa(); }
+  muda(s) { if (this.fase === 'jogo') return; if (MAPAS[s.mapa]) this.sala.mapa = s.mapa; if (MODOS[s.modo]) this.sala.modo = s.modo; if (s.cap !== undefined && CAPS[+s.cap]) this.sala.cap = +s.cap; if (this.sala.modo === 'campanha') this.sala.mapa = CAPS[this.sala.cap].mapa; for (const k in LIMITES) if (LIMITES[k].includes(+s[k])) this.sala[k] = +s[k]; this.ajustaBots(); this.avisa(); }
   inicia(mapa) {
-    this.mapa = mapa; this.mundo = mapa.mundo; this.fase = 'jogo'; this.h = this.sala.modo === 'monstros' ? new Horda(this) : null; this.resta = this.sala.tempo * 60; this.t = 0; this.itens = mapa.itens.map(([tipo, x, y, z]) => ({ tipo, x, y, z, volta: 0 })); this.ajustaBots();
+    this.mapa = mapa; this.mundo = mapa.mundo; this.fase = 'jogo'; this.h = this.sala.modo === 'monstros' ? new Horda(this) : this.sala.modo === 'campanha' ? new Campanha(this) : null; this.resta = this.sala.tempo * 60; this.t = 0; this.itens = mapa.itens.map(([tipo, x, y, z]) => ({ tipo, x, y, z, volta: 0 })); this.ajustaBots();
     for (const q of this.j.values()) Object.assign(q, { k: 0, m: 0, vivo: false, volta: 0, seq: 0 }); this.avisa(); this.todos({ t: 'ini' }); for (const q of this.j.values()) this.nasce(q);
   }
   lobby() { this.fase = 'lobby'; this.h = null; for (const q of this.j.values()) q.vivo = false; this.avisa(); }
@@ -41,7 +43,7 @@ export class Servidor {
   }
   // Modo Monstros: a equipe nasce perto uma da outra e longe dos monstros
   nasceJunto(q) {
-    const am = [...this.j.values()].filter(o => o !== q && o.vivo), mo = [...this.h.m.values()], pts = this.mapa.nascer.map(([x, z]) => ({ x, z, n: (am.length ? -Math.min(...am.map(o => Math.hypot(o.x - x, o.z - z))) : Math.random() * 9) + (mo.length ? Math.min(12, ...mo.map(o => Math.hypot(o.x - x, o.z - z))) * 2.5 : 0) + (am.some(o => Math.hypot(o.x - x, o.z - z) < 1) ? -40 : 0) })).sort((a, b) => b.n - a.n), p = pts[0];
+    const am = [...this.j.values()].filter(o => o !== q && o.vivo), mo = [...this.h.m.values()], pts = this.mapa.nascer.map(([x, z]) => ({ x, z, n: (am.length ? -Math.min(...am.map(o => Math.hypot(o.x - x, o.z - z))) : this.h.camp ? -Math.hypot(...(this.t < 3 ? [this.h.inicio[0] - x, this.h.inicio[1] - z] : [q.x - x, q.z - z])) * (this.t < 3 ? 3 : .5) : Math.random() * 9) + (mo.length ? Math.min(12, ...mo.map(o => Math.hypot(o.x - x, o.z - z))) * 2.5 : 0) + (am.some(o => Math.hypot(o.x - x, o.z - z) < 1) ? -40 : 0) })).sort((a, b) => b.n - a.n), p = pts[0];
     Object.assign(q, { x: p.x, y: 0, z: p.z, yaw: Math.atan2(-p.x, -p.z), pitch: 0, hp: VIDA, vivo: true, prot: this.t + PROTECAO + 1, arma: 0, esp: 0, n: q.n + 1, ultPos: this.t }); if (q.bot) q.bot = { mun: 7 }; this.todos({ t: 'nasce', id: q.id, x: q.x, z: q.z, yaw: r2(q.yaw), n: q.n });
   }
   recebe(id, m) {
@@ -78,7 +80,7 @@ export class Servidor {
     if (it.tipo === 'vida') { if (q.hp >= VIDA) return; q.hp = Math.min(VIDA, q.hp + 50); } else q.esp = I.arma;
     it.volta = I.volta; if (q.bot && I.arma) { q.arma = I.arma; q.bot.mun = ARMAS[I.arma].pente; q.bot.res = ARMAS[I.arma].reserva; } this.todos({ t: 'item', i, on: 0, id: q.id, hp: q.hp });
   }
-  fim() { this.fase = 'fim'; this.todos({ t: 'fim', ...(this.h ? { modo: 'monstros', onda: this.h.onda, venceu: this.h.venceu ? 1 : 0 } : {}) }); this.avisa(); }
+  fim() { this.fase = 'fim'; this.todos({ t: 'fim', ...(this.h ? { modo: this.sala.modo, onda: this.h.onda, cap: this.sala.cap, venceu: this.h.venceu ? 1 : 0 } : {}) }); this.avisa(); }
   tick(dt) {
     if (this.fase !== 'jogo') return; this.t += dt; if (this.h) { this.h.tick(dt); if (this.fase !== 'jogo') return; } else this.resta -= dt; if (!this.h && this.resta <= 0) { this.resta = 0; this.fim(); return; }
     this.itens.forEach((it, i) => { if (it.volta > 0 && (it.volta -= dt) <= 0) this.todos({ t: 'item', i, on: 1 }); });

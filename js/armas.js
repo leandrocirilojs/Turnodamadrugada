@@ -34,6 +34,19 @@ function maleta() {
 }
 let luzItem = null; // brilho que sobe do chão e some
 function brilho() { if (luzItem) return luzItem; const c = document.createElement('canvas'); c.width = 4; c.height = 128; const g = c.getContext('2d'), d = g.createLinearGradient(0, 128, 0, 0); d.addColorStop(0, '#fff'); d.addColorStop(.25, '#777'); d.addColorStop(.6, '#222'); d.addColorStop(1, '#000'); g.fillStyle = d; g.fillRect(0, 0, 4, 128); return luzItem = new THREE.CanvasTexture(c); }
+// marcador de objetivo da campanha: círculo no chão, coluna de luz e, se for o caso, o objeto girando
+export function marco(cor, raio, obj) {
+  const g = new THREE.Group(), l = (h, r, op) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 32, 1, true), new THREE.MeshBasicMaterial({ map: brilho(), color: cor, transparent: true, opacity: op, side: 2, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); c.position.y = h / 2; g.add(c); return c; };
+  l(obj ? 1.4 : 1.1, raio, .5); l(7, .07, .7); const a = new THREE.Mesh(new THREE.TorusGeometry(raio, .03, 6, 48).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: .9 })); a.position.y = .06; g.add(a);
+  if (obj) { const n = new THREE.Group(), M = (c, e = 0) => new THREE.MeshLambertMaterial({ color: c, emissive: e }), p = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); n.add(o); return o; }, cil = (r, h) => new THREE.CylinderGeometry(r, r, h, 14);
+    if (obj === 'fusivel') { p(cil(.075, .3), new THREE.MeshLambertMaterial({ color: 0xfff0c0, emissive: 0x806020, transparent: true, opacity: .75 })); for (const s of [-1, 1]) { p(cil(.09, .1), M(0xc8a040, 0x302000), 0, s * .18); p(cil(.03, .1), M(0xb8b8b8), 0, s * .27); } p(cil(.012, .3), M(0xffa030, 0xff7a10)); n.rotation.z = .5; }
+    else if (obj === 'amostra') { p(cil(.07, .34), new THREE.MeshLambertMaterial({ color: 0xd0ffe0, transparent: true, opacity: .4 })); p(cil(.058, .22), M(0x60ff30, 0x3fbf18), 0, -.05); p(cil(.08, .08), M(0x30343a), 0, .19); n.rotation.z = .35; }
+    else if (obj === 'celula') { p(cil(.1, .34), M(0x50e0ff, 0x1890c0)); for (const s of [-1, 1]) p(cil(.13, .08), M(0x4a5058), 0, s * .19); p(cil(.05, .08), M(0xc0c8d0), 0, .26); for (const s of [-1, 1]) p(new THREE.BoxGeometry(.03, .36, .03), M(0x4a5058), s * .11); }
+    else if (obj === 'cartao') { p(new THREE.BoxGeometry(.4, .26, .015), M(0xf0f4f4, 0x303438)); p(new THREE.BoxGeometry(.4, .06, .02), M(0xe04030, 0x401008), 0, .07); p(new THREE.BoxGeometry(.09, .1, .02), M(0x3a6a9a, 0x0c1c2c), -.12, -.04); for (const y of [-.01, -.05, -.09]) p(new THREE.BoxGeometry(.18, .015, .02), M(0x50585c), .07, y); }
+    else { const c = document.createElement('canvas'); c.width = 64; c.height = 84; const q = c.getContext('2d'); q.fillStyle = '#e8dcb8'; q.fillRect(0, 0, 64, 84); q.fillStyle = '#5a4630'; for (let i = 0; i < 9; i++) q.fillRect(7, 10 + i * 8, 34 + (i * 17) % 16, 2); q.fillStyle = '#7a1410aa'; q.beginPath(); q.arc(46, 66, 9, 0, 7); q.fill(); const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: 2 }); p(new THREE.PlaneGeometry(.34, .45), m); }
+    n.position.y = .95; n.scale.setScalar(1.25); g.add(n); g.userData.n = n; }
+  return g;
+}
 export function modeloItem(tipo) {
   const g = new THREE.Group(), it = ITENS[tipo], n = new THREE.Group();
   const ml = tipo === 'vida' && maleta(); if (ml) n.add(ml); else if (tipo === 'vida') { const b = new THREE.MeshBasicMaterial({ color: 0xe8ece8 }), v = new THREE.MeshBasicMaterial({ color: 0xe03020 }); bx(n, b, 0, 0, 0, .46, .34, .2); bx(n, v, 0, 0, .105, .24, .08, .01); bx(n, v, 0, 0, .105, .08, .24, .011); bx(n, v, 0, 0, -.105, .24, .08, .01); bx(n, v, 0, 0, -.105, .08, .24, .011); }

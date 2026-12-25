@@ -52,3 +52,11 @@ table.pl{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.
 #toast{position:fixed;left:50%;bottom:calc(20% + var(--sb));transform:translateX(-50%);background:#000c;padding:5px 14px;opacity:0;pointer-events:none;z-index:40;text-align:center;max-width:90vw}
 @media(max-height:420px){.tela h2{font-size:30px}.codigo{font-size:56px}.tela.densa{justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* campanha */
+#alvo{position:absolute;display:none;transform:translate(-50%,-50%);text-align:center;font-size:17px;color:#ffc23a;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none}
+#alvo.on{display:block}#alvo i{display:block;width:14px;height:14px;margin:0 auto 5px;background:#ffc23a;transform:rotate(45deg);box-shadow:0 0 0 2px #000a}#alvo.fora i{animation:pisca .7s infinite alternate}@keyframes pisca{to{opacity:.35}}
+#legenda{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);width:max-content;max-width:min(480px,41vw);padding:5px 12px;background:#000a;color:#f0ead8;font-size:17px;line-height:1.2;text-align:center;opacity:0;transition:opacity .35s;pointer-events:none}
+#legenda.on{opacity:1}@media(orientation:portrait){#legenda{max-width:86vw;top:15%;bottom:auto}}
+.caps{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px;width:100%;max-width:760px;margin:6px 0 10px}.caps button{text-align:left;padding:9px 13px;background:#0009;border:1px solid #fff3;color:inherit;font:inherit;font-size:21px;cursor:pointer}.caps button small{display:block;font-size:16px;opacity:.75;margin-top:2px}.caps button.ok{border-color:#4fd06a}.caps button.novo{border-color:#ffc23a;background:#3a2c08c0}.caps button:disabled{opacity:.38;cursor:default}
+@media(orientation:portrait){#lider{max-width:50vw;margin:0 auto;white-space:normal;line-height:1.15}}
