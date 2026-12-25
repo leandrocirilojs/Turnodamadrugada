@@ -176,13 +176,17 @@ function camera(dt, t) {
 // Fotos das armas em 1ª pessoa, em assets/img. Basta a imagem 0 (parada): o fogo é desenhado por trás dela.
 // A Colt tem também a 1 (clarão) e a 2 (fogo apagando). Se a foto não carregar, aparece o modelo 3D.
 const foto = n => { const m = new Image(); m.src = 'assets/img/' + n + '.png'; return m; }, pronta = m => !!m && m.complete && m.naturalWidth > 0;
-const FOTOS = [['mao0', 'mao1', 'mao2'], ['escopeta0'], ['fuzil0'], ['fuzil0'], ['escopeta0'], ['escopeta0']].map(l => l.map(foto)), FOGO = [foto('fogo1'), foto('fogo2')]; let luzMao = 1;
+const FOTOS = [['mao0', 'mao1', 'mao2'], ['escopeta0'], ['fuzil0'], ['smg0'], ['rifle0'], ['lanca0']].map(l => l.map(foto)), FOGO = [foto('fogo1'), foto('fogo2')], CLARAO = [foto('clarao1'), foto('clarao2')]; let luzMao = 1;
+// Encaixe das fotos em diagonal, em pixels da foto de 1344 x 756: ponta do cano na foto, onde ela deve ficar, giro e tamanho.
+// Devolve o transform da mão e o do clarão (que nasce sempre na ponta do cano)
+const encaixa = (bx, by, px, py, giro, tam) => { const g = giro * Math.PI / 180, x = (bx - 672) * tam, y = (by - 378) * tam, X = px - 672 - (x * Math.cos(g) - y * Math.sin(g)), Y = py - 378 - (x * Math.sin(g) + y * Math.cos(g)), pc = (a, b) => (a / b * 100).toFixed(2) + '%'; return { mao: `translate(calc(-50% + ${pc(X, 1344)}),${pc(Y, 756)}) rotate(${giro}deg) scale(${tam})`, fogo: `translate(calc(-50% + ${pc(px - 672, 1344)}),${pc(py - 378, 756)})` }; };
+const ENCAIXE = [0, 125].map(d => [null, null, null, encaixa(513, 411, 735 - d, 322, 6, 1.32), encaixa(628, 394, 745 - d, 285, 0, 1.3), encaixa(428, 420, 690 - d, 366, 8, 1.26)]); // [deitado, em pé]
 const poeImg = (e, m) => { if (e.src !== m.src) e.src = m.src; };
 function visorPrimeira(t) {
   const on = fase === 'jogo' && L.vivo && !cfg.terceira && !L.zoom, F = FOTOS[L.arma], png = on && pronta(F[0]), img = $('mao'), fg = $('fogo'), bal = Math.sin(t * 11) * (L.mexe || 0), et = L.coice > .7 ? 1 : L.coice > .3 ? 2 : 0;
   img.style.display = png ? 'block' : 'none'; const solto = png && et && !pronta(F[et]); fg.style.display = solto ? 'block' : 'none';
   if (png) {
-    poeImg(img, et && !solto ? F[et] : F[0]); if (solto) { poeImg(fg, FOGO[et - 1]); fg.style.marginBottom = (ARMAS[L.arma].fogoY || 0) + 'vh'; }
+    const en = ENCAIXE[innerHeight > innerWidth ? 1 : 0][L.arma]; img.style.transform = en ? en.mao : ''; fg.style.transform = en ? en.fogo : ''; poeImg(img, et && !solto ? F[et] : F[0]); if (solto) { poeImg(fg, (en ? CLARAO : FOGO)[et - 1]); fg.style.marginBottom = (ARMAS[L.arma].fogoY || 0) + 'vh'; }
     img.style.marginBottom = (L.rec > 0 ? -26 : bal * 1.6 - 1.5 - (L.arma ? L.coice * 2.5 : 0)) + 'vh'; const l = mapa.amostra(L.x, L.y + 1.4, L.z), alvo = limita(.35 + (l.r + l.g + l.b) / 3 * .75, .5, 1.05); luzMao += (alvo - luzMao) * .1; img.style.filter = `brightness(${(et ? 1.08 : luzMao).toFixed(2)})`;
   }
   visor.visible = on && !png; if (visor.visible) { if (visorArma !== L.arma) { visorArma = L.arma; visor.clear(); const a = modeloArma(L.arma); a.rotation.y = Math.PI; a.scale.setScalar(1.05); const m = new THREE.MeshLambertMaterial({ color: 0x4a5238 }), p = new THREE.MeshLambertMaterial({ color: 0xb98a66 }); for (const [x, y, z, r] of [[.05, -.13, .2, .25], [-.1, -.12, -.06, -.35]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.09, .09, .4), m), h = new THREE.Mesh(new THREE.BoxGeometry(.075, .07, .1), p); b.position.set(x, y, z); b.rotation.y = r; h.position.z = -.23; b.add(h); visor.add(b); } visor.add(a); } visor.position.set(.17, -.19 + bal * .008 - (L.rec > 0 ? .16 : 0), -.42 + L.coice * .06); visor.rotation.x = L.coice * .08 - (L.rec > 0 ? .5 : 0); }
