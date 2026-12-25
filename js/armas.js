@@ -26,13 +26,28 @@ export class Efeitos {
     this.mB = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .8, fog: false, depthWrite: false }); this.mF = new THREE.MeshBasicMaterial({ color: 0xffd860, fog: false }); this.mS = new THREE.MeshBasicMaterial({ color: 0xa80c08 }); this.mP = new THREE.MeshLambertMaterial({ color: 0x9a9488 });
     this.clarao = new THREE.OctahedronGeometry(.13);
   }
+  // marca de bala na parede (até 48; as mais velhas somem)
+  marca(p, n) {
+    const f = R.tex && R.tex.buraco; if (!f || !n) return; if (!this.mM) { const t = new THREE.Texture(f); t.needsUpdate = true; this.mM = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); this.gM = new THREE.PlaneGeometry(1, 1); this.ms = []; this.im = 0; }
+    let o = this.ms[this.im]; if (!o) { o = this.ms[this.im] = new THREE.Mesh(this.gM, this.mM); this.cena.add(o); } this.im = (this.im + 1) % 48; o.visible = true; o.position.set(p.x + n[0] * .012, p.y + n[1] * .012, p.z + n[2] * .012); o.lookAt(o.position.x + n[0], o.position.y + n[1], o.position.z + n[2]); o.rotateZ(Math.random() * 6.28); o.scale.setScalar(.2 + Math.random() * .08);
+  }
+  // nuvem de fumaça que cresce e some
+  fumo(p, tam = .5, dur = .7, op = .4) {
+    const f = R.tex && R.tex.fumaca; if (!f || this.v.filter(q => q.cresce).length > 26) return; if (!this.tF) { this.tF = new THREE.Texture(f); this.tF.needsUpdate = true; }
+    const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tF, transparent: true, depthWrite: false, opacity: op, rotation: Math.random() * 6.28 })); o.position.copy(p); o.scale.setScalar(tam); this.add(o, dur); Object.assign(this.v[this.v.length - 1], { cresce: tam, op });
+  }
+  // poça onde alguém caiu
+  poca(p) {
+    const f = R.tex && R.tex.sangue; if (!f) return; if (!this.mPo) { const t = new THREE.Texture(f); t.needsUpdate = true; this.mPo = new THREE.MeshBasicMaterial({ map: t, color: 0x9a8c8c, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }); this.gPo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.pos = []; this.ip = 0; }
+    let o = this.pos[this.ip]; if (!o) { o = this.pos[this.ip] = new THREE.Mesh(this.gPo, this.mPo); this.cena.add(o); } this.ip = (this.ip + 1) % 10; o.visible = true; o.position.set(p.x, p.y + .015 + this.ip * .001, p.z); o.rotation.y = Math.random() * 6.28; o.scale.setScalar(1.7 + Math.random() * .6);
+  }
   add(o, dur, v) { if (this.v.length > 160) this.tira(0); this.cena.add(o); this.v.push({ o, t: 0, dur, v }); }
-  tira(i) { this.cena.remove(this.v[i].o); this.v.splice(i, 1); }
+  tira(i) { this.cena.remove(this.v[i].o); if (this.v[i].cresce) this.v[i].o.material.dispose(); this.v.splice(i, 1); }
   traco(a, b) { const d = a.distanceTo(b); if (d < 1) return; const m = new THREE.Mesh(this.gB, this.mB); m.position.copy(a); m.lookAt(b); m.scale.z = d; this.add(m, .06); }
   fogo(p) { const m = new THREE.Mesh(this.clarao, this.mF); m.position.copy(p); m.rotation.set(Math.random() * 3, Math.random() * 3, 0); this.add(m, .05); }
   cubos(p, n, mt, f) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(this.gC, mt); m.position.copy(p); m.scale.setScalar(.5 + Math.random()); this.add(m, .5 + Math.random() * .4, V((Math.random() - .5) * f, Math.random() * f * .7, (Math.random() - .5) * f)); } }
   faisca(p) { this.cubos(p, 3, this.mP, 3); }
   sangue(p, n = 7) { this.cubos(p, n, this.mS, 4.5); }
-  atualiza(dt) { for (let i = this.v.length - 1; i >= 0; i--) { const q = this.v[i]; q.t += dt; if (q.v) { q.v.y -= 14 * dt; q.o.position.addScaledVector(q.v, dt); if (q.o.position.y < .03) { q.o.position.y = .03; q.v.set(0, 0, 0); } } if (q.t > q.dur) this.tira(i); } }
-  limpa() { while (this.v.length) this.tira(0); }
+  atualiza(dt) { for (let i = this.v.length - 1; i >= 0; i--) { const q = this.v[i]; q.t += dt; if (q.cresce) { const k = Math.min(1, q.t / q.dur); q.o.scale.setScalar(q.cresce * (1 + k * 1.6)); q.o.position.y += dt * .35; q.o.material.opacity = q.op * (1 - k) ** 1.4; } if (q.v) { q.v.y -= 14 * dt; q.o.position.addScaledVector(q.v, dt); if (q.o.position.y < .03) { q.o.position.y = .03; q.v.set(0, 0, 0); } } if (q.t > q.dur) this.tira(i); } }
+  limpa() { while (this.v.length) this.tira(0); for (const o of [...this.ms || [], ...this.pos || []]) o.visible = false; }
 }

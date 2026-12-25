@@ -1,7 +1,13 @@
 // Colisão e raios contra as caixas do mapa. Usado pelo jogador, pelos tiros e pelo anfitrião.
 export class Mundo {
   constructor(lx, lz) { this.lx = lx; this.lz = lz; this.blocos = []; this.grade = null; }
-  bloco(x, z, w, d, y0, h) { this.blocos.push([x - w / 2, x + w / 2, y0, y0 + h, z - d / 2, z + d / 2]); }
+  bloco(x, z, w, d, y0, h, marca = true) { this.blocos.push([x - w / 2, x + w / 2, y0, y0 + h, z - d / 2, z + d / 2, marca]); }
+  // para que lado aponta a superfície neste ponto (para a marca de bala). null = nada aqui, ou objeto que não aceita marca
+  normal(x, y, z) {
+    if (y < .04) return [0, 1, 0]; const e = .04;
+    for (const b of this.blocos) { if (x < b[0] - e || x > b[1] + e || y < b[2] - e || y > b[3] + e || z < b[4] - e || z > b[5] + e) continue; if (!b[6]) return null; const d = [x - b[0], b[1] - x, y - b[2], b[3] - y, z - b[4], b[5] - z].map(Math.abs), i = d.indexOf(Math.min(...d)), n = [0, 0, 0]; n[i >> 1] = i & 1 ? 1 : -1; return n; }
+    return null;
+  }
 
   livre(x, y, z, r = .34, h = 1.8, degrau = .36) {
     if (Math.abs(x) > this.lx - r || Math.abs(z) > this.lz - r) return false;

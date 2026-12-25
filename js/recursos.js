@@ -25,16 +25,29 @@ function normaliza(cena, alt, eixo = 'y') { // centra, põe no chão e ajusta o 
   const t = b.getSize(V()), g = new THREE.Group(), w = new THREE.Group(); cena.position.sub(V((b.min.x + b.max.x) / 2, b.min.y, (b.min.z + b.max.z) / 2)); w.add(cena); w.scale.setScalar(alt / t[eixo]); g.add(w); return g;
 }
 // Fotos usadas como textura (assets/texturas). Se uma faltar, o mapa usa o desenho antigo dela.
-const TEXTURAS = ['asfalto', 'metal', 'chao', 'areia', 'tijolo', 'caixote', 'concreto', 'parede', 'teto', 'piso', 'madeira', 'grade', 'arvore', 'ceu_posto'];
-const imagem = n => new Promise(ok => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => ok(null); m.src = 'assets/texturas/' + n + (n === 'arvore' ? '.png' : '.jpg'); });
+const TEXTURAS = ['asfalto', 'metal', 'chao', 'areia', 'tijolo', 'caixote', 'concreto', 'parede', 'teto', 'piso', 'madeira', 'grade', 'arvore', 'ceu_posto', 'ceu_marte', 'bomba', 'buraco', 'fumaca', 'sangue'], EXT = { arvore: 'png', buraco: 'webp', fumaca: 'webp', sangue: 'webp' };
+const imagem = n => new Promise(ok => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => ok(null); m.src = 'assets/texturas/' + n + '.' + (EXT[n] || 'jpg'); });
+// carros feitos a partir das fotos: a forma vem no .json e a foto no .webp
+const CARROS = ['hatch', 'picape', 'jipe', 'sedan', 'van'];
+async function carro(n) {
+  try {
+    const [d, f] = await Promise.all([baixa('assets/carros/' + n + '.json').then(r => r.json()), new Promise((ok, no) => { const m = new Image(); m.onload = () => ok(m); m.onerror = no; m.src = 'assets/carros/' + n + '.webp'; })]);
+    const t = new THREE.Texture(f), g = new THREE.Group(); t.anisotropy = 4; t.needsUpdate = true;
+    for (const k of ['casco', 'saia']) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(d[k].p, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(d[k].u, 2)); b.setIndex(d[k].i); const o = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ map: t, side: 2, alphaTest: k === 'saia' ? .5 : 0 })); o.userData.fica = 1; g.add(o); }
+    return { g, m: d.m };
+  } catch (e) { return null; }
+}
 export async function carrega(prog) {
-  let n = 0; const T = 7, conta = p => p.then(x => { prog(++n / T); return x; });
+  let n = 0; const T = 6, conta = p => p.then(x => { prog(++n / T); return x; });
   R.tex = {}; const fotos = conta(Promise.all(TEXTURAS.map(k => imagem(k).then(m => { R.tex[k] = m; }))));
-  const [sol, colt, ufo, trex, dono, cen] = await Promise.all([conta(glb('soldier')), conta(glb('colt')), conta(glb('ufo')), conta(glb('trex').catch(() => null)), conta(glb('dono').catch(() => null)), conta(baixa(M + 'cenario.json').then(r => r.json()))]);
+  const autos = Promise.all(CARROS.map(carro));
+  const [sol, colt, ufo, trex, dono] = await Promise.all([conta(glb('soldier')), conta(glb('colt')), conta(glb('ufo')), conta(glb('trex').catch(() => null)), conta(glb('dono').catch(() => null))]);
   await fotos; R.soldado = sol.scene;
   const g = lambert(colt.scene); g.rotation.y = -Math.PI / 2; g.scale.setScalar(.27 / new THREE.Box3().setFromObject(g).getSize(V()).z); const w = new THREE.Group(); w.add(g); g.position.sub(new THREE.Box3().setFromObject(g).getCenter(V())); R.colt = w;
   R.ufo = normaliza(lambert(ufo.scene), 7, 'x');
   if (trex) { const c = normaliza(lambert(trex.scene), 9), mix = new THREE.AnimationMixer(trex.scene), a = trex.animations.find(q => /WalkCycle$/.test(q.name)) || trex.animations[0]; if (a) mix.clipAction(a).play(); R.trex = { cena: c, mix }; }
   if (dono) R.dono = normaliza(lambert(dono.scene), 42);
-  R.cenario = { carros: cen.carros.map(constroi), arvore: constroi(cen.arvore), perua: constroi(cen.perua) };
+  R.autos = {}; (await autos).forEach((a, i) => { if (a) R.autos[CARROS[i]] = a; });
+  // o cenário antigo (1 MB) só é baixado se faltar alguma foto
+  if (Object.keys(R.autos).length < CARROS.length || !R.tex.arvore) { const cen = await baixa(M + 'cenario.json').then(r => r.json()); R.cenario = { carros: cen.carros.map(constroi), arvore: constroi(cen.arvore), perua: constroi(cen.perua) }; }
 }

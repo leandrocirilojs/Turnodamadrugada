@@ -54,13 +54,13 @@ function trata(m) {
     }
     case 'nasce': { const q = js.get(m.id); if (!q || fase !== 'jogo') break; q.vivo = true; q.buf = []; q.arma = 0; Object.assign(q.e, { x: m.x, y: 0, z: m.z, yaw: m.yaw, pitch: 0 }); if (m.id === eu) { Object.assign(L, { x: m.x, y: 0, z: m.z, vy: 0, yaw: m.yaw, pitch: 0, hp: VIDA, vivo: true, arma: 0, esp: 0, mun: [7, 0, 0], res: [Infinity, 0, 0], rec: 0, cool: .2, n: m.n, coice: 0, abre: 0 }); H.morto(false); } break; }
     case 's': { const a = performance.now(), o = a - m.T; off = off === null || o < off || o > off + 1500 ? o : off + 1.5; resta = m.r; for (const p of m.j) { const q = js.get(p[0]); if (!q || p[0] === eu) continue; if (!q.buf.length || m.T > q.buf[q.buf.length - 1].T) { q.buf.push({ T: m.T, x: p[1], y: p[2], z: p[3], yaw: p[4], pitch: p[5] }); if (q.buf.length > 12) q.buf.shift(); q.fl = p[6]; q.arma = p[7]; } } break; }
-    case 'tiro': { if (m.id === eu || fase !== 'jogo') break; const q = js.get(m.id), o = V(...m.o); if (q && q.s) q.s.atira(); fx.fogo(o); S.tiro(m.a, o); for (const p of m.f) { const b = V(...p); fx.traco(o, b); if (m.f.length < 3 || Math.random() < .4) fx.faisca(b); } break; }
+    case 'tiro': { if (m.id === eu || fase !== 'jogo') break; const q = js.get(m.id), o = V(...m.o); if (q && q.s) q.s.atira(); fx.fogo(o); S.tiro(m.a, o); for (const p of m.f) { const b = V(...p); fx.traco(o, b); impacto(b, m.f.length < 3 || Math.random() < .4); } fx.fumo(o, .35, .6, .3); break; }
     case 'dano': {
-      const v = js.get(m.v), d = js.get(m.de); if (m.v === eu) { L.hp = m.hp; tremor = Math.max(tremor, .09); S.dano(); if (cfg.vib && navigator.vibrate) navigator.vibrate(60); H.dor(d ? angulo(L.yaw - Math.atan2(d.e.x - L.x, d.e.z - L.z)) : null); }
+      const v = js.get(m.v), d = js.get(m.de); if (m.v === eu) { L.hp = m.hp; tremor = Math.max(tremor, .09); S.dano(); H.sangue(m.d); if (cfg.vib && navigator.vibrate) navigator.vibrate(60); H.dor(d ? angulo(L.yaw - Math.atan2(d.e.x - L.x, d.e.z - L.z)) : null); }
       else if (v) fx.sangue(V(v.e.x, v.e.y + (m.c ? 1.65 : 1.2), v.e.z), m.c ? 12 : 6); if (m.de === eu) { H.acerto(!!m.c); S.acerto(m.c); } break;
     }
     case 'morte': {
-      const v = js.get(m.v), k = js.get(m.k); if (k) { k.k = m.kk; k.m = m.km; } if (v) { v.k = m.vk; v.m = m.vm; v.vivo = false; S.morte(m.v === eu ? null : v.e); } H.feed(k, v, m.a, m.c, m.k === eu || m.v === eu);
+      const v = js.get(m.v), k = js.get(m.k); if (k) { k.k = m.kk; k.m = m.km; } if (v) { v.k = m.vk; v.m = m.vm; v.vivo = false; S.morte(m.v === eu ? null : v.e); if (mapa) fx.poca({ x: v.e.x, y: mapa.mundo.chao(v.e.x, v.e.y + .2, v.e.z), z: v.e.z }); } H.feed(k, v, m.a, m.c, m.k === eu || m.v === eu);
       if (m.v === eu) { L.vivo = false; L.hp = 0; L.volta = RENASCE; L.matou = m.k; ent.fogo = false; H.morto(true, k && k.nome, k && CORES[k.cor]); if (cfg.vib && navigator.vibrate) navigator.vibrate([80, 40, 120]); }
       if (m.k === eu) { S.abate(); H.aviso(m.s >= 2 ? ['', '', 'DUPLA!', 'TRIPLA!', 'QUÁDRUPLA!', 'IMPARÁVEL!'][Math.min(m.s, 5)] : m.c ? 'NA CABEÇA!' : 'ABATE'); } break;
     }
@@ -83,6 +83,8 @@ const PARTES = [[1.66, .18, 1], [1.38, .3, 0], [1.05, .3, 0], [.7, .27, 0], [.35
 function noAlvo(o, d, max) { // primeiro jogador atingido pelo raio
   let r = null; for (const q of js.values()) { if (q.id === eu || !q.vivo || !q.s) continue; for (const [h, rr, cab] of PARTES) { const x = q.e.x - o.x, y = q.e.y + h - o.y, z = q.e.z - o.z, b = x * d.x + y * d.y + z * d.z; if (b < 0) continue; const c = x * x + y * y + z * z - b * b; if (c > rr * rr) continue; const t = b - Math.sqrt(rr * rr - c); if (t < max) { max = t; r = { q, cab, t }; } } } return r;
 }
+// bala na parede: faísca, marca e um pouco de poeira
+function impacto(b, brilha) { if (!mapa) return; const n = mapa.mundo.normal(b.x, b.y, b.z); if (brilha) fx.faisca(b); if (n) { fx.marca(b, n); if (brilha) fx.fumo(b, .22, .5, .3); } }
 const olho = () => V(L.x, L.y + OLHO, L.z);
 function pontoMirado(d) { const o = cam.position, ini = cfg.terceira ? Math.max(0, (L.x - o.x) * d.x + (L.y + 1.4 - o.y) * d.y + (L.z - o.z) * d.z) : 0, a = o.clone().addScaledVector(d, ini), t = mapa.mundo.raio(a.x, a.y, a.z, d.x, d.y, d.z, 90), h = noAlvo(a, d, t); return a.addScaledVector(d, h ? h.t : t); }
 function atira() {
@@ -92,9 +94,9 @@ function atira() {
   for (let i = 0; i < A.balas; i++) {
     const e = A.espalha + L.abre, r = Math.sqrt(Math.random()) * e, g = Math.random() * 6.283, d = base.clone().addScaledVector(cx, Math.cos(g) * r).addScaledVector(cy, Math.sin(g) * r).normalize(), p = pontoMirado(d), v = p.clone().sub(o), dist = v.length(); v.normalize();
     const t = mapa.mundo.raio(o.x, o.y, o.z, v.x, v.y, v.z, Math.min(A.alc, dist + 3)), h = noAlvo(o, v, t), b = o.clone().addScaledVector(v, h ? h.t : t); fim.push([b.x, b.y, b.z].map(n => +n.toFixed(2))); fx.traco(boca, b);
-    if (h) { const c = ac.get(h.q.id) || [0, 0]; c[h.cab]++; ac.set(h.q.id, c); } else if (t < A.alc) fx.faisca(b);
+    if (h) { const c = ac.get(h.q.id) || [0, 0]; c[h.cab]++; ac.set(h.q.id, c); } else if (t < A.alc) impacto(b, A.balas < 3 || i < 3);
   }
-  if (cfg.terceira || L.arma) fx.fogo(boca); S.tiro(L.arma); const q = js.get(eu); if (q && q.s) q.s.atira(); L.abre = Math.min(.05, L.abre + A.coice * .7); L.pitch = limita(L.pitch + A.coice, -1.35, 1.2); L.coice = 1; tremor = Math.max(tremor, A.coice * .8); if (cfg.vib && toque() && navigator.vibrate) navigator.vibrate(12);
+  if (cfg.terceira) { fx.fogo(boca); fx.fumo(boca, .35, .6, .3); } else fx.fumo(o.clone().addScaledVector(base, 1.5).add(V(0, -.12, 0)), .4, .7, .22); S.tiro(L.arma); const q = js.get(eu); if (q && q.s) q.s.atira(); L.abre = Math.min(.05, L.abre + A.coice * .7); L.pitch = limita(L.pitch + A.coice, -1.35, 1.2); L.coice = 1; tremor = Math.max(tremor, A.coice * .8); if (cfg.vib && toque() && navigator.vibrate) navigator.vibrate(12);
   envia({ t: 'tiro', a: L.arma, o: [boca.x, boca.y, boca.z].map(n => +n.toFixed(2)), f: fim, h: [...ac].map(([id, c]) => [id, ...c]) }); if (!L.mun[L.arma]) recarrega();
 }
 function recarrega() { const A = ARMAS[L.arma]; if (L.rec > 0 || L.mun[L.arma] >= A.pente) return; if (L.res[L.arma] <= 0) { if (!L.mun[L.arma]) { L.arma = 0; L.esp = 0; } return; } L.rec = A.recarga; S.recarga(); }

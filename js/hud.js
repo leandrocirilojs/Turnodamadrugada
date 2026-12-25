@@ -13,6 +13,8 @@ export const ordem = js => [...js.values()].sort((a, b) => b.k - a.k || a.m - b.
 export function mira(abre, alvo) { $('mira').style.setProperty('--a', abre + 'px'); $('mira').classList.toggle('alvo', alvo); }
 export function acerto(cab) { $('marca').classList.toggle('cab', cab); pisca($('marca'), [1, 1, 0], cab ? 320 : 220); }
 export function dor(ang) { pisca($('dor'), [.75, 0], 500); if (ang !== null) { $('dir').style.transform = `rotate(${ang}rad)`; pisca($('dir'), [1, 1, 0], 1100); } }
+// respingos nos cantos da tela, mais fortes conforme o dano
+let lado = 0; export function sangue(d) { const e = $('sg' + (lado ^= 1)); e.style.transform = `translate(-50%,-50%) rotate(${Math.random() * 360 | 0}deg) scale(${(1 + d / 60).toFixed(2)})`; e.style.left = (lado ? 84 + Math.random() * 14 : 2 + Math.random() * 14) + '%'; e.style.top = 12 + Math.random() * 70 + '%'; const o = Math.min(.95, .5 + d / 70); pisca(e, [o, o, o * .7, 0], 1500 + d * 12); }
 export function aviso(s, ms = 1500) { $('aviso').textContent = s; pisca($('aviso'), [0, 1, 1, 1, 0], ms); }
 export function toast(s) { $('toast').textContent = s; pisca($('toast'), [0, 1, 1, 1, 0], 2600); }
 export function feed(k, v, a, cab, meu) { const d = el('div', meu ? 'eu' : ''), n = q => { const s = el('span', '', q ? q.nome : '?'); s.style.color = q ? CORES[q.cor] : '#fff'; return s; }; d.append(n(k), el('em', '', ARMAS[a].nome.toLowerCase() + (cab ? ' na cabeça' : '')), n(v)); linha(d); }

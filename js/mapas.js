@@ -104,9 +104,23 @@ export class Mapa {
     const v = []; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, y = Math.random() * 60 - 14, r = 90 + Math.random() * 20; v.push(Math.cos(a) * r, y, Math.sin(a) * r); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); this.cena.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false })));
   }
+  // carro em foto; quartos = giro em quartos de volta (a colisão só aceita ângulo reto)
+  auto(k, x, z, quartos = 0) {
+    const a = REC.autos && REC.autos[k]; if (!a) return false; const o = a.g.clone(), l = this.amostra(x, 1.6, z).multiplyScalar(1.15), q = a.m, v = [0, 1, 0, -1][quartos & 3], u = [1, 0, -1, 0][quartos & 3]; o.position.set(x, 0, z); o.rotation.y = quartos * Math.PI / 2;
+    o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.color.copy(l); } }); this.cena.add(o); if (!TEX.sombra) { const c = document.createElement('canvas'); c.width = c.height = 64; const x_ = c.getContext('2d'), gr = x_.createRadialGradient(32, 32, 14, 32, 32, 32); gr.addColorStop(0, '#000d'); gr.addColorStop(1, '#0000'); x_.fillStyle = gr; x_.fillRect(0, 0, 64, 64); TEX.sombra = new THREE.CanvasTexture(c); }
+    const sb = new THREE.Mesh(new THREE.PlaneGeometry(q.larg * 1.5, q.comp * 1.25).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: TEX.sombra, transparent: true, depthWrite: false })); sb.position.y = .02; o.add(sb); const b = (c, w, L, y, h) => this.mundo.bloco(x + v * c, z + u * c, v ? L : w, v ? w : L, y, h, false);
+    b(0, q.larg, q.comp, 0, q.capo); b((q.c0 + q.c1) / 2, q.larg * .84, q.c1 - q.c0, q.capo, q.alt - q.capo); return true;
+  }
+  // bomba de gasolina em foto, com a frente virada para lado (+1 ou -1 em x)
+  bomba(x, z, y0, lado) {
+    if (!REC.tex || !REC.tex.bomba) return false; const mat = new THREE.MeshBasicMaterial({ map: textura('bomba'), color: this.amostra(x + lado, 1.4, z).multiplyScalar(.62) }), g = new THREE.Group();
+    const cx = (w, h, d, y, F, L, T) => { const b = new THREE.BoxGeometry(d, h, w), uv = b.attributes.uv; [[L, 1], [L, 1], [T, 0], [T, 0], [F, 0], [F, 0]].forEach((_, i) => { const q = i < 2 ? F : i < 4 ? T : L; for (let j = 0; j < 4; j++) { const k = i * 4 + j; uv.setXY(k, (q[0] + uv.getX(k) * q[2]) / 512, 1 - (q[1] + (1 - uv.getY(k)) * q[3]) / 640); } }); const o = new THREE.Mesh(b, mat); o.position.y = y; g.add(o); };
+    cx(.66, 1.42, .52, .71, [2, 2, 252, 508], [258, 2, 196, 508], [364, 524, 132, 100]); cx(.48, .24, .26, 1.6, [2, 522, 252, 106], [264, 522, 76, 106], [264, 522, 60, 20]); cx(.2, .08, .16, 1.45, [364, 524, 132, 100], [364, 524, 132, 100], [364, 524, 132, 100]);
+    g.position.set(x, y0, z); if (lado < 0) g.rotation.y = Math.PI; this.cena.add(g); this.mundo.bloco(x, z, .54, .68, y0, 1.72, false); return true;
+  }
   // céu em foto: uma esfera que acompanha a câmera
-  ceuFoto(k, giro = 0) {
-    if (!REC.tex || !REC.tex[k]) return false; const o = new THREE.Mesh(new THREE.SphereGeometry(85, 32, 20), new THREE.MeshBasicMaterial({ map: textura(k), side: THREE.BackSide, fog: false, depthWrite: false }));
+  ceuFoto(k, giro = 0, raio = 85) {
+    if (!REC.tex || !REC.tex[k]) return false; const o = new THREE.Mesh(new THREE.SphereGeometry(raio, 32, 20), new THREE.MeshBasicMaterial({ map: textura(k), side: THREE.BackSide, fog: false, depthWrite: false }));
     o.rotation.y = giro; o.renderOrder = 1; o.frustumCulled = false; o.onBeforeRender = (r, c, cam) => { o.position.setFromMatrixPosition(cam.matrixWorld); o.updateMatrixWorld(); }; this.cena.add(o); return true;
   }
   // pinheiros em volta do muro: a fileira da frente são dois planos cruzados, as de trás são um só, virado para o mapa
@@ -150,7 +164,7 @@ function posto(R) {
   m.caixa(0, 7, 19, 9, 4.4, .45, 'liso', { cor: 0xd8d2c0 }); m.caixa(0, 11.55, 19, .12, 4.4, .5, 'liso', { cor: 0xc83a28, brilha: 1, solido: false }); m.caixa(0, 2.45, 19, .12, 4.4, .5, 'liso', { cor: 0xc83a28, brilha: 1, solido: false });
   for (const x of [-7.5, 7.5]) for (const z of [4, 10]) m.caixa(x, z, .5, .5, 0, 4.4, 'concreto');
   for (const x of [-6, 0, 6]) m.caixa(x, 7, 2.4, .3, 4.32, .08, 'liso', { cor: 0xfff0d0, brilha: 1, solido: false });
-  for (const x of [-3.6, 3.6]) { m.caixa(x, 7, 1.6, 5.4, 0, .18, 'concreto'); for (const z of [5.4, 8.6]) { m.caixa(x, z, .8, .9, .18, 1.7, 'liso', { cor: 0xb52f22 }); for (const s of [-1, 1]) m.caixa(x + s * .41, z, .04, .55, 1.25, .35, 'liso', { cor: 0xbfe8c8, brilha: 1, solido: false }); } }
+  for (const x of [-3.6, 3.6]) { m.caixa(x, 7, 1.6, 5.4, 0, .18, 'concreto'); for (const z of [5.4, 8.6]) { if (m.bomba(x, z, .18, Math.sign(x))) continue; m.caixa(x, z, .8, .9, .18, 1.7, 'liso', { cor: 0xb52f22 }); for (const s of [-1, 1]) m.caixa(x + s * .41, z, .04, .55, 1.25, .35, 'liso', { cor: 0xbfe8c8, brilha: 1, solido: false }); } }
   // oficina (direita) e contêiner (esquerda)
   m.parede('x', -20.5, 14, 23.5, 3.2, 'tijolo'); m.parede('z', 23.5, -20.5, -9.5, 3.2, 'tijolo'); m.parede('z', 14, -20.5, -9.5, 3.2, 'tijolo', [[-17.5, 1.7]]); m.parede('x', -9.5, 14, 23.5, 3.2, 'tijolo', [[18.7, 5, 0, 2.7]]); m.caixa(18.75, -15, 10, 11.5, 3.2, .2, 'grade');
   m.caixa(18.7, -20, 5, .7, 0, 1, 'madeira'); m.caixa(22.6, -13, 1, 2.4, 0, 1.3, 'metal'); m.caixa(16, -13, 1.2, 1.2, 0, 1.2, 'caixote');
@@ -159,7 +173,11 @@ function posto(R) {
   for (const [x, z, w, d, h, t] of [[-12, 1, 3.4, .5, 1.1, 'concreto'], [12, -2.5, 3.4, .5, 1.1, 'concreto'], [-1, 16, 4, .5, 1.1, 'concreto'], [-19, 8, .5, 3.6, 1.1, 'concreto'], [20.5, 8, 1.3, 1.3, 1.3, 'caixote'], [20.5, 9.4, 1.3, 1.3, 1.3, 'caixote'], [-21.5, -7, 2.6, 1.4, 1.4, 'metal'], [11, 19.5, 1.3, 1.3, 1.3, 'caixote'], [12.3, 19.5, 1.3, 1.3, 1.3, 'caixote'], [11.6, 19.5, 1.2, 1.2, 1.3, 'caixote'], [-22, 19, 1.4, 1.4, 1.4, 'caixote'], [0, -21.4, 1.3, 1.3, 1.3, 'caixote'], [-10.5, -9, .8, .8, 1.1, 'metal']]) m.caixa(x, z, w, d, t === 'caixote' && x === 11.6 ? 1.3 : 0, h, t);
   for (const [x, z] of [[-19, -1], [19, 2], [-14, 18], [15, 18]]) { m.caixa(x, z, .22, .22, 0, 5.4, 'metal'); m.caixa(x, z, .9, .4, 5.4, .2, 'liso', { cor: 0xffd9a0, brilha: 1, solido: false }); }
   m.monta();
-  const C = R.cenario; m.poe(C.perua, 13.5, 0, 9, 0, 1, [2.2, 4.8, 1.35]); m.poe(C.carros[0], -14, 0, 11.5, 0, 1, [4.2, 2, 1.3]); m.poe(C.carros[2], 18.7, 0, -14.6, Math.PI / 2, 1, [2, 4.6, 1.4]);
+  const C = R.cenario;
+  if (!m.auto('hatch', 13.5, 9)) m.poe(C.perua, 13.5, 0, 9, 0, 1, [2.2, 4.8, 1.35]);
+  if (!m.auto('picape', -14, 11.5, 3)) m.poe(C.carros[0], -14, 0, 11.5, 0, 1, [4.2, 2, 1.3]);
+  if (!m.auto('jipe', 18.7, -14.6)) m.poe(C.carros[2], 18.7, 0, -14.6, Math.PI / 2, 1, [2, 4.6, 1.4]);
+  m.auto('sedan', -12.2, -3.6, 1); m.auto('van', -22.6, 13.4, 2);
   if (!m.mata()) { // sem a foto do pinheiro, usa as árvores antigas
     const pts = []; for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283, r = 33 + (i * 7 % 11); pts.push([Math.cos(a) * (r + 2), Math.sin(a) * r]); }
     const d = new THREE.Object3D(), l = m.amb.clone().multiplyScalar(2.6);
@@ -218,7 +236,7 @@ function nave(R) {
 
 /* ---------- MARTE ---------- */
 function marte(R) {
-  const m = new Mapa('marte', 29, 29, 0xa87058); m.ceu = 0xd98a5c; m.nevoa = [34, 150]; m.som = 'vento';
+  const m = new Mapa('marte', 29, 29, 0xa87058); m.ceu = REC.tex && REC.tex.ceu_marte ? 0xcfa883 : 0xd98a5c; m.nevoa = [34, 160]; m.som = 'vento';
   m.luz(30, 60, 24, 0xffc890, .9, 190); m.luz(-15, 2.8, -15, 0xcfe8ff, .7, 8); m.luz(15, 2.8, 15, 0xcfe8ff, .7, 8);
   m.caixa(0, 0, 62, 62, -.2, .2, 'areia', { solido: false });
   const M = 'metal', C = { cor: 0xdfe4ea };
@@ -237,14 +255,14 @@ function marte(R) {
   // destroços da nave e contêineres
   for (const [x, z, w, d, h] of [[-14, 6, 6, .6, 2.2], [-17, 9, .6, 5, 1.6], [13, -7, 5, .7, 2.4], [17, -10.5, .7, 5, 1.5], [6, 13, 3, .6, 1.2], [-6, -13, 3, .6, 1.2], [-9, 19, 2.4, 2.4, 1.4], [9, -19, 2.4, 2.4, 1.4], [0, 20, 5, .6, 1.8], [0, -20, 5, .6, 1.8], [-22, -3, .6, 4, 1.8], [22, 3, .6, 4, 1.8]]) m.caixa(x, z, w, d, 0, h, M, { cor: 0xb0a8a4 });
   const pedras = [[-9, 1, 1.3], [9, -1, 1.3], [-20, 18, 1.9], [20, -18, 1.9], [-24, 10, 1.6], [24, -10, 1.6], [-13, 24, 1.5], [13, -24, 1.5], [6, 25, 1.2], [-6, -25, 1.2], [8, 7, 1], [-8, -7, 1], [-25, -24, 1.7], [25, 24, 1.7], [24, 8.5, 1.1], [-24, -8.5, 1.1], [-3, 13, 1.1], [3, -13, 1.1]];
-  for (const [x, z, r] of pedras) m.mundo.bloco(x, z, r * 1.7, r * 1.7, 0, r * 1.25);
+  for (const [x, z, r] of pedras) m.mundo.bloco(x, z, r * 1.7, r * 1.7, 0, r * 1.25, false);
   m.monta();
   const pedra = (x, z, r, y, esc = .85) => { const l = m.amostra(x, 2, z), o = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 1.15, 0), new THREE.MeshLambertMaterial({ map: textura('areia'), color: new THREE.Color(0xd8b4a0).multiply(l), flatShading: true })); o.position.set(x, y, z); o.rotation.set(x, z * 2, x * z); const g = new THREE.Group(); g.add(o); g.scale.y = esc; m.cena.add(g); return g; };
   for (const [x, z, r] of pedras) pedra(x, z, r, r * .55);
   for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283, q = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), d = 31.5 / q + i % 3; pedra(Math.cos(a) * d, Math.sin(a) * d, 2.6 + i % 4 * .7, .8, 1); }
   for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 85 + i % 7 * 9; pedra(Math.cos(a) * d, Math.sin(a) * d, 9 + i % 5 * 3, 0, 1.2); }
   const geo = new THREE.PlaneGeometry(420, 420, 42, 42).rotateX(-Math.PI / 2), a = geo.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i), d = Math.hypot(x, z); a.setY(i, d > 60 ? (Math.sin(x * .07) + Math.cos(z * .09) + 1.5) * (d - 60) * .1 : -.25); } geo.computeVertexNormals(); { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, a.getX(i) / 7, a.getZ(i) / 7); } m.cena.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: textura('areia'), color: 0xfff0e4, flatShading: true })));
-  const u = m.poe(R.ufo, -14, .2, 20, .6, .9); u.rotation.z = .18; m.mundo.bloco(-15, 20, 3.4, 3.4, 0, 1.5);
+  const u = m.poe(R.ufo, -14, .2, 20, .6, .9); u.rotation.z = .18; m.mundo.bloco(-15, 20, 3.4, 3.4, 0, 1.5, false); m.ceuFoto('ceu_marte', 1, 225);
   // moradores: o T-Rex dá voltas do lado de fora e o dono de Marte observa
   if (R.trex) { const g = new THREE.Group(); g.add(R.trex.cena); m.cena.add(g); const mix = R.trex.mix; m.anima.push((dt, t) => { mix.update(dt); const w = t * .045; g.position.set(Math.cos(w) * 47, -.3, Math.sin(w) * 47); g.rotation.y = -w; }); }
   if (R.dono) { const g = R.dono; g.position.set(20, -1, -105); m.cena.add(g); m.anima.push((dt, t) => { g.rotation.y = -.2 + Math.sin(t * .2) * .25; }); }
