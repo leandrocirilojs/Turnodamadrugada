@@ -8,7 +8,7 @@ const veste = (g, n, i0 = 0, i1 = g.attributes.position.count, gira) => { const 
 // caixa com um recorte por face: lados x, topo e fundo, frente e costas (z)
 function bloco(w, h, d, lx, ty, fz, gira) { const s = v => Math.max(1, Math.ceil(v / .7)), a = s(w), b = s(h), c = s(d), g = new B(w, h, d, a, b, c), n = [(c + 1) * (b + 1), (c + 1) * (b + 1), (a + 1) * (c + 1), (a + 1) * (c + 1), (a + 1) * (b + 1), (a + 1) * (b + 1)]; let i = 0; n.forEach((q, k) => { veste(g, k < 2 ? lx : k < 4 ? ty : fz, i, i + q, gira && k > 1 && k < 4); i += q; }); return g; }
 // cano que passa pelos pontos, com as curvas arredondadas
-function cano(pts, r, n = 'tubo', lados = 6, curva = .12) {
+export function cano(pts, r, n = 'tubo', lados = 6, curva = .12) {
   const c = new THREE.CurvePath(), p = pts.map(q => V(...q)); let a = p[0];
   for (let i = 1; i < p.length; i++) { if (i === p.length - 1) { c.add(new THREE.LineCurve3(a, p[i])); break; } const e = p[i].clone().sub(p[i - 1]), s = p[i + 1].clone().sub(p[i]), k = Math.min(curva, e.length() * .49, s.length() * .49), b = p[i].clone().addScaledVector(e.normalize(), -k), d = p[i].clone().addScaledVector(s.normalize(), k); c.add(new THREE.LineCurve3(a, b)); c.add(new THREE.QuadraticBezierCurve3(b, p[i], d)); a = d; }
   const pt = [], up = V(0, 0, 0); for (const q of c.curves) { const m = q.isLineCurve3 ? 1 : 4; for (let i = pt.length ? 1 : 0; i <= m; i++) pt.push(q.getPoint(i / m)); }

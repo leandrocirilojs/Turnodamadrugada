@@ -187,9 +187,10 @@ function posto(R) {
   m.caixa(9.3, -18.5, 1.6, 1.8, 0, .95, 'caixote'); m.caixa(9.3, -16.7, 1.6, 1.8, 0, 1.9, 'caixote'); m.caixa(9.3, -14.9, 1.6, 1.8, 0, 2.8, 'caixote');
   m.caixa(0, -5.9, 16.6, .25, 3.65, .7, 'concreto'); m.caixa(-8.2, -13, .25, 14.6, 3.65, .7, 'concreto'); m.caixa(0, -13, 2.4, 1.6, 3.65, 1.2, 'metal');
   // bombas e cobertura
+  const C3 = L3 && REC.tex.cobertura; if (C3) { LJ.cobertura(m, 0, 7, 19, 9, 4.4, [[-7.5, 4], [-7.5, 10], [7.5, 4], [7.5, 10]]); m.mundo.bloco(0, 7, 19, 9, 4.4, .45); for (const x of [-6, 0, 6]) MV.painelLuz(m, x, 4.4, 7, 2.4, .7); } else {
   m.caixa(0, 7, 19, 9, 4.4, .45, 'liso', { cor: 0xd8d2c0 }); m.caixa(0, 11.55, 19, .12, 4.4, .5, 'liso', { cor: 0xc83a28, brilha: 1, solido: false }); m.caixa(0, 2.45, 19, .12, 4.4, .5, 'liso', { cor: 0xc83a28, brilha: 1, solido: false });
   for (const x of [-7.5, 7.5]) for (const z of [4, 10]) m.caixa(x, z, .5, .5, 0, 4.4, 'concreto');
-  for (const x of [-6, 0, 6]) m.caixa(x, 7, 2.4, .3, 4.32, .08, 'liso', { cor: 0xfff0d0, brilha: 1, solido: false });
+  for (const x of [-6, 0, 6]) m.caixa(x, 7, 2.4, .3, 4.32, .08, 'liso', { cor: 0xfff0d0, brilha: 1, solido: false }); }
   for (const x of [-3.6, 3.6]) { m.caixa(x, 7, 1.6, 5.4, 0, .18, 'concreto'); for (const z of [5.4, 8.6]) { if (m.bomba(x, z, .18, Math.sign(x))) continue; m.caixa(x, z, .8, .9, .18, 1.7, 'liso', { cor: 0xb52f22 }); for (const s of [-1, 1]) m.caixa(x + s * .41, z, .04, .55, 1.25, .35, 'liso', { cor: 0xbfe8c8, brilha: 1, solido: false }); } }
   // oficina (direita) e contêiner (esquerda)
   m.parede('x', -20.5, 14, 23.5, 3.2, 'tijolo'); m.parede('z', 23.5, -20.5, -9.5, 3.2, 'tijolo'); m.parede('z', 14, -20.5, -9.5, 3.2, 'tijolo', [[-17.5, 1.7]]); m.parede('x', -9.5, 14, 23.5, 3.2, 'tijolo', [[18.7, 5, 0, 2.7]]); m.caixa(18.75, -15, 10, 11.5, 3.2, .2, 'grade');

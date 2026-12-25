@@ -1,5 +1,6 @@
 // Loja do posto: gôndola, balcão, geladeira, caixa registradora e letreiro, montados com as fotos (assets/texturas/loja.jpg).
 // Todos os recortes estão em pixels da folha 2048 x 2048: [esquerda, topo, direita, base].
+import { cano } from './moveis.js';
 const PI = Math.PI, T = { tex: 'loja' };
 const desl = (dx, dy) => (a, b, c, d) => [a + dx, b + dy, c + dx, d + dy], P = desl(0, 0), B = desl(1024, 0), G = desl(0, 1024), C = desl(1024, 1024);
 export const temLoja = R => !!(R.tex && R.tex.loja && R.tex.moveis);
@@ -76,4 +77,20 @@ export function caixa(m, x, y, z, ry) {
 // letreiro aceso da fachada (frente para +z)
 export function letreiro(m, x, y, z, L = 9) {
   const h = L * 164 / 2048, g = new THREE.PlaneGeometry(L, h); m.peca(g.translate(0, 0, .081), x, y, z, 0, { tex: 'letreiro', brilha: 1 }); m.peca(bloco(L, h, .16, { frente: P(520, 120, 800, 152) }), x, y, z, 0, { tex: 'loja', cor: 0x707070 });
+}
+
+// cobertura das bombas (folha 2048 x 1024, por isso as alturas dos recortes são dobradas): faixa acesa em volta, forro de chapa e colunas pintadas
+export function cobertura(m, cx, cz, L, W, base, colunas) {
+  const K = (a, b, c, d) => [a, b * 2, c, d * 2], op = { tex: 'cobertura' }, x0 = cx - L / 2, z0 = cz - W / 2, y0 = base - .16, h = .75, esc = K(530, 670, 1020, 750), cinza = K(530, 670, 700, 690), acesa = { tex: 'cobertura', brilha: 1, cor: 0xe8e0dc };
+  const nx = Math.round(L / 3.1), nz = Math.round(W / 3), a = L / nx, b = W / nz; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const g = new THREE.PlaneGeometry(a, b, 3, 3).rotateX(PI / 2), u = g.attributes.uv; for (let k = 0; k < u.count; k++) { const s = i % 2 ? 1 - u.getX(k) : u.getX(k); u.setXY(k, (2 + s * 507) / 2048, 1 - (344 + (j % 2 ? 1 - u.getY(k) : u.getY(k)) * 504) / 1024); } m.peca(g, x0 + (i + .5) * a, base, z0 + (j + .5) * b, 0, op); }
+  m.peca(bloco(L, .02, W, { frente: esc }), cx, base + .46, cz, 0, op);
+  for (const s of [-1, 1]) {
+    for (const k of [0, 1]) { const dir = s > 0 ? k : 1 - k, g = new THREE.PlaneGeometry(L / 2 + .06, h, 4, 1), u = g.attributes.uv, y = k ? 170 : 0; for (let i = 0; i < u.count; i++) u.setXY(i, (1 + u.getX(i) * 2046) / 2048, 1 - (y + 1 + (1 - u.getY(i)) * 160) / 1024); m.peca(g, cx + (dir - .5) * (L / 2 + .06), y0 + h / 2, cz + s * (W / 2 + .061), s > 0 ? 0 : PI, acesa); }
+    m.peca(bloco(W + .12, h, .01, { frente: K(522, 481, 1542, 641) }), cx + s * (L / 2 + .061), y0 + h / 2, cz, s * PI / 2, acesa);
+    m.peca(bloco(L + .1, h, .1, { frente: cinza }), cx, y0 + h / 2, cz + s * W / 2, 0, op); m.peca(bloco(.1, h, W, { frente: cinza }), cx + s * L / 2, y0 + h / 2, cz, 0, op);
+  }
+  for (const [x, z] of colunas) { // o recorte da coluna está deitado na folha
+    const g = new THREE.BoxGeometry(.5, base, .5, 1, 7, 1), u = g.attributes.uv; for (let i = 0; i < u.count; i++) { const v = u.getY(i), t = u.getX(i); u.setXY(i, (522 + v * 1020) / 2048, 1 - (342 + t * 124) / 1024); } m.peca(g, x, base / 2, z, 0, op); m.peca(bloco(.64, .1, .64, { frente: cinza }), x, .05, z, 0, op); m.peca(bloco(.62, .12, .62, { frente: cinza }), x, base - .06, z, 0, op); m.mundo.bloco(x, z, .5, .5, 0, base);
+    const s = Math.sign(x - cx); m.peca(cano([[s * .31, base, .1], [s * .31, .22, .1], [s * .5, .1, .1]], .045, 'tubo', 7, .1), x, 0, z); for (const y of [1.1, 2.6, 4]) m.peca(bloco(.14, .04, .13, { frente: cinza }), x + s * .3, y, z + .1, 0, op);
+  }
 }
