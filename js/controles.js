@@ -1,6 +1,6 @@
 // Teclado, mouse e toque viram um único conjunto de comandos.
 import { cfg, limita } from './config.js';
-export const ent = { mx: 0, my: 0, yaw: 0, pitch: 0, fogo: false, clique: false, pulo: false, corre: false, rec: false, troca: 0, camera: false, placar: false, gran: false, mira: false };
+export const ent = { mx: 0, my: 0, yaw: 0, pitch: 0, fogo: false, clique: false, pulo: false, corre: false, rec: false, troca: 0, camera: false, placar: false, gran: false, mira: false, loja: false, pronto: false };
 const $ = i => document.getElementById(i), teclas = {}; let stick = null, olha = null, dedoF = null, ativo = () => false, aoPausar = () => {}, travado = false, segura = 1;
 export const toque = () => document.body.classList.contains('toque');
 export const sensibilidade = v => { segura = v; };
@@ -27,7 +27,7 @@ export function prepara(estaAtivo, pausar) {
   document.addEventListener('pointerlockchange', () => { travado = !!document.pointerLockElement; if (!travado && ativo()) aoPausar(); });
   addEventListener('keydown', e => {
     if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat && !/INPUT|SELECT/.test(e.target.tagName)) aoPausar(true); return; } if (!ativo()) return; if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return; teclas[e.code] = 1;
-    if (e.code === 'Space') ent.pulo = true; if (e.code === 'KeyR') ent.rec = true; if (e.code === 'KeyQ') ent.troca = 1; if (e.code === 'Digit1') ent.troca = 'a'; if (e.code === 'Digit2') ent.troca = 'b'; if (e.code === 'KeyV') ent.camera = true; if (e.code === 'KeyG') ent.gran = true; if (e.code === 'KeyF') ent.mira = true; if (e.code === 'Tab') ent.placar = true;
+    if (e.code === 'Space') ent.pulo = true; if (e.code === 'KeyR') ent.rec = true; if (e.code === 'KeyQ') ent.troca = 1; if (e.code === 'Digit1') ent.troca = 'a'; if (e.code === 'Digit2') ent.troca = 'b'; if (e.code === 'KeyV') ent.camera = true; if (e.code === 'KeyG') ent.gran = true; if (e.code === 'KeyB') ent.loja = true; if (e.code === 'Enter') ent.pronto = true; if (e.code === 'KeyF') ent.mira = true; if (e.code === 'Tab') ent.placar = true;
   });
   addEventListener('keyup', e => { teclas[e.code] = 0; if (e.code === 'Tab') ent.placar = false; }); addEventListener('blur', () => { for (const k in teclas) teclas[k] = 0; ent.fogo = false; ent.placar = false; });
   const bt = (i, f) => $(i).addEventListener('pointerdown', e => { e.preventDefault(); f(e); });

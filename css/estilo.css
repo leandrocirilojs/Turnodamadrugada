@@ -65,3 +65,12 @@ table.pl{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.
 #bG{--x:20px;--y:190px;--d:60px;font-size:15px}#bZ{--x:184px;--y:74px;--d:62px}#bG.vazio{opacity:.4}#gr{display:block;margin-top:2px;color:#b8d060!important}
 #luneta{position:fixed;inset:0;display:none;pointer-events:none;background:radial-gradient(circle at 50% 50%,#0000 0 41vmin,#000c 42vmin,#000 43vmin)}
 #luneta.on{display:block}#luneta::before,#luneta::after{content:"";position:absolute;background:#000c}#luneta::before{left:50%;top:8vmin;bottom:8vmin;width:1.5px}#luneta::after{top:50%;left:calc(50% - 42vmin);width:84vmin;height:1.5px}.luneta #mira{display:none}
+
+/* dinheiro e loja */
+#ganho{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:24px;color:#ffd75a;text-shadow:2px 2px #000;opacity:0;pointer-events:none}
+#inter{position:fixed;left:50%;top:calc(66px + var(--st));transform:translateX(-50%);display:none;gap:10px;z-index:6}#inter.on{display:flex}.fora #inter{display:none}
+#inter button{font:inherit;font-size:23px;min-height:46px;padding:6px 20px;background:#3a2c08e0;border:2px solid #ffc23a;color:#ffe9b0;cursor:pointer;white-space:nowrap}#inter #bK{background:#0a3018e0;border-color:#4fd06a;color:#c8ffd4}
+body.pausaOnda #aviso{margin-top:34px}@media(orientation:portrait){#inter{top:31%}}
+.saldo{color:#ffd75a;font-size:30px;line-height:1;margin:2px 0 6px}.lojag{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:7px;width:100%;max-width:900px;margin:2px 0 10px}
+.lojag button{position:relative;text-align:left;padding:7px 11px;min-height:66px;background:#0009;border:1px solid #fff3;color:inherit;font:inherit;font-size:20px;line-height:1.05;cursor:pointer}.lojag small{display:block;font-size:15px;opacity:.75;margin:3px 0}.lojag b{font-weight:400;color:#ffd75a}.lojag i{font-style:normal;color:#4fd06a;letter-spacing:2px;margin-left:8px}
+.lojag button:not(:disabled):hover{border-color:#ffc23a}.lojag button:disabled{opacity:.42;cursor:default}.lojag button.tem{opacity:1;border-color:#4fd06a}.lojag button.uso{border-color:#4fd06a;background:#0a3018c0;opacity:1}.lojat{color:var(--verde);font-size:17px;margin:4px 0 0}

@@ -1,16 +1,18 @@
 // Tudo que aparece por cima da partida.
-import { ARMAS, CORES, VIDA } from './config.js';
+import { ARMAS, CORES } from './config.js';
 const $ = i => document.getElementById(i), muda = (e, s) => { if (e.textContent !== s) e.textContent = s; };
 const pisca = (e, q, ms) => { e.getAnimations().forEach(a => a.cancel()); e.animate(q.map(o => ({ opacity: o })), ms); };
 const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s !== undefined) e.textContent = s; return e; };
 export const relogioTxt = s => Math.floor(s / 60) + ':' + String(Math.max(0, s % 60)).padStart(2, '0');
 export function status(L, resta, js, eu, limite, h) { // h = horda do Modo Monstros
-  muda($('hp'), String(Math.ceil(L.hp))); $('hpb').style.width = L.hp / VIDA * 100 + '%'; $('vit').classList.toggle('mal', L.hp <= 30); const A = ARMAS[L.arma]; muda($('armaN'), A.nome); muda($('bal'), L.rec > 0 ? '···' : String(L.mun[L.arma])); const r = L.res[L.arma]; muda($('res'), r === Infinity ? ' / ∞' : ' / ' + r); muda($('gr'), L.gran ? 'granadas ' + L.gran : ''); muda($('bG'), 'GRAN. ' + L.gran); $('bG').classList.toggle('vazio', !L.gran); $('bZ').classList.toggle('sumiu', L.arma !== 4); $('bZ').classList.toggle('on', !!L.zoom);
-  if (h && h.camp) { muda($('tempo'), h.titulo || ''); $('tempo').classList.remove('fim'); $('bT').classList.toggle('sumiu', !L.esp); const E = h.E, p = h.prog; muda($('lider'), (E ? E.txt + (E.tipo === 'pegar' ? ` · ${p} de ${E.pts.length}` : E.tipo === 'segurar' ? ` · ${p}%` : E.tipo === 'matar' ? ` · ${p} de ${E.n}` : E.tipo === 'chefe' && h.chefe ? ` · ${h.chefe}%` : '') : 'Prepare-se') + ` · vidas ${h.vidas}`); return; }
-  if (h) { muda($('tempo'), 'ONDA ' + h.onda); $('tempo').classList.remove('fim'); $('bT').classList.toggle('sumiu', !L.esp); const m = js.get(eu); muda($('lider'), (h.falta < 0 ? `Próxima onda em ${Math.max(1, Math.ceil(-h.falta))}` : h.chefe ? `CHEFÃO ${h.chefe}% · restam ${h.falta}` : `Restam ${h.falta}`) + ` · você matou ${m ? m.k : 0}`); return; }
+  muda($('hp'), String(Math.ceil(L.hp))); $('hpb').style.width = L.hp / L.max * 100 + '%'; $('vit').classList.toggle('mal', L.hp <= 30); const A = ARMAS[L.arma]; muda($('armaN'), A.nome); muda($('bal'), L.rec > 0 ? '···' : String(L.mun[L.arma])); const r = L.res[L.arma]; muda($('res'), r === Infinity ? ' / ∞' : ' / ' + r); muda($('gr'), L.gran ? 'granadas ' + L.gran : ''); muda($('bG'), 'GRAN. ' + L.gran); $('bG').classList.toggle('vazio', !L.gran); $('bZ').classList.toggle('sumiu', L.arma !== 4); $('bZ').classList.toggle('on', !!L.zoom);
+  if (h && h.camp) { muda($('tempo'), h.titulo || ''); $('tempo').classList.remove('fim'); $('bT').classList.toggle('sumiu', !L.esp); const E = h.E, p = h.prog; muda($('lider'), (E ? E.txt + (E.tipo === 'pegar' ? ` · ${p} de ${E.pts.length}` : E.tipo === 'segurar' ? ` · ${p}%` : E.tipo === 'matar' ? ` · ${p} de ${E.n}` : E.tipo === 'chefe' && h.chefe ? ` · ${h.chefe}%` : '') : 'Prepare-se') + ` · vidas ${h.vidas} · $${L.din}`); return; }
+  if (h) { muda($('tempo'), 'ONDA ' + h.onda); $('tempo').classList.remove('fim'); $('bT').classList.toggle('sumiu', !L.esp); const m = js.get(eu); muda($('lider'), (h.falta < 0 ? `Próxima onda em ${Math.max(1, Math.ceil(-h.falta))}` : h.chefe ? `CHEFÃO ${h.chefe}% · restam ${h.falta}` : `Restam ${h.falta}`) + ` · matou ${m ? m.k : 0} · $${L.din}`); return; }
   muda($('tempo'), relogioTxt(resta)); $('tempo').classList.toggle('fim', resta <= 30); $('bT').classList.toggle('sumiu', !L.esp);
   const o = ordem(js), m = js.get(eu); if (m && o.length) { const p = o.indexOf(m) + 1, l = o[0]; muda($('lider'), p === 1 ? `1º · ${m.k} de ${limite}` : `${p}º · ${m.k} de ${limite} · líder ${l.nome} ${l.k}`); }
 }
+// dinheiro subindo na tela
+export function ganho(n) { const e = $('ganho'); if (e.getAnimations().length) n += +e.dataset.n || 0; e.dataset.n = n; e.textContent = '+$' + n; pisca(e, [1, 1, 1, 0], 1100); }
 export const ordem = js => [...js.values()].sort((a, b) => b.k - a.k || a.m - b.m || a.id - b.id);
 export function mira(abre, alvo) { $('mira').style.setProperty('--a', abre + 'px'); $('mira').classList.toggle('alvo', alvo); }
 export function acerto(cab) { $('marca').classList.toggle('cab', cab); pisca($('marca'), [1, 1, 0], cab ? 320 : 220); }

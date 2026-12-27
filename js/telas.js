@@ -1,6 +1,6 @@
 // Menu, sala de espera, opções e resultado.
 import { cfg, salvaCfg, CORES, MAPAS, MODOS, LIMITES, MAX_JOGADORES } from './config.js';
-import { CAPS, liberados, terminou } from './historia.js'; import { limpaCodigo } from './rede.js'; import { tabela, ordem, toast } from './hud.js';
+import { CAPS, liberados, terminou } from './historia.js'; import { limpaCodigo } from './rede.js'; import { MELHORIAS, CONSUMO, PRECO_ARMA, ORDEM_ARMAS, preco, vidaMax, maxGran, carteira, nomeArma } from './melhorias.js'; import { tabela, ordem, toast } from './hud.js';
 const T = document.getElementById('tela'), el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s !== undefined) e.textContent = s; return e; };
 const topo = () => { const d = el('div', 'rec', 'CAM 02 · 03:12 '); d.append(el('i', '', '●')); return d; };
 function botoes(lista) { const d = el('div', 'op'); for (const [txt, f, sub, pri] of lista) { const b = el('button', pri ? 'p' : '', txt); if (sub) b.append(el('small', '', sub)); b.onclick = f; d.append(b); } return d; }
@@ -17,7 +17,23 @@ export function menu(erro) {
 }
 export function campanha() { // escolha do capítulo
   const n = liberados(), g = el('div', 'caps'), fim = terminou(); CAPS.forEach((c, i) => { const ok = i < n - 1 || fim, b = el('button', ok ? 'ok' : i < n ? 'novo' : '', `${i + 1}. ${i < n ? c.nome : '???'}`); b.append(el('small', '', i < n ? `${MAPAS[c.mapa]} · ${ok ? 'concluído' : 'jogar agora'}` : 'Termine o capítulo anterior')); b.disabled = i >= n; b.onclick = () => A.campanha(i); g.append(b); });
-  abre('cheia densa', el('div', 'rec', 'CAMPANHA'), el('h2', '', 'ESCOLHA O CAPÍTULO'), g, el('p', '', 'Para jogar com amigos, crie uma sala e mude o Modo para Campanha.'), botoes([['Voltar', () => menu()]]));
+  abre('cheia densa', el('div', 'rec', 'CAMPANHA'), el('h2', '', 'ESCOLHA O CAPÍTULO'), g, el('p', '', 'Para jogar com amigos, crie uma sala e mude o Modo para Campanha.'), botoes([['Melhorias', () => arsenal(campanha), `Você tem $${carteira().din}`, 1], ['Voltar', () => menu()]]));
+}
+const cartao = (nome, desc, preco_, pode, f, extra, cls) => { const b = el('button', cls || '', nome); if (extra) b.append(el('i', '', extra)); b.append(el('small', '', desc), el('b', '', preco_)); b.disabled = !pode; b.onclick = f; return b; };
+const niveis = (up, k, modo) => { const n = up[k] || 0, t = MELHORIAS[k][modo].length; return '■'.repeat(n) + '□'.repeat(t - n); };
+const melhorias = (up, din, modo, compra) => { const g = el('div', 'lojag'); for (const k in MELHORIAS) { const M = MELHORIAS[k], p = preco(up, k, modo); g.append(cartao(M.nome, M.desc, p === null ? 'no máximo' : '$' + p, p !== null && p <= din, () => compra(k), niveis(up, k, modo), p === null ? 'tem' : '')); } return g; };
+// loja do intervalo entre as ondas. e = { din, up, hp, gran, esp }
+export function loja(e, compra, fecha, pronto) {
+  const y = T.classList.contains('loja') ? T.scrollTop : 0, a = el('div', 'lojag'), c = (k, desc, pode) => a.append(cartao(CONSUMO[k].nome, desc, '$' + CONSUMO[k].on, pode && CONSUMO[k].on <= e.din, () => compra(k)));
+  c('cura', `vida ${Math.ceil(e.hp)} de ${vidaMax(e.up)}`, e.hp < vidaMax(e.up)); c('granadas', `você tem ${e.gran} de ${maxGran(e.up)}`, e.gran < maxGran(e.up)); c('municao', e.esp ? 'enche: ' + nomeArma(e.esp).toLowerCase() : 'sem arma especial', !!e.esp);
+  for (const n of ORDEM_ARMAS) { const p = PRECO_ARMA[n].on; a.append(cartao(nomeArma(n), e.esp === n ? 'na sua mão' : 'troca a arma especial', '$' + p, e.esp !== n && p <= e.din, () => compra('arma' + n), '', e.esp === n ? 'uso' : '')); }
+  abre('cheia densa loja', el('div', 'rec', 'LOJA DO TURNO'), el('div', 'saldo', '$' + e.din), botoes([['Pronto para a próxima onda', pronto, '', 1], ['Voltar ao jogo', fecha]]), el('div', 'lojat', 'MELHORIAS (valem até o fim da partida)'), melhorias(e.up, e.din, 'on', compra), el('div', 'lojat', 'ARMAS E SUPRIMENTOS'), a); T.scrollTop = y;
+}
+// oficina da campanha: compras permanentes
+export function arsenal(volta) {
+  const y = T.classList.contains('loja') ? T.scrollTop : 0, c = carteira(), a = el('div', 'lojag'), f = k => { A.compraPerm(k); arsenal(volta); }; a.append(cartao('Só a COLT', 'começa sem arma especial', c.arma ? 'escolher' : 'em uso', !!c.arma, () => f('usa0'), '', c.arma ? 'tem' : 'uso'));
+  for (const n of ORDEM_ARMAS) { const p = PRECO_ARMA[n].cp, tem = c.armas.includes(n), uso = c.arma === n; a.append(cartao(nomeArma(n), 'você nasce com ela', uso ? 'em uso' : tem ? 'escolher' : '$' + p, !uso && (tem || p <= c.din), () => f((tem ? 'usa' : 'arma') + n), '', uso ? 'uso' : tem ? 'tem' : '')); }
+  abre('cheia densa loja', el('div', 'rec', 'MELHORIAS DA CAMPANHA'), el('div', 'saldo', '$' + c.din), botoes([['Voltar', volta, '', 1]]), el('div', 'lojat', 'MELHORIAS (para sempre, só na campanha)'), melhorias(c.up, c.din, 'cp', f), el('div', 'lojat', 'ARMA INICIAL'), a); T.scrollTop = y;
 }
 export function entrar(codigo = '', erro) {
   const i = el('input', 'cod'); i.maxLength = 5; i.value = codigo; i.placeholder = '·····'; i.autocomplete = 'off'; i.autocapitalize = 'characters'; i.spellcheck = false; i.setAttribute('aria-label', 'Código da sala'); const vai = () => { const c = limpaCodigo(i.value); if (c.length < 5) { toast('O código tem 5 letras ou números.'); i.focus(); return; } A.entrar(c); }; i.oninput = () => { i.value = limpaCodigo(i.value); }; i.onkeydown = e => { if (e.key === 'Enter') vai(); };
@@ -39,7 +55,7 @@ export function lobby(e, eu, anf, codigo) { // atualiza sem fechar o seletor que
 }
 export function fecharLobby() { sala = null; }
 export function pausa(jogo) { abre('cheia', el('h2', '', 'MENU'), el('p', '', 'A partida continua rolando.'), botoes([['Voltar ao jogo', jogo, '', 1], ['Opções', () => opcoes(() => pausa(jogo))], ['Controles', () => controles(() => pausa(jogo))], ['Sair da partida', A.sair]])); }
-function controles(volta) { abre('cheia', el('h2', '', 'CONTROLES'), el('p', '', 'No celular: arraste no lado esquerdo para andar e no direito para olhar. Dá para mirar arrastando o dedo no próprio botão ATIRAR. GRAN. joga granada na direção da mira, e MIRA abre a luneta do rifle.'), el('p', '', 'No PC: WASD anda, Shift corre, Espaço pula, mouse mira e atira, R recarrega, Q troca de arma, G joga granada, botão direito ou F usa a luneta do rifle, V muda a câmera, Tab mostra o placar.'), botoes([['Voltar', volta, '', 1]])); }
+function controles(volta) { abre('cheia', el('h2', '', 'CONTROLES'), el('p', '', 'No celular: arraste no lado esquerdo para andar e no direito para olhar. Dá para mirar arrastando o dedo no próprio botão ATIRAR. GRAN. joga granada na direção da mira, e MIRA abre a luneta do rifle.'), el('p', '', 'No PC: WASD anda, Shift corre, Espaço pula, mouse mira e atira, R recarrega, Q troca de arma, G joga granada, botão direito ou F usa a luneta do rifle, V muda a câmera, Tab mostra o placar. Entre as ondas, B abre a loja e Enter marca pronto.'), botoes([['Voltar', volta, '', 1]])); }
 export function opcoes(volta) {
   const d = el('div', 'aj'), poe = () => { salvaCfg(); A.aplicar(); };
   const L = (n, i) => { const l = el('label', '', n); l.append(i); d.append(l); }; { const s = el('select'); for (const [v, t] of [[220, 'PS1 (mais leve)'], [360, 'PS2'], [540, 'Nítida'], [720, 'Alta']]) { const o = el('option', '', t); o.value = v; s.append(o); } s.value = cfg.res; s.onchange = () => { cfg.res = +s.value; poe(); }; L('Imagem', s); }
@@ -51,7 +67,8 @@ export function resultado(js, eu, anf, m) {
   if (m && m.modo === 'campanha') {
     const C = CAPS[m.cap], ult = m.cap === CAPS.length - 1, d = el('div'); d.style.cssText = 'width:100%;max-width:520px'; d.append(tabela(js, eu, 'Monstros', 'Quedas'));
     const op = m.venceu ? [...(ult ? [] : [['Próximo capítulo', A.proximo, CAPS[m.cap + 1].nome, 1]]), ['Jogar de novo', A.comecar], ['Voltar para a sala', A.voltarSala], ['Sair', A.sair]] : [['Tentar de novo', A.comecar, '', 1], ['Voltar para a sala', A.voltarSala], ['Sair', A.sair]];
-    abre('cheia densa', el('div', 'rec', `CAPÍTULO ${m.cap + 1}: ${C.nome.toUpperCase()}`), el('h2', '', m.venceu ? ult ? 'FIM DO TURNO' : 'CAPÍTULO CONCLUÍDO!' : 'VOCÊ NÃO PASSOU DA NOITE'), el('p', '', m.venceu ? C.fim : 'Os monstros venceram desta vez.'), d, anf ? botoes(op) : botoes([['Sair', A.sair, 'Ou espere o anfitrião continuar']])); return;
+    const mel = ['Melhorias', () => arsenal(() => { if (A.noFim()) resultado(js, eu, anf, m); }), `Você tem $${carteira().din}`]; op.splice(1, 0, mel);
+    abre('cheia densa', el('div', 'rec', `CAPÍTULO ${m.cap + 1}: ${C.nome.toUpperCase()}`), el('h2', '', m.venceu ? ult ? 'FIM DO TURNO' : 'CAPÍTULO CONCLUÍDO!' : 'VOCÊ NÃO PASSOU DA NOITE'), el('p', '', m.venceu ? C.fim : 'Os monstros venceram desta vez.'), d, anf ? botoes(op) : botoes([mel, ['Sair', A.sair, 'Ou espere o anfitrião continuar']])); return;
   }
   if (m && m.modo === 'monstros') { const d = el('div'); d.style.cssText = 'width:100%;max-width:520px'; d.append(tabela(js, eu, 'Monstros', 'Quedas')); const total = [...js.values()].reduce((s, q) => s + q.k, 0); abre('cheia densa', el('div', 'rec', 'FIM DO TURNO'), el('h2', '', m.venceu ? 'VOCÊS SOBREVIVERAM!' : 'OS MONSTROS VENCERAM'), el('p', '', m.venceu ? `As ${m.onda} ondas acabaram. Monstros mortos: ${total}.` : `Vocês caíram na onda ${m.onda}. Monstros mortos: ${total}.`), d, anf ? botoes([['Jogar de novo', A.comecar, '', 1], ['Voltar para a sala', A.voltarSala], ['Sair', A.sair]]) : botoes([['Sair', A.sair, 'Ou espere o anfitrião recomeçar']])); return; }
   const o = ordem(js), g = o[0], eu_ = o.findIndex(q => q.id === eu) + 1; const empate = o[1] && o[1].k === g.k; abre('cheia densa', el('div', 'rec', 'FIM DA PARTIDA'), el('h2', '', empate ? 'EMPATE!' : g.id === eu ? 'VOCÊ VENCEU!' : g.nome.toUpperCase() + ' VENCEU'), el('p', '', empate || g.id === eu ? '' : `Você ficou em ${eu_}º.`), (() => { const d = el('div'); d.style.cssText = 'width:100%;max-width:520px'; d.append(tabela(js, eu)); return d; })(), anf ? botoes([['Jogar de novo', A.comecar, '', 1], ['Voltar para a sala', A.voltarSala], ['Sair', A.sair]]) : botoes([['Sair', A.sair, 'Ou espere o anfitrião recomeçar']])); }

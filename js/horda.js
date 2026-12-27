@@ -1,9 +1,10 @@
 // Modo Monstros: ondas, cérebro dos monstros e dano neles. Roda só no aparelho do anfitrião, junto com o servidor.js.
-import { MONSTROS, HORDAS, VIDA, OLHO, angulo, limita } from './config.js';
-const r2 = v => Math.round(v * 100) / 100, MAX_VIVOS = 14, PAUSA = 8;
+import { PREMIO, BONUS_CABECA, PREMIO_ONDA, vidaMax, forca, protege } from './melhorias.js';
+import { MONSTROS, HORDAS, OLHO, angulo, limita } from './config.js';
+const r2 = v => Math.round(v * 100) / 100, MAX_VIVOS = 14, PAUSA = 30;
 
 export class Horda {
-  constructor(S) { this.S = S; this.m = new Map(); this.id = 1000; this.onda = 0; this.fila = []; this.pausa = 4; this.venceu = false; this.tNasce = 0; this.pedras = []; }
+  constructor(S) { this.S = S; this.m = new Map(); this.id = 1000; this.onda = 0; this.fila = []; this.pausa = 4; this.venceu = false; this.tNasce = 0; this.pedras = []; this.prontos = new Set(); }
   get falta() { return this.pausa > 0 ? -this.pausa : this.fila.length + this.m.size; }
   resumo() { const c = [...this.m.values()].find(q => q.T.chefe); return [this.onda, Math.ceil(this.falta), c ? Math.max(1, Math.ceil(c.hp / c.max * 100)) : 0]; }
   gente() { return [...this.S.j.values()].filter(q => q.vivo); }
@@ -22,20 +23,22 @@ export class Horda {
     S.todos({ t: 'nm', id, k: tipo, x: r2(m.x), y: 0, z: r2(m.z), yaw: r2(m.yaw) });
   }
   fere(q, m, dano, a, cab) {
-    if (!m.vivo || dano <= 0) return; m.hp -= dano; m.alvo = q.id; m.tAlvo = 2.5; const S = this.S; S.todos({ t: 'dm', v: m.id, de: q.id, d: dano, c: cab ? 1 : 0 });
+    if (!m.vivo || dano <= 0) return; dano = Math.round(dano * forca(q.up)); m.hp -= dano; m.alvo = q.id; m.tAlvo = 2.5; const S = this.S; S.todos({ t: 'dm', v: m.id, de: q.id, d: dano, c: cab ? 1 : 0 });
     if (m.T.modelo === 'zumbi' && dano > 18 && Math.random() < .6) m.trava = .28; // o tiro segura o zumbi por um instante
-    if (m.hp > 0) return; m.vivo = false; this.m.delete(m.id); q.k++; q.seq = (q.seq || 0) + 1; S.todos({ t: 'mm', v: m.id, k: q.id, a, c: cab ? 1 : 0, kk: q.k, s: q.seq }); this.morreu(m);
+    if (m.hp > 0) return; m.vivo = false; this.m.delete(m.id); q.k++; q.seq = (q.seq || 0) + 1; S.paga(q, (PREMIO[m.tipo] || 10) * (cab ? BONUS_CABECA : 1)); S.todos({ t: 'mm', v: m.id, k: q.id, a, c: cab ? 1 : 0, kk: q.k, s: q.seq }); this.morreu(m);
     if (m.T.estoura) { this.pedras.push({ x: m.x, y: m.y, z: m.z, t: 1.15, r: m.T.estoura, d: m.T.dano, m }); S.todos({ t: 'estoura', x: r2(m.x), y: r2(m.y), z: r2(m.z), r: m.T.estoura, v: 1.15 }); }
   }
   // golpe ou pedra acertando um jogador
   morde(m, q, dano) {
-    const S = this.S; if (!q.vivo || S.t < q.prot || S.fase !== 'jogo') return; q.hp -= dano; S.todos({ t: 'dano', v: q.id, de: m.id, hp: Math.max(0, q.hp), d: dano, c: 0 }); if (q.bot) { q.bot.alvo = m.id; q.bot.viu = S.t; }
+    const S = this.S; if (!q.vivo || S.t < q.prot || S.fase !== 'jogo') return; dano = Math.max(1, Math.round(dano * protege(q.up))); q.hp -= dano; S.todos({ t: 'dano', v: q.id, de: m.id, hp: Math.max(0, q.hp), d: dano, c: 0 }); if (q.bot) { q.bot.alvo = m.id; q.bot.viu = S.t; }
     if (q.hp > 0) return; q.vivo = false; q.m++; q.seq = 0; const volta = this.caiu(q); S.todos({ t: 'caiu', v: q.id, k: m.id, tipo: m.tipo, vm: q.m, volta }); if (!this.camp && !this.gente().length) S.fim();
   }
+  // no intervalo: quando todos apertam PRONTO, a próxima onda começa logo
+  pronto(q) { if (this.camp || !(this.pausa > 1.5) || !this.onda) return; this.prontos.add(q.id); const g = [...this.S.j.values()].filter(o => !o.bot && o.vivo), n = g.filter(o => this.prontos.has(o.id)).length; this.S.todos({ t: 'prontos', n, de: g.length }); if (n >= g.length) this.pausa = 1.5; }
   morreu() {} caiu() { return null; } // a campanha troca estes dois
   tick(dt) {
     const S = this.S; if (this.onda && !(this.pausa > 0) && !this.gente().length) { S.fim(); return; } if (this.pausa > 0) { if ((this.pausa -= dt) <= 0) { this.pausa = 0; this.comeca(); } } else if (!this.fila.length && !this.m.size) {
-      if (this.onda >= S.sala.ondas) { this.venceu = true; S.fim(); return; } this.pausa = PAUSA; for (const q of this.gente()) q.hp = Math.min(VIDA, q.hp + 40); S.todos({ t: 'limpa', n: this.onda, hp: this.gente().map(q => [q.id, q.hp]) });
+      if (this.onda >= S.sala.ondas) { this.venceu = true; S.fim(); return; } this.pausa = PAUSA; this.prontos.clear(); for (const q of S.j.values()) if (!q.vivo) S.nasce(q); for (const q of S.j.values()) S.paga(q, PREMIO_ONDA(this.onda)); if (![...S.j.values()].some(q => !q.bot)) this.pausa = 3; for (const q of this.gente()) q.hp = Math.min(vidaMax(q.up), q.hp + 40); S.todos({ t: 'limpa', n: this.onda, hp: this.gente().map(q => [q.id, q.hp]) });
     }
     if (this.fila.length && this.m.size < Math.min(MAX_VIVOS, 5 + S.j.size * 2.5) && (this.tNasce -= dt) <= 0) { this.tNasce = Math.max(.45, 1.5 - this.onda * .08); this.nasce(this.fila.shift()); }
     this.avanca(dt);

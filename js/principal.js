@@ -1,6 +1,6 @@
 // Junta tudo: carrega, cria ou entra na sala, controla o seu soldado e desenha.
 import { cfg, V, VERSAO, ARMAS, ITENS, CORES, MAPAS, VEL_ANDA, VEL_CORRE, PULO, GRAVIDADE, OLHO, VIDA, RENASCE, MONSTROS, limita, angulo, direcao } from './config.js';
-import { R, carrega } from './recursos.js'; import { criaMapa } from './mapas.js'; import { Soldado } from './soldado.js'; import { Monstro, temMonstros } from './monstros.js'; import { CAPS, OBJ, libera } from './historia.js'; import { Efeitos, modeloArma, modeloItem, marco } from './armas.js';
+import { R, carrega } from './recursos.js'; import { criaMapa } from './mapas.js'; import { Soldado } from './soldado.js'; import { Monstro, temMonstros } from './monstros.js'; import { CAPS, OBJ, libera } from './historia.js'; import { vidaMax, maxGran, tempoRecarga, passada, preco, PRECO_ARMA, carteira, guardaCarteira } from './melhorias.js'; import { Efeitos, modeloArma, modeloItem, marco } from './armas.js';
 import { Anfitriao, Visitante, relogio, limpaCodigo } from './rede.js'; import { Servidor } from './servidor.js'; import { ent, anda, prepara, solta, toque, sensibilidade } from './controles.js';
 import * as H from './hud.js'; import * as T from './telas.js'; import * as Som from './som.js';
 const $ = i => document.getElementById(i), S = Som.S;
@@ -18,12 +18,22 @@ function usaMapa(id) {
 /* ---------- estado ---------- */
 let fase = 'carga', srv = null, rede = null, codigo = '', eu = -1, js = new Map(), mons = new Map(), horda = null, fimM = null, marcos = [], info = null, resta = 0, off = null, pausado = false, para = null, acorda = null, tremor = 0, tPing = 0, ultPing = null, mesaT = 0, tAlvo = 0, sobre = false;
 const PENTES = () => ARMAS.map((a, i) => i ? 0 : a.pente), RESERVAS = () => ARMAS.map((a, i) => i ? 0 : a.reserva), ter = () => !!cfg.terceira && !L.zoom; // ter = câmera atrás do soldado
-const L = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: 0, hp: VIDA, vivo: false, arma: 0, esp: 0, mun: PENTES(), res: RESERVAS(), gran: 2, zoom: 0, rec: 0, cool: 0, n: 0, abre: 0, volta: 0, passo: 0, coice: 0, ar: false, dCam: 3, matou: null };
+const L = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: 0, hp: VIDA, max: VIDA, din: 0, up: {}, vivo: false, arma: 0, esp: 0, mun: PENTES(), res: RESERVAS(), gran: 2, zoom: 0, rec: 0, cool: 0, n: 0, abre: 0, volta: 0, passo: 0, coice: 0, ar: false, dCam: 3, matou: null };
 const envia = (m, v) => { if (srv) srv.recebe(0, m); else if (rede) rede.envia(m, v); };
 window.__mm = { get estado() { return { fase, eu, js, L, srv, mapa, codigo, rede, fx, cam, info, ent, mons, horda, marcos }; } }; // útil para depurar no console
 
+/* ---------- dinheiro e loja ---------- */
+const perm = () => { const c = carteira(); return { up: c.up, arma: c.arma }; };
+function deposita() { if (horda && horda.camp && L.din > 0) { const c = carteira(); c.din += L.din; guardaCarteira(c); L.din = 0; } }
+function compraPerm(k) { // campanha: compra ou escolhe a arma inicial
+  const c = carteira(), a = +k.slice(-1); if (k.startsWith('usa')) c.arma = c.armas.includes(a) ? a : 0; else { const p = k.startsWith('arma') ? c.armas.includes(a) ? null : PRECO_ARMA[a].cp : preco(c.up, k, 'cp'); if (p === null || p > c.din) return; c.din -= p; if (k.startsWith('arma')) { c.armas.push(a); c.arma = a; } else c.up[k] = (c.up[k] || 0) + 1; } S.pega(); guardaCarteira(c); envia({ t: 'perm', perm: perm() });
+}
+let lojaOn = false; const intervalo = () => fase === 'jogo' && horda && !horda.camp && horda.onda > 0 && horda.falta < 0 && L.vivo;
+function abreLoja() { if (!intervalo()) return; if (!lojaOn && pausado) return; lojaOn = pausado = true; solta(); T.loja(L, k => envia({ t: 'compra', k }), fechaLoja, () => { fechaLoja(); envia({ t: 'pronto' }); }); }
+function fechaLoja() { if (!lojaOn) return; lojaOn = false; volta(); }
+
 /* ---------- entrar e sair ---------- */
-function abreServidor(sala, net) { rede = net; srv = new Servidor((id, m, v) => { if (id === null || id === 0) trata(m); if (rede && id !== 0) rede.envia(id, m, v); }, sala); let t = performance.now(), n = 0; para = relogio(50, () => { const a = performance.now(), dt = Math.min(.25, (a - t) / 1000); t = a; meuPasso(); srv && srv.tick(dt); if (rede && ++n % 40 === 0) rede.confere(); }); srv.recebe(0, { t: 'oi', v: VERSAO, nome: cfg.nome || 'Soldado', cor: cfg.cor }); srv.ajustaBots(); srv.avisa(); }
+function abreServidor(sala, net) { rede = net; srv = new Servidor((id, m, v) => { if (id === null || id === 0) trata(m); if (rede && id !== 0) rede.envia(id, m, v); }, sala); let t = performance.now(), n = 0; para = relogio(50, () => { const a = performance.now(), dt = Math.min(.25, (a - t) / 1000); t = a; meuPasso(); srv && srv.tick(dt); if (rede && ++n % 40 === 0) rede.confere(); }); srv.recebe(0, { t: 'oi', v: VERSAO, nome: cfg.nome || 'Soldado', cor: cfg.cor, perm: perm() }); srv.ajustaBots(); srv.avisa(); }
 async function criar() {
   Som.liga(); let cancelou = false; T.espera('CRIANDO A SALA…', () => { cancelou = true; T.menu(); });
   const a = new Anfitriao({ recebe: (id, m) => srv && srv.recebe(id, m), saiu: id => srv && srv.saiu(id) });
@@ -37,10 +47,10 @@ function treinar() { Som.liga(); codigo = ''; abreServidor({ ...guardada(), modo
 const guardada = () => { try { return JSON.parse(localStorage.getItem('mm_sala')) || {}; } catch (e) { return {}; } };
 async function entrar(c) {
   Som.liga(); let cancelou = false; const v = new Visitante({ recebe: trata, caiu: () => sair('A conexão com o anfitrião caiu.') }); T.espera('ENTRANDO NA SALA ' + c + '…', () => { cancelou = true; v.fecha(); T.menu(); });
-  try { await v.abre(c); if (cancelou) return; rede = v; codigo = c; let n = 0; para = relogio(50, () => { meuPasso(); if (++n % 40 === 0) { v.confere(); envia({ t: 'ping', a: Math.round(performance.now()) }, true); } }); v.envia({ t: 'oi', v: VERSAO, nome: cfg.nome || 'Soldado', cor: cfg.cor }); } catch (e) { if (!cancelou) T.entrar(c, e.message); }
+  try { await v.abre(c); if (cancelou) return; rede = v; codigo = c; let n = 0; para = relogio(50, () => { meuPasso(); if (++n % 40 === 0) { v.confere(); envia({ t: 'ping', a: Math.round(performance.now()) }, true); } }); v.envia({ t: 'oi', v: VERSAO, nome: cfg.nome || 'Soldado', cor: cfg.cor, perm: perm() }); } catch (e) { if (!cancelou) T.entrar(c, e.message); }
 }
 function sair(msg) {
-  if (para) para(); para = null; if (rede) rede.fecha(); rede = srv = null; eu = -1; info = null; limpaJogadores(); T.fecharLobby(); solta(); pausado = false; fase = 'menu'; document.body.classList.add('fora'); H.limpa(); H.ping(null); Som.ambiente(null); fx.limpa(); itens.forEach(i => i.visible = false); L.vivo = false;
+  deposita(); lojaOn = false;  if (para) para(); para = null; if (rede) rede.fecha(); rede = srv = null; eu = -1; info = null; limpaJogadores(); T.fecharLobby(); solta(); pausado = false; fase = 'menu'; document.body.classList.add('fora'); H.limpa(); H.ping(null); Som.ambiente(null); fx.limpa(); itens.forEach(i => i.visible = false); L.vivo = false;
   if (location.hash) history.replaceState(null, '', location.pathname + location.search); if (acorda) { acorda.release().catch(() => {}); acorda = null; } T.menu(typeof msg === 'string' ? msg : '');
 }
 function comecar() { if (!srv) return; T.espera('MONTANDO O MAPA…'); setTimeout(() => { if (!srv) return; usaMapa(srv.sala.mapa); srv.inicia(mapa); }, 60); }
@@ -59,9 +69,12 @@ function trata(m) {
       else if (m.fase === 'jogo') { if (fase !== 'jogo') entraNoJogo(m); }
       break;
     }
-    case 'nasce': { const q = js.get(m.id); if (!q || fase !== 'jogo') break; q.vivo = true; q.buf = []; q.arma = 0; Object.assign(q.e, { x: m.x, y: 0, z: m.z, yaw: m.yaw, pitch: 0 }); if (m.id === eu) { Object.assign(L, { x: m.x, y: 0, z: m.z, vy: 0, yaw: m.yaw, pitch: 0, hp: VIDA, vivo: true, arma: 0, esp: 0, mun: PENTES(), res: RESERVAS(), gran: 2, zoom: 0, rec: 0, cool: .2, n: m.n, coice: 0, abre: 0 }); H.morto(false); } break; }
-    case 'onda': H.aviso(m.c ? 'ONDA ' + m.n + ': CHEFÃO!' : 'ONDA ' + m.n, 2400); S.onda(); break;
-    case 'limpa': { H.aviso('ONDA ' + m.n + ' VENCIDA!', 2200); S.limpou(); const h = m.hp.find(q => q[0] === eu); if (h) L.hp = h[1]; break; }
+    case 'nasce': { const q = js.get(m.id); if (!q || fase !== 'jogo') break; q.vivo = true; q.buf = []; q.arma = 0; Object.assign(q.e, { x: m.x, y: 0, z: m.z, yaw: m.yaw, pitch: 0 }); if (m.id === eu) { Object.assign(L, { x: m.x, y: 0, z: m.z, vy: 0, yaw: m.yaw, pitch: 0, hp: m.hp || VIDA, max: vidaMax(m.u), up: m.u || {}, vivo: true, arma: m.e || 0, esp: m.e || 0, mun: PENTES(), res: RESERVAS(), gran: m.g === undefined ? 2 : m.g, zoom: 0, rec: 0, cool: .2, n: m.n, coice: 0, abre: 0 }); if (m.e) { L.mun[m.e] = ARMAS[m.e].pente; L.res[m.e] = ARMAS[m.e].reserva; } if (m.d !== undefined) L.din = m.d; H.morto(false); } break; }
+    case 'din': { L.din = m.d; if (m.n > 0 && fase === 'jogo') H.ganho(m.n); if (lojaOn) abreLoja(); break; }
+    case 'comprou': { Object.assign(L, { din: m.d, up: m.u, max: vidaMax(m.u), hp: m.hp, gran: m.g }); if (m.k.startsWith('arma')) { const a = m.e; L.esp = L.arma = a; L.mun[a] = ARMAS[a].pente; L.res[a] = ARMAS[a].reserva; L.rec = 0; L.zoom = 0; } else if (m.k === 'municao' && L.esp) { L.mun[L.esp] = ARMAS[L.esp].pente; L.res[L.esp] = ARMAS[L.esp].reserva; L.rec = 0; } S.pega(); if (lojaOn) abreLoja(); break; }
+    case 'prontos': { if (horda) horda.prontos = m; H.recado(`Prontos: ${m.n} de ${m.de}`); break; }
+    case 'onda': fechaLoja(); H.aviso(m.c ? 'ONDA ' + m.n + ': CHEFÃO!' : 'ONDA ' + m.n, 2400); S.onda(); break;
+    case 'limpa': { H.aviso('ONDA ' + m.n + ' VENCIDA! LOJA ABERTA', 2600); if (horda) horda.prontos = null; S.limpou(); const h = m.hp.find(q => q[0] === eu); if (h) L.hp = h[1]; break; }
     case 'etapa': { if (fase === 'jogo') novaEtapa(m); break; }
     case 'pegou': { const E = horda && horda.E, q = js.get(m.id); if (marcos[m.i]) { cena.remove(marcos[m.i]); marcos[m.i] = null; } S.pega(); if (E && E.obj) { H.aviso(OBJ[E.obj].toUpperCase() + '!', 1100); if (m.id !== eu) H.recado(`${q ? q.nome : '?'} pegou: ${OBJ[E.obj]}`); } break; }
     case 'nm': { if (fase !== 'jogo') break; const q = novoMonstro(m.id, m.k, m.x, m.y, m.z, m.yaw); fx.fumo(V(m.x, .5, m.z), 1.1, 1.1, .5); S.rosna(q.e, !!q.T.pesado); break; }
@@ -78,7 +91,7 @@ function trata(m) {
       if (m.v === eu) { L.vivo = false; L.hp = 0; L.volta = m.volta === undefined ? null : m.volta; L.matou = m.k; ent.fogo = false; H.morto(true, n, '#ff9a5a'); if (cfg.vib && navigator.vibrate) navigator.vibrate([80, 40, 120]); } break;
     }
     case 's': {
-      if (m.h && horda && horda.camp) Object.assign(horda, { prog: m.h[1], chefe: m.h[2], vidas: m.h[4] }); else if (m.h) horda = { onda: m.h[0], falta: m.h[1], chefe: m.h[2] }; if (m.mo && fase === 'jogo' && !(m.T <= (horda.T || 0))) { horda.T = m.T; const viu = new Set(); for (const p of m.mo) { viu.add(p[0]); const q = novoMonstro(p[0], p[1], p[2], p[3], p[4], p[5]); if (!q || !q.vivo) continue; q.buf.push({ T: m.T, x: p[2], y: p[3], z: p[4], yaw: p[5], pitch: 0 }); if (q.buf.length > 12) q.buf.shift(); } for (const q of mons.values()) if (q.vivo && !viu.has(q.id) && q.buf.length && m.T - q.buf[q.buf.length - 1].T > 1200) q.vivo = false; }
+      if (m.h && horda && horda.camp) Object.assign(horda, { prog: m.h[1], chefe: m.h[2], vidas: m.h[4] }); else if (m.h) horda = { onda: m.h[0], falta: m.h[1], chefe: m.h[2], prontos: horda && horda.prontos, T: horda && horda.T }; if (m.mo && fase === 'jogo' && !(m.T <= (horda.T || 0))) { horda.T = m.T; const viu = new Set(); for (const p of m.mo) { viu.add(p[0]); const q = novoMonstro(p[0], p[1], p[2], p[3], p[4], p[5]); if (!q || !q.vivo) continue; q.buf.push({ T: m.T, x: p[2], y: p[3], z: p[4], yaw: p[5], pitch: 0 }); if (q.buf.length > 12) q.buf.shift(); } for (const q of mons.values()) if (q.vivo && !viu.has(q.id) && q.buf.length && m.T - q.buf[q.buf.length - 1].T > 1200) q.vivo = false; }
       const a = performance.now(), o = a - m.T; off = off === null || o < off || o > off + 1500 ? o : off + 1.5; resta = m.r; for (const p of m.j) { const q = js.get(p[0]); if (!q || p[0] === eu) continue; if (!q.buf.length || m.T > q.buf[q.buf.length - 1].T) { q.buf.push({ T: m.T, x: p[1], y: p[2], z: p[3], yaw: p[4], pitch: p[5] }); if (q.buf.length > 12) q.buf.shift(); q.fl = p[6]; q.arma = p[7]; } } break;
     }
     case 'tiro': { if (m.id === eu || fase !== 'jogo') break; const q = js.get(m.id), o = V(...m.o); if (q && q.s) q.s.atira(); if (q) solta1(q, m.a); fx.fogo(o); S.tiro(m.a, o); for (const p of m.f) { const b = V(...p); fx.traco(o, b); impacto(b, m.f.length < 3 || Math.random() < .4); } fx.fumo(o, .35, .6, .3); break; }
@@ -95,7 +108,7 @@ function trata(m) {
     }
     case 'item': { const g = itens[m.i]; if (g) g.visible = !!m.on; if (!m.on && m.id === eu && mapa) { const tp = mapa.itens[m.i][0], A = ITENS[tp].arma; S.pega(); H.aviso(ITENS[tp].nome, 1100); if (A) { L.esp = L.arma = A; L.mun[A] = ARMAS[A].pente; L.res[A] = ARMAS[A].reserva; L.rec = 0; L.zoom = 0; } else if (tp === 'granada') L.gran = m.g; else L.hp = m.hp; } break; }
     case 'volta': L.x = m.x; L.y = m.y; L.z = m.z; break;
-    case 'fim': fimM = m; tiraMarcos(); H.legenda(''); if (m.modo === 'campanha' && m.venceu) libera(m.cap + 2); fase = 'fim'; L.vivo = false; S.fim(); solta(); H.morto(false); H.aviso(m.modo ? m.venceu ? 'VITÓRIA!' : 'FIM DO TURNO' : 'FIM!', 1500); setTimeout(() => { if (fase !== 'fim') return; foraDoJogo(); T.resultado(js, eu, !!srv, fimM); }, 1500); break;
+    case 'fim': deposita(); fechaLoja(); fimM = m; tiraMarcos(); H.legenda(''); if (m.modo === 'campanha' && m.venceu) libera(m.cap + 2); fase = 'fim'; L.vivo = false; S.fim(); solta(); H.morto(false); H.aviso(m.modo ? m.venceu ? 'VITÓRIA!' : 'FIM DO TURNO' : 'FIM!', 1500); setTimeout(() => { if (fase !== 'fim') return; foraDoJogo(); T.resultado(js, eu, !!srv, fimM); }, 1500); break;
     case 'msg': if (fase === 'jogo') H.recado(m.m); else H.toast(m.m); break;
     case 'pong': { const p = Math.round(performance.now() - m.a); H.ping(Math.max(1, p)); break; }
     case 'tchau': sair(m.m); break;
@@ -115,7 +128,7 @@ const pv = V(); function apontaAlvo() {
   pv.set(...p).project(cam); const tras = pv.z > 1; let x = pv.x, y = pv.y; if (tras) { x = -x; y = -.6; } const fora = tras || Math.abs(x) > .86 || Math.abs(y) > .72; if (fora) { if (tras && Math.abs(x) < .86) x = x < 0 ? -.86 : .86; x = limita(x, -.86, .86); y = limita(y, -.45, .72); } H.alvo((x + 1) / 2, (1 - y) / 2, md, fora);
 }
 function foraDoJogo() { solta(); pausado = false; document.body.classList.add('fora'); H.placar(false); }
-function pausa(alterna) { if (fase !== 'jogo') return; if (pausado) { if (alterna) volta(); return; } pausado = true; solta(); T.pausa(volta); } function volta() { pausado = false; T.some(); }
+function pausa(alterna) { if (fase !== 'jogo') return; if (lojaOn) { if (alterna) fechaLoja(); return; } if (pausado) { if (alterna) volta(); return; } pausado = true; solta(); T.pausa(volta); } function volta() { pausado = false; T.some(); }
 // manda a minha posição 20 vezes por segundo
 function meuPasso() { if (fase === 'jogo' && L.vivo) envia({ t: 'p', n: L.n, p: [L.x, L.y, L.z, L.yaw, L.pitch, (L.ar ? 1 : 0) | (L.rec > 0 ? 2 : 0), L.arma].map(v => Math.round(v * 100) / 100) }, true); }
 
@@ -150,20 +163,20 @@ function atira() {
 function jogaGranada() {
   if (!L.gran || L.coolG > 0) return; L.gran--; L.coolG = .65; const d = direcao(L.yaw, limita(L.pitch + .12, -1.3, 1.3)), o = olho().addScaledVector(d, .3), alvo = ter() ? pontoMirado(direcao(L.yaw, L.pitch)).sub(o).normalize() : d; alvo.y += ter() ? .14 : 0; o.y -= .1; const v = alvo.normalize().multiplyScalar(11.5); v.y += 1.5; envia({ t: 'gran', a: 6, o: o.toArray(), v: v.toArray() }); S.pino(); if (L.rec <= 0) L.cool = Math.max(L.cool, .3); const q = js.get(eu); if (q && q.s) q.s.atira();
 }
-function recarrega() { const A = ARMAS[L.arma]; if (L.rec > 0 || L.mun[L.arma] >= A.pente) return; L.zoom = 0; if (L.res[L.arma] <= 0) { if (!L.mun[L.arma]) { L.arma = 0; L.esp = 0; } return; } L.rec = A.recarga; S.recarga(); }
+function recarrega() { const A = ARMAS[L.arma]; if (L.rec > 0 || L.mun[L.arma] >= A.pente) return; L.zoom = 0; if (L.res[L.arma] <= 0) { if (!L.mun[L.arma]) { L.arma = 0; if (!horda) L.esp = 0; } return; } L.rec = A.recarga * tempoRecarga(L.up); S.recarga(); }
 
 /* ---------- meu soldado ---------- */
 function controla(dt) {
   L.cool -= dt; L.coolG = Math.max(0, (L.coolG || 0) - dt); if (ent.gran && !pausado) jogaGranada(); if (ent.mira && L.arma === 4 && L.rec <= 0) { L.zoom = L.zoom ? 0 : 1; S.bip(L.zoom ? 900 : 650); } if (L.arma !== 4) L.zoom = 0; L.abre = Math.max(0, L.abre - dt * .09); L.coice = Math.max(0, L.coice - dt * 6); if (L.rec > 0 && (L.rec -= dt) <= 0) { const A = ARMAS[L.arma], n = Math.min(A.pente - L.mun[L.arma], L.res[L.arma]); L.mun[L.arma] += n; L.res[L.arma] -= n; }
   L.yaw += ent.yaw; L.pitch = limita(L.pitch + ent.pitch, -1.35, 1.2); ent.yaw = ent.pitch = 0;
   if (ent.camera) cfg.terceira = +!cfg.terceira; if (ent.troca && L.esp) { const n = ent.troca === 'a' ? 0 : ent.troca === 'b' ? L.esp : L.arma ? 0 : L.esp; if (n !== L.arma) { L.arma = n; L.rec = 0; L.cool = .3; S.bip(500); } } if (ent.rec) recarrega();
-  const a = pausado ? { x: 0, y: 0 } : anda(), M = mapa.mundo, mexe = Math.hypot(a.x, a.y), corre = a.corre && a.y > .1 && !ent.fogo, v = (corre ? VEL_CORRE : VEL_ANDA) * dt, s = Math.sin(L.yaw), c = Math.cos(L.yaw);
+  const a = pausado ? { x: 0, y: 0 } : anda(), M = mapa.mundo, mexe = Math.hypot(a.x, a.y), corre = a.corre && a.y > .1 && !ent.fogo, v = (corre ? VEL_CORRE : VEL_ANDA) * passada(L.up) * dt, s = Math.sin(L.yaw), c = Math.cos(L.yaw);
   if (mexe > .05) M.anda(L, (s * a.y - c * a.x) * v, (c * a.y + s * a.x) * v);
   if (ent.pulo && !L.ar) { L.vy = PULO; L.ar = true; } const ch = M.chao(L.x, L.y, L.z);
   if (L.ar) { L.vy -= GRAVIDADE * dt; const ny = L.y + L.vy * dt; if (L.vy > 0 && !M.livre(L.x, ny, L.z, .3, 1.8, .1)) L.vy = 0; else L.y = ny; const c2 = M.chao(L.x, Math.max(L.y, ch - .3), L.z); if (L.vy <= 0 && L.y <= c2) { L.y = c2; L.ar = false; L.vy = 0; S.passo(null, mapa.id); } } else if (ch < L.y - .4) { L.ar = true; L.vy = 0; } else L.y += (ch - L.y) * Math.min(1, dt * 16);
   if (mexe > .2 && !L.ar && (L.passo += dt * mexe) > (corre ? .29 : .43)) { L.passo = 0; S.passo(null, mapa.id); } L.mexe = L.ar ? .5 : mexe * (corre ? 1 : .5);
   if (!pausado && (ARMAS[L.arma].auto ? ent.fogo : ent.clique || ent.fogo && toque())) atira(); ent.clique = ent.pulo = ent.rec = ent.camera = ent.gran = ent.mira = false; ent.troca = 0;
-  mapa.itens.forEach(([t, x, y, z], i) => { if (itens[i].visible && Math.hypot(x - L.x, z - L.z) < 1.2 && Math.abs(y - L.y) < 1.2 && !(t === 'vida' && L.hp >= VIDA) && !(t === 'granada' && L.gran >= 4) && performance.now() - (itens[i].userData.t || 0) > 400) { itens[i].userData.t = performance.now(); meuPasso(); envia({ t: 'pega', i }); } });
+  mapa.itens.forEach(([t, x, y, z], i) => { if (itens[i].visible && Math.hypot(x - L.x, z - L.z) < 1.2 && Math.abs(y - L.y) < 1.2 && !(t === 'vida' && L.hp >= L.max) && !(t === 'granada' && L.gran >= maxGran(L.up)) && performance.now() - (itens[i].userData.t || 0) > 400) { itens[i].userData.t = performance.now(); meuPasso(); envia({ t: 'pega', i }); } });
 }
 function camera(dt, t) {
   if (fase !== 'jogo' && fase !== 'fim') { const [a, b] = mapa.camera(t); cam.position.copy(a); cam.lookAt(b); return; }
@@ -212,14 +225,15 @@ function quadro(ms) {
   { const z = fase === 'jogo' && L.vivo && L.zoom, f = z ? 17 : 68; if (Math.abs(cam.fov - f) > .1) { cam.fov += (f - cam.fov) * Math.min(1, dt * 16); if (Math.abs(cam.fov - f) < .3) cam.fov = f; cam.updateProjectionMatrix(); } $('luneta').classList.toggle('on', !!z); document.body.classList.toggle('luneta', !!z); }
   camera(dt, t); visorPrimeira(t); if (jogo) for (const q of js.values()) if (q.s && q.s.nome) { const k = limita(cam.position.distanceTo(q.s.g.position) / 8, 1, 3.2); q.s.nome.scale.set(1.5 * k, .28 * k, 1); q.s.nome.position.y = 2 + .12 * k; } fx.atualiza(dt, mapa); for (const f of mapa.anima) f(dt, t); itens.forEach((g, i) => { if (g.visible) { g.userData.n.rotation.y = t * 1.6 + i; g.userData.n.position.y = .9 + Math.sin(t * 2 + i) * .08; } });
   Som.ouvinte(L.x, L.z, L.yaw);
-  if (fase === 'jogo') { apontaAlvo(); for (const g of marcos) if (g && g.userData.n) { g.userData.n.rotation.y = t * 1.8; g.userData.n.position.y = .95 + Math.sin(t * 2) * .07; } if (info) H.status(L, resta, js, eu, info.sala.abates, horda); if ((tAlvo -= dt) <= 0 && L.vivo) { tAlvo = .06; const d = direcao(L.yaw, L.pitch), o = cam.position, w = mapa.mundo.raio(o.x, o.y, o.z, d.x, d.y, d.z, 60); sobre = !!noAlvo(o, d, w); sensibilidade((sobre && toque() && cfg.ajuda ? .55 : 1) * (L.zoom ? .3 : 1)); } H.mira(5 + (ARMAS[L.arma].espalha + L.abre) * 260 + (L.mexe || 0) * 3, sobre); if ((mesaT -= dt) <= 0 || ent.placar !== mesaV) { mesaT = .4; mesaV = ent.placar; H.placar(ent.placar, js, eu, !!horda); } }
+  if (fase === 'jogo') { { const on = intervalo() && !pausado; $('inter').classList.toggle('on', !!on); document.body.classList.toggle('pausaOnda', !!on); if (on) { const p = horda.prontos; const tx = p ? `PRONTO ${p.n}/${p.de}` : 'PRONTO'; if ($('bK').textContent !== tx) $('bK').textContent = tx; if (ent.loja) abreLoja(); if (ent.pronto) envia({ t: 'pronto' }); } ent.loja = ent.pronto = false; } apontaAlvo(); for (const g of marcos) if (g && g.userData.n) { g.userData.n.rotation.y = t * 1.8; g.userData.n.position.y = .95 + Math.sin(t * 2) * .07; } if (info) H.status(L, resta, js, eu, info.sala.abates, horda); if ((tAlvo -= dt) <= 0 && L.vivo) { tAlvo = .06; const d = direcao(L.yaw, L.pitch), o = cam.position, w = mapa.mundo.raio(o.x, o.y, o.z, d.x, d.y, d.z, 60); sobre = !!noAlvo(o, d, w); sensibilidade((sobre && toque() && cfg.ajuda ? .55 : 1) * (L.zoom ? .3 : 1)); } H.mira(5 + (ARMAS[L.arma].espalha + L.abre) * 260 + (L.mexe || 0) * 3, sobre); if ((mesaT -= dt) <= 0 || ent.placar !== mesaV) { mesaT = .4; mesaV = ent.placar; H.placar(ent.placar, js, eu, !!horda); } }
   tela.render(cena, cam);
 }
 let mesaV = false;
 function aplicar() { Som.volume(); $('v').style.filter = cfg.luz === 1 ? '' : `brightness(${cfg.luz})`; document.documentElement.style.setProperty('--z', cfg.botoes); document.body.classList.toggle('canhoto', !!cfg.canhoto); }
 
 /* ---------- início ---------- */
-T.acoes({ criar, treinar, monstros, campanha, proximo, entrar, sair, comecar, aplicar, voltarSala: () => srv && srv.lobby(), mudar: s => { if (!srv) return; srv.muda(s); try { localStorage.setItem('mm_sala', JSON.stringify(srv.sala)); } catch (e) {} } });
+for (const [i, f] of [['bL', () => abreLoja()], ['bK', () => envia({ t: 'pronto' })]]) $(i).addEventListener('click', e => { e.stopPropagation(); f(); });
+T.acoes({ compraPerm, noFim: () => fase === 'fim', criar, treinar, monstros, campanha, proximo, entrar, sair, comecar, aplicar, voltarSala: () => srv && srv.lobby(), mudar: s => { if (!srv) return; srv.muda(s); try { localStorage.setItem('mm_sala', JSON.stringify(srv.sala)); } catch (e) {} } });
 prepara(() => fase === 'jogo' && !pausado, pausa); aplicar();
 addEventListener('pagehide', () => { if (rede) rede.fecha(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden && fase === 'jogo' && navigator.wakeLock && !acorda) navigator.wakeLock.request('screen').then(w => acorda = w).catch(() => {}); });
 const daUrl = () => limpaCodigo((location.hash.match(/sala=([\w]+)/) || [])[1] || ''); addEventListener('hashchange', () => { if (fase === 'menu' && daUrl()) T.entrar(daUrl()); });

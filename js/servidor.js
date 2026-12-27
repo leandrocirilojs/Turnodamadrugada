@@ -2,6 +2,7 @@
 import { VERSAO, MAX_JOGADORES, VIDA, RENASCE, PROTECAO, ARMAS, ITENS, MAPAS, MODOS, LIMITES, OLHO, limita } from './config.js';
 import { pensa } from './bots.js';
 import { passo, PAVIO, GRANADA, LANCADA } from './explosivo.js';
+import { vidaMax, maxGran, granInicio, limpaPerm, preco, CONSUMO, MELHORIAS, PRECO_ARMA } from './melhorias.js';
 import { Horda } from './horda.js';
 import { Campanha } from './campanha.js';
 import { CAPS } from './historia.js';
@@ -22,7 +23,20 @@ export class Servidor {
     if (this.j.has(id)) return;
     if (m.v !== VERSAO) { this.envia(id, { t: 'tchau', m: 'Sua versão do jogo é diferente da do anfitrião. Atualize a página.' }); return; }
     if (this.j.size >= MAX_JOGADORES) { const b = [...this.j.values()].reverse().find(q => q.bot); if (!b) { this.envia(id, { t: 'tchau', m: 'A sala está cheia (8 jogadores).' }); return; } this.j.delete(b.id); }
-    const q = this.cria(id, m.nome, m.cor); this.envia(id, { t: 'eu', id }); this.avisa(); this.todos({ t: 'msg', m: q.nome + ' entrou' }); if (this.fase === 'jogo') this.nasce(q);
+    const q = this.cria(id, m.nome, m.cor); q.perm = limpaPerm(m.perm); this.zera(q); this.envia(id, { t: 'eu', id }); this.avisa(); this.todos({ t: 'msg', m: q.nome + ' entrou' }); if (this.fase === 'jogo') this.nasce(q);
+  }
+  // dinheiro e melhorias do começo da partida. Quem entra no meio das ondas ganha uma ajuda
+  zera(q) { const c = this.h && this.h.camp; q.up = c && q.perm ? { ...q.perm.up } : {}; q.ini = c && q.perm ? q.perm.arma : 0; q.din = this.h && !c && !q.bot ? Math.max(0, this.h.onda - 1) * 70 : 0; }
+  corpo(q) { q.hp = vidaMax(q.up); q.gran = granInicio(q.up); q.esp = q.ini || 0; }
+  avisaNasce(q) { this.todos({ t: 'nasce', id: q.id, x: q.x, z: q.z, yaw: r2(q.yaw), n: q.n, ...(this.h ? { hp: q.hp, g: q.gran, e: q.esp, u: q.up, d: q.din || 0 } : {}) }); }
+  paga(q, n) { if (q.bot) return; q.din = (q.din || 0) + Math.round(n); this.envia(q.id, { t: 'din', d: q.din, n: Math.round(n) }); }
+  // compra na loja das ondas: só no intervalo
+  compra(q, k) {
+    const h = this.h; if (!h || h.camp || !(h.pausa > 0) || !h.onda || !q.vivo) return; k = String(k); let p = null, f = null;
+    if (MELHORIAS[k]) { p = preco(q.up, k, 'on'); f = () => { q.up[k] = (q.up[k] || 0) + 1; if (k === 'vida') q.hp += 25; if (k === 'gran') q.gran++; }; }
+    else if (k === 'cura') { if (q.hp < vidaMax(q.up)) { p = CONSUMO.cura.on; f = () => { q.hp = vidaMax(q.up); }; } } else if (k === 'granadas') { if (q.gran < maxGran(q.up)) { p = CONSUMO.granadas.on; f = () => { q.gran = Math.min(maxGran(q.up), q.gran + 2); }; } } else if (k === 'municao') { if (q.esp) { p = CONSUMO.municao.on; f = () => {}; } }
+    else if (/^arma[1-5]$/.test(k)) { const a = +k[4]; if (q.esp !== a) { p = PRECO_ARMA[a].on; f = () => { q.esp = a; }; } }
+    if (p === null || p > q.din) return; q.din -= p; f(); this.envia(q.id, { t: 'comprou', k, d: q.din, u: q.up, hp: q.hp, g: q.gran, e: q.esp });
   }
   saiu(id) { const q = this.j.get(id); if (!q) return; this.j.delete(id); this.todos({ t: 'msg', m: q.nome + ' saiu' }); this.ajustaBots(); this.avisa(); }
   ajustaBots() {
@@ -33,29 +47,30 @@ export class Servidor {
   muda(s) { if (this.fase === 'jogo') return; if (MAPAS[s.mapa]) this.sala.mapa = s.mapa; if (MODOS[s.modo]) this.sala.modo = s.modo; if (s.cap !== undefined && CAPS[+s.cap]) this.sala.cap = +s.cap; if (this.sala.modo === 'campanha') this.sala.mapa = CAPS[this.sala.cap].mapa; for (const k in LIMITES) if (LIMITES[k].includes(+s[k])) this.sala[k] = +s[k]; this.ajustaBots(); this.avisa(); }
   inicia(mapa) {
     this.mapa = mapa; this.mundo = mapa.mundo; this.fase = 'jogo'; this.h = this.sala.modo === 'monstros' ? new Horda(this) : this.sala.modo === 'campanha' ? new Campanha(this) : null; this.resta = this.sala.tempo * 60; this.t = 0; this.itens = mapa.itens.map(([tipo, x, y, z]) => ({ tipo, x, y, z, volta: 0 })); this.ajustaBots();
-    for (const q of this.j.values()) Object.assign(q, { k: 0, m: 0, vivo: false, volta: 0, seq: 0 }); this.avisa(); this.gr = []; this.idG = 1; this.todos({ t: 'ini' }); for (const q of this.j.values()) this.nasce(q);
+    for (const q of this.j.values()) { Object.assign(q, { k: 0, m: 0, vivo: false, volta: 0, seq: 0 }); this.zera(q); } this.avisa(); this.gr = []; this.idG = 1; this.todos({ t: 'ini' }); for (const q of this.j.values()) this.nasce(q);
   }
   lobby() { this.fase = 'lobby'; this.h = null; for (const q of this.j.values()) q.vivo = false; this.avisa(); }
   nasce(q) {
     if (this.h) { this.nasceJunto(q); return; }
     const vivos = [...this.j.values()].filter(o => o !== q && o.vivo), pts = this.mapa.nascer.map(([x, z]) => ({ x, z, d: vivos.length ? Math.min(...vivos.map(o => Math.hypot(o.x - x, o.z - z) + (this.mundo.ve(o.x, o.y + OLHO, o.z, x, 1.2, z) ? 0 : 14))) : Math.random() * 40 })).sort((a, b) => b.d - a.d), p = pts[Math.random() * Math.min(3, pts.length) | 0];
-    Object.assign(q, { x: p.x, y: 0, z: p.z, yaw: Math.atan2(-p.x, -p.z), pitch: 0, hp: VIDA, vivo: true, prot: this.t + PROTECAO, arma: 0, esp: 0, gran: GRANADA.inicio, n: q.n + 1, ultPos: this.t }); if (q.bot) q.bot = { mun: 7 };
-    this.todos({ t: 'nasce', id: q.id, x: q.x, z: q.z, yaw: r2(q.yaw), n: q.n });
+    Object.assign(q, { x: p.x, y: 0, z: p.z, yaw: Math.atan2(-p.x, -p.z), pitch: 0, vivo: true, prot: this.t + PROTECAO, arma: 0, n: q.n + 1, ultPos: this.t }); this.corpo(q); if (q.bot) q.bot = { mun: 7 };
+    this.avisaNasce(q);
   }
   // Modo Monstros: a equipe nasce perto uma da outra e longe dos monstros
   nasceJunto(q) {
     const am = [...this.j.values()].filter(o => o !== q && o.vivo), mo = [...this.h.m.values()], pts = this.mapa.nascer.map(([x, z]) => ({ x, z, n: (am.length ? -Math.min(...am.map(o => Math.hypot(o.x - x, o.z - z))) : this.h.camp ? -Math.hypot(...(this.t < 3 ? [this.h.inicio[0] - x, this.h.inicio[1] - z] : [q.x - x, q.z - z])) * (this.t < 3 ? 3 : .5) : Math.random() * 9) + (mo.length ? Math.min(12, ...mo.map(o => Math.hypot(o.x - x, o.z - z))) * 2.5 : 0) + (am.some(o => Math.hypot(o.x - x, o.z - z) < 1) ? -40 : 0) })).sort((a, b) => b.n - a.n), p = pts[0];
-    Object.assign(q, { x: p.x, y: 0, z: p.z, yaw: Math.atan2(-p.x, -p.z), pitch: 0, hp: VIDA, vivo: true, prot: this.t + PROTECAO + 1, arma: 0, esp: 0, gran: GRANADA.inicio, n: q.n + 1, ultPos: this.t }); if (q.bot) q.bot = { mun: 7 }; this.todos({ t: 'nasce', id: q.id, x: q.x, z: q.z, yaw: r2(q.yaw), n: q.n });
+    Object.assign(q, { x: p.x, y: 0, z: p.z, yaw: Math.atan2(-p.x, -p.z), pitch: 0, vivo: true, prot: this.t + PROTECAO + 1, arma: 0, n: q.n + 1, ultPos: this.t }); this.corpo(q); if (q.bot) q.bot = { mun: 7 }; this.avisaNasce(q);
   }
   recebe(id, m) {
     if (m.t === 'oi') { this.entra(id, m); return; } const q = this.j.get(id); if (!q) return;
+    if (m.t === 'perm') { if (this.fase !== 'jogo') q.perm = limpaPerm(m.perm); return; }
     if (m.t === 'ping') { this.envia(id, { t: 'pong', a: m.a }, true); return; }
     if (this.fase !== 'jogo') return;
     if (m.t === 'p') { // posição: ignora a de antes de renascer e saltos impossíveis
       if (!q.vivo || m.n !== q.n || !Array.isArray(m.p)) return; const [x, y, z, yaw, pitch, fl, arma] = m.p, nx = num(x, -99, 99), nz = num(z, -99, 99), dt = Math.max(.05, this.t - q.ultPos);
       if (Math.hypot(nx - q.x, nz - q.z) > 9 * dt + 2.5) { this.envia(id, { t: 'volta', x: q.x, y: q.y, z: q.z }); q.ultPos = this.t; return; }
       q.x = nx; q.y = num(y, 0, 20); q.z = nz; q.yaw = num(yaw, -1e4, 1e4); q.pitch = num(pitch, -1.5, 1.5); q.fl = num(fl, 0, 15) | 0; q.arma = arma && q.esp === arma ? arma : 0; q.ultPos = this.t;
-    } else if (m.t === 'tiro') this.tiro(q, m); else if (m.t === 'pega') this.pega(q, m.i | 0); else if (m.t === 'gran') this.granada(q, m);
+    } else if (m.t === 'tiro') this.tiro(q, m); else if (m.t === 'pega') this.pega(q, m.i | 0); else if (m.t === 'gran') this.granada(q, m); else if (m.t === 'compra') this.compra(q, m.k); else if (m.t === 'pronto' && this.h && this.h.pronto) this.h.pronto(q);
   }
   tiro(q, m) {
     const a = m.a | 0, A = ARMAS[a]; if (!A || a > 4 || !q.vivo || (a && q.esp !== a) ) return; const ag = performance.now() / 1000; q.cad = Math.max(q.cad || 0, ag) + A.int * .85; if (q.cad - ag > A.int + .4) { q.cad -= A.int * .85; return; } q.ult = this.t; q.prot = 0;
@@ -91,7 +106,7 @@ export class Servidor {
   }
   pega(q, i) {
     const it = this.itens[i]; if (!it || it.volta > 0 || !q.vivo || Math.hypot(it.x - q.x, it.z - q.z) > 3 || Math.abs(it.y - q.y) > 2) return; const I = ITENS[it.tipo];
-    if (it.tipo === 'vida') { if (q.hp >= VIDA) return; q.hp = Math.min(VIDA, q.hp + 50); } else if (it.tipo === 'granada') { if (q.gran >= GRANADA.max) return; q.gran = Math.min(GRANADA.max, q.gran + 2); } else q.esp = I.arma;
+    if (it.tipo === 'vida') { if (q.hp >= vidaMax(q.up)) return; q.hp = Math.min(vidaMax(q.up), q.hp + 50); } else if (it.tipo === 'granada') { if (q.gran >= maxGran(q.up)) return; q.gran = Math.min(maxGran(q.up), q.gran + 2); } else q.esp = I.arma;
     it.volta = I.volta; if (q.bot && I.arma) { q.arma = I.arma; q.bot.mun = ARMAS[I.arma].pente; q.bot.res = ARMAS[I.arma].reserva; } this.todos({ t: 'item', i, on: 0, id: q.id, hp: q.hp, g: q.gran });
   }
   fim() { this.fase = 'fim'; this.todos({ t: 'fim', ...(this.h ? { modo: this.sala.modo, onda: this.h.onda, cap: this.sala.cap, venceu: this.h.venceu ? 1 : 0 } : {}) }); this.avisa(); }
