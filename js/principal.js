@@ -214,21 +214,31 @@ function balanco(dt) {
   }
   y = Math.max(y, g > 0 ? g * 2 : -g * .72); return AN.ult = [x, y, g, z]; // desce junto com o giro, para o corte da foto não aparecer
 }
-// Recarga em camadas de fotos (por enquanto só a pistola): cada camada é uma foto de 1344 x 756 em assets/img/rec_*.webp, de trás para a frente.
-// Quadros: [momento da recarga de 0 a 1, x, y em pixels da foto, giro]. Entre dois quadros o movimento é suave. Fora dos momentos, a camada some
-const CAMADAS = [
-  ['cai', [[.165, 0, 0, 0], [.2, -10, 40, 0], [.33, -34, 420, -14]]],
-  ['pente', [[.24, -120, 420, -12], [.42, 122, 196, 0], [.49, 139, 144, 0], [.56, 155, 92, 0]]],
-  ['empurra', [[.56, 0, 6, 0], [.6, 2, 2, 0], [.665, 23, -74, 0], [.695, 21, -70, 0]]],
-  ['vazia', [[.695, 46, -10, 0], [.72, 10, 40, -3], [.8, -190, 330, -14]]],
-  ['arma', [[.1, 60, 520, 16], [.17, 0, 0, 0], [.795, 0, 0, 0]]],
-  ['fecha', [[.795, 0, 0, 0], [.87, 0, 0, 0], [.93, 60, 520, 14]]],
-];
-const camadas = CAMADAS.map(([n, q]) => { const m = new Image(); m.src = 'assets/img/rec_' + n + '.webp'; m.alt = ''; $('rec').append(m); return { m, q }; });
-const recPronta = () => L.arma === 0 && !cfg.terceira && camadas.every(c => pronta(c.m));
+// Recarga em camadas de fotos: cada camada é uma foto de 1344 x 756 em assets/img, de trás para a frente.
+// Quadros: [momento da recarga de 0 a 1, x, y em pixels da foto, giro]. Entre dois quadros o movimento é suave. Fora dos momentos, a camada some.
+// baixo = quanto a arma fica abaixo da borda da tela (em % da foto), desce = quanto ela baixa em cima do pente, borda = a coronha sai pela direita da tela
+const RECARGAS = {
+  0: { pre: 'rec_', baixo: 1, desce: 10.5, cam: [
+    ['cai', [[.165, 0, 0, 0], [.2, -10, 40, 0], [.33, -34, 420, -14]]],
+    ['pente', [[.24, -120, 420, -12], [.42, 122, 196, 0], [.49, 139, 144, 0], [.56, 155, 92, 0]]],
+    ['empurra', [[.56, 0, 6, 0], [.6, 2, 2, 0], [.665, 23, -74, 0], [.695, 21, -70, 0]]],
+    ['vazia', [[.695, 46, -10, 0], [.72, 10, 40, -3], [.8, -190, 330, -14]]],
+    ['arma', [[.1, 60, 520, 16], [.17, 0, 0, 0], [.795, 0, 0, 0]]],
+    ['fecha', [[.795, 0, 0, 0], [.87, 0, 0, 0], [.93, 60, 520, 14]]] ] },
+  2: { pre: 'rec2_', baixo: 5, desce: 4.5, ini: .47, borda: 1, cam: [
+    ['cai', [[.1, 117, 425, 16], [.17, 57, -95, 0], [.2, 44, -62, 0], [.33, -30, 420, -12]]],
+    ['cai', [[.655, 57, -95, 0], [.87, 57, -95, 0], [.93, 117, 425, 14]]],
+    ['pente', [[.25, -170, 420, -10], [.41, -12, 66, 0], [.49, 8, 22, 0], [.585, 45, -67, 0]]],
+    ['empurra', [[.585, 0, 0, 0], [.62, 0, 0, 0], [.665, 12, -28, 0], [.7, 12, -26, 0]]],
+    ['vazia', [[.7, 52, 22, 5], [.73, 12, 60, 0], [.81, -260, 390, -12]]],
+    ['arma', [[.1, 60, 520, 16], [.17, 0, 0, 0], [.87, 0, 0, 0], [.93, 60, 520, 14]]] ] },
+};
+for (const k in RECARGAS) { const R_ = RECARGAS[k]; R_.fotos = R_.cam.map(([n, q]) => { const m = new Image(); m.src = `assets/img/${R_.pre}${n}.webp`; m.alt = ''; m.style.visibility = 'hidden'; $('rec').append(m); return { m, q }; }); }
+const recPronta = () => !cfg.terceira && !!RECARGAS[L.arma] && RECARGAS[L.arma].fotos.every(c => pronta(c.m));
 function fotosRecarga(on, r, luz, B) {
-  const d = $('rec'); d.style.display = on ? 'block' : 'none'; if (!on) return; const S = (i, f) => { const k = limita((r - i) / (f - i), 0, 1); return k * k * (3 - 2 * k); }, desce = S(.57, .66) - S(.7, .77); d.style.translate = `${(B[0] * .75).toFixed(2)}% ${(Math.max(-3, B[1]) * 1.35 + desce * 10.5 + 1).toFixed(2)}%`; d.style.rotate = B[2].toFixed(2) + 'deg'; d.style.filter = `brightness(${luz.toFixed(2)})`;
-  for (const { m, q } of camadas) { let i = 0; while (i < q.length - 1 && r >= q[i + 1][0]) i++; const a = q[i], b = q[i + 1]; if (r < q[0][0] || !b) { m.style.visibility = 'hidden'; continue; } const u = (r - a[0]) / (b[0] - a[0]), k = u * u * (3 - 2 * u), v = j => a[j] + (b[j] - a[j]) * k; m.style.visibility = 'visible'; m.style.transform = `translate(${(v(1) / 13.44).toFixed(2)}%,${(v(2) / 7.56).toFixed(2)}%) rotate(${v(3).toFixed(1)}deg)`; }
+  const d = $('rec'); d.style.display = on ? 'block' : 'none'; if (!on) return; const C = RECARGAS[L.arma], S = (i, f) => { const k = limita((r - i) / (f - i), 0, 1); return k * k * (3 - 2 * k); }, desce = S(C.ini || .57, C.ini ? .57 : .66) - S(.7, .77), W = innerHeight > innerWidth ? innerWidth * 1.75 : Math.min(innerWidth, innerHeight * 1.25), lado = C.borda ? Math.max(0, innerWidth / 2 / W - .642) * 100 : 0;
+  d.style.translate = `${(B[0] * .75 + lado).toFixed(2)}% ${(Math.max(-3, B[1]) * 1.35 + desce * C.desce + C.baixo).toFixed(2)}%`; d.style.rotate = B[2].toFixed(2) + 'deg'; d.style.filter = `brightness(${luz.toFixed(2)})`;
+  for (const k in RECARGAS) for (const { m, q } of RECARGAS[k].fotos) { let i = 0; while (i < q.length - 1 && r >= q[i + 1][0]) i++; const a = q[i], b = q[i + 1]; if (RECARGAS[k] !== C || r < q[0][0] || !b) { m.style.visibility = 'hidden'; continue; } const u = (r - a[0]) / (b[0] - a[0]), z = u * u * (3 - 2 * u), v = j => a[j] + (b[j] - a[j]) * z; m.style.visibility = 'visible'; m.style.transform = `translate(${(v(1) / 13.44).toFixed(2)}%,${(v(2) / 7.56).toFixed(2)}%) rotate(${v(3).toFixed(1)}deg)`; }
 }
 function visorPrimeira(t, dt = 0) {
   const on = fase === 'jogo' && L.vivo && !cfg.terceira && !L.zoom, F = FOTOS[L.arma], png = on && pronta(F[0]), img = $('mao'), fg = $('fogo'), bal = Math.sin(t * 11) * (L.mexe || 0), et = L.coice > .7 ? 1 : L.coice > .3 ? 2 : 0;
