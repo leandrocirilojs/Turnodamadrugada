@@ -23,7 +23,7 @@ export class Horda {
     S.todos({ t: 'nm', id, k: tipo, x: r2(m.x), y: 0, z: r2(m.z), yaw: r2(m.yaw) });
   }
   fere(q, m, dano, a, cab) {
-    if (!m.vivo || dano <= 0) return; dano = Math.round(dano * forca(q.up)); m.hp -= dano; m.alvo = q.id; m.tAlvo = 2.5; const S = this.S; S.todos({ t: 'dm', v: m.id, de: q.id, d: dano, c: cab ? 1 : 0 });
+    if (!m.vivo || dano <= 0) return; dano = Math.round(dano * forca(q.up)); m.hp -= dano; m.alvo = q.id; m.tAlvo = 2.5; const S = this.S; S.todos({ t: 'dm', v: m.id, de: q.id, d: dano, c: cab ? 1 : 0, p: Math.max(0, Math.round(m.hp / m.max * 100)) });
     if (m.T.modelo === 'zumbi' && dano > 18 && Math.random() < .6) m.trava = .28; // o tiro segura o zumbi por um instante
     if (m.hp > 0) return; m.vivo = false; this.m.delete(m.id); q.k++; q.seq = (q.seq || 0) + 1; S.paga(q, (PREMIO[m.tipo] || 10) * (cab ? BONUS_CABECA : 1)); S.todos({ t: 'mm', v: m.id, k: q.id, a, c: cab ? 1 : 0, kk: q.k, s: q.seq }); this.morreu(m);
     if (m.T.estoura) { this.pedras.push({ x: m.x, y: m.y, z: m.z, t: 1.15, r: m.T.estoura, d: m.T.dano, m }); S.todos({ t: 'estoura', x: r2(m.x), y: r2(m.y), z: r2(m.z), r: m.T.estoura, v: 1.15 }); }
@@ -66,8 +66,8 @@ export class Horda {
     // andar: em linha reta quando enxerga, senão pelo caminho do mapa
     let mx = dx / d, mz = dz / d; if (!(ve && d < 9 && Math.abs(dy) < .7 && W.ve(m.x, m.y + .45, m.z, q.x, q.y + .45, q.z)) || m.desvia > 0) { m.desvia = (m.desvia || 0) - dt; if (!m.cam || !m.cam.length || (m.tc -= dt) <= 0) { m.tc = 1.1 + Math.random() * .8; m.cam = W.caminho(m.x, m.z, q.x, q.z); } while (m.cam.length && Math.hypot(m.cam[0][0] - m.x, m.cam[0][1] - m.z) < .5) m.cam.shift(); if (m.cam.length) { const cx = m.cam[0][0] - m.x, cz = m.cam[0][1] - m.z, l = Math.hypot(cx, cz) || 1; mx = cx / l; mz = cz / l; } } else m.cam = null;
     for (const o of this.m.values()) if (o !== m) { const ox = m.x - o.x, oz = m.z - o.z, l = Math.hypot(ox, oz), min = T.raio + o.T.raio + .25; if (l < min && l > .001) { mx += ox / l * (1 - l / min) * 1.6; mz += oz / l * (1 - l / min) * 1.6; } }
-    const L = Math.hypot(mx, mz) || 1, para = d < T.alc * .7 && ve && Math.abs(dy) < 1 ? 0 : 1, x = m.x, z = m.z; m.yaw += angulo(Math.atan2(mx, mz) - m.yaw) * Math.min(1, dt * (T.pesado ? 4 : 7));
-    if (para) W.anda(m, mx / L * m.vel * dt, mz / L * m.vel * dt); m.y = W.chao(m.x, m.y, m.z); m.vx = (m.x - x) / dt; m.vz = (m.z - z) / dt;
-    const andou = Math.hypot(m.vx, m.vz); if (para && andou < m.vel * .3) { if ((m.preso += dt) > .6) { m.preso = 0; m.cam = null; m.desvia = 1.2; m.tc = 0; const a = Math.random() * 6.28; W.anda(m, Math.cos(a) * .25, Math.sin(a) * .25); } if (d > 3 && (m.longe += dt) > 7) { m.longe = 0; const p = S.mapa.nascer[Math.random() * S.mapa.nascer.length | 0]; if (g.every(o => Math.hypot(o.x - p[0], o.z - p[1]) > 7)) { m.x = p[0]; m.z = p[1]; m.y = 0; m.cam = null; } } } else { m.preso = 0; m.longe = Math.max(0, m.longe - dt); }
+    const L = Math.hypot(mx, mz) || 1, vel = m.vel * (m.hp < m.max * .35 && !T.chefe ? .7 : 1), para = d < T.alc * .7 && ve && Math.abs(dy) < 1 ? 0 : 1, x = m.x, z = m.z; m.yaw += angulo(Math.atan2(mx, mz) - m.yaw) * Math.min(1, dt * (T.pesado ? 4 : 7));
+    if (para) W.anda(m, mx / L * vel * dt, mz / L * vel * dt); m.y = W.chao(m.x, m.y, m.z); m.vx = (m.x - x) / dt; m.vz = (m.z - z) / dt;
+    const andou = Math.hypot(m.vx, m.vz); if (para && andou < vel * .3) { if ((m.preso += dt) > .6) { m.preso = 0; m.cam = null; m.desvia = 1.2; m.tc = 0; const a = Math.random() * 6.28; W.anda(m, Math.cos(a) * .25, Math.sin(a) * .25); } if (d > 3 && (m.longe += dt) > 7) { m.longe = 0; const p = S.mapa.nascer[Math.random() * S.mapa.nascer.length | 0]; if (g.every(o => Math.hypot(o.x - p[0], o.z - p[1]) > 7)) { m.x = p[0]; m.z = p[1]; m.y = 0; m.cam = null; } } } else { m.preso = 0; m.longe = Math.max(0, m.longe - dt); }
   }
 }

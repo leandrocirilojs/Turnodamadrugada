@@ -19,7 +19,10 @@ const FRAG = `varying vec3 vW;
 varying vec3 vNw;
 #endif
 #ifdef L_MAPA
-varying vec3 vPi;varying vec3 vTo;
+varying vec3 vPi;varying vec4 vTo;
+#endif
+#ifdef L_FERIDA
+varying vec3 vPb;uniform vec4 uF[8];uniform vec3 uFc,uFg;
 #endif
 uniform float uPasse,uLsOn,uOf,uRfOn,uNd,uNh;uniform vec3 uOd,uPc[3],uSeu,uNc;uniform mat4 uLm,uOm,uRfM;uniform sampler2D uLs,uOs,uAl,uRf;uniform vec2 uTam;
 ${COMUM}
@@ -37,7 +40,20 @@ vec3 Nw=normalize(cross(dFdx(vW),dFdy(vW)));
 #endif
 if(dot(Nw,Vv)<0.)Nw=-Nw;Vv/=dist;
 #ifdef L_MAPA
-alb*=vTo;c+=alb*(vPi.x*uPc[0]+vPi.y*uPc[1]+vPi.z*uPc[2]);
+alb*=vTo.rgb;
+vec2 pw=abs(Nw.y)>.7?vW.xz:vec2(vW.x+vW.z,vW.y);float su=vTo.w*(rui(pw*.42+3.)*.6+rui(pw*1.6)*.4),sj=mix(1.,.62+su*.62,vTo.w);
+if(abs(Nw.y)<.5)sj*=1.-vTo.w*((1.-smoothstep(0.,.35+.6*rui(vec2(pw.x*1.7,3.)),vW.y))*.42+smoothstep(.62,.9,rui(vec2(pw.x*2.6,pw.y*.28)))*.3);
+c*=sj;alb*=sj;c+=alb*(vPi.x*uPc[0]+vPi.y*uPc[1]+vPi.z*uPc[2]);
+#endif
+vec3 Np=Nw;
+#ifdef L_MAPA
+#ifdef USE_MAP
+{float al=dot(texelColor.rgb,vec3(.33)),ap=vTo.w*(1.-smoothstep(5.,13.,dist));vec3 p1=dFdx(vW),p2=dFdy(vW),r1=cross(p2,Nw),r2=cross(Nw,p1);float de=dot(p1,r1);vec3 gr=sign(de)*(dFdx(al)*r1+dFdy(al)*r2);if(ap>.01)Np=normalize(abs(de)*Nw-gr*.05*ap);
+c*=1.+clamp(dot(Np-Nw,normalize(uOd+vec3(.25,.3,.15))),-.45,.45)*.9;}
+#endif
+#endif
+#ifdef L_FERIDA
+{float fw=0.,fc=0.;for(int i=0;i<8;i++){if(uF[i].w<=0.)continue;float d=length(vPb-uF[i].xyz)/uF[i].w+(rui(vPb.xy*46.+vPb.z*31.)-.5)*.7;fw=max(fw,1.-smoothstep(.5,1.,d));fc=max(fc,1.-smoothstep(.12,.34,d));}c=mix(c,c*uFc,fw);alb=mix(alb,alb*uFc,fw);c*=1.-fc*.75;alb*=1.-fc*.75;c+=uFg*fc;}
 #endif
 if(uPasse>1.5)gl_FragColor=emb(length(vW-uLp[0])/30.);else if(uPasse>.5)gl_FragColor=emb(gl_FragCoord.z);else{
 vec2 bq=vec2(0.);
@@ -56,9 +72,9 @@ vec2 g=vec2(0.);for(int k=0;k<2;k++){vec2 q=vW.xz*(k==0?2.6:3.7)+float(k)*5.3,id
 Nm=normalize(vec3(0.,1.,0.)+vec3(rui(vW.xz*9.)-.5,0.,rui(vW.xz*9.+31.)-.5)*mix(.2,.012,poca)+vec3(g.x,0.,g.y)*.075*poca);}
 #endif
 float bri=mix(38.,420.,poca);
-for(int i=0;i<${N};i++){if(uLi[i]<=0.)continue;float k=cone(i,vW);if(k<=.002)continue;vec3 L=uLp[i]-vW;float r=length(L);L/=r;float nl=max(0.,dot(Nw,L))*.82+.18;if(i==0&&uLsOn>.5)k*=sL(vW+Nw*.05,r);c+=alb*vec3(1.,.96,.86)*k*nl*3.3*min(1.,.3+r*.14);
+for(int i=0;i<${N};i++){if(uLi[i]<=0.)continue;float k=cone(i,vW);if(k<=.002)continue;vec3 L=uLp[i]-vW;float r=length(L);L/=r;float nl=max(0.,dot(Np,L))*.82+.18;if(i==0&&uLsOn>.5)k*=sL(vW+Nw*.05,r);c+=alb*vec3(1.,.96,.86)*k*nl*3.3*min(1.,.3+r*.14);
 if(mol>0.)c+=vec3(1.,.96,.86)*k*pow(max(0.,dot(Nm,normalize(L+Vv))),bri)*mix(.35,1.6,poca)*mol;}
-if(uCi>0.){vec3 L=uCp-vW;float r=length(L);c+=alb*uCc*uCi*max(0.,1.-r/9.)*max(0.,1.-r/9.)*(max(0.,dot(Nw,L/max(r,.01)))*.8+.2);}
+if(uCi>0.){vec3 L=uCp-vW;float r=length(L);c+=alb*uCc*uCi*max(0.,1.-r/9.)*max(0.,1.-r/9.)*(max(0.,dot(Np,L/max(r,.01)))*.8+.2);}
 if(mol>0.){for(int i=0;i<${NL};i++){vec3 L=uAp[i]-vW;float r=length(L);if(r>26.)continue;L/=r;c+=uAc[i]*pow(max(0.,dot(Nm,normalize(L+Vv))),bri)*mix(.3,1.5,poca)*mol*(1.-r/26.);}
 float fr=.05+.95*pow(1.-max(0.,dot(Nm,Vv)),4.);vec3 esp=uSeu+uRaio*.3;if(uRfOn>.5){vec4 q=uRfM*vec4(vW,1.);esp=texture2D(uRf,clamp(q.xy/q.w*.5+.5+Nm.xz*.22,.002,.998)).rgb;}c=mix(c,esp,clamp(fr*(poca*.95+mol*.18)+poca*.12,0.,.92));}
 if(uNd>0.){float k=(vW.y-cameraPosition.y)/uNh,q=abs(k)<.02?1.:(1.-exp(-k))/k,f=exp(-max(0.,cameraPosition.y)/uNh)*q*min(dist,45.)*uNd*(.55+.9*rui(vW.xz*.14+uT*.13));vec3 nb=uNc+uCc*uCi*.05;for(int i=0;i<4;i++)if(uLi[i]>0.)nb+=vec3(.5,.52,.5)*cone(i,vW-Vv*-.8)*.35;c=mix(c,nb,1.-exp(-f));}
@@ -68,11 +84,11 @@ float mx=max(c.r,max(c.g,c.b));if(mx>.7)c*=(.7+.3*(1.-exp((.7-mx)/.45)))/mx;gl_F
 
 /* ---------- entra em todos os materiais comuns ---------- */
 const fora = m => m.fog === false || m.blending === THREE.AdditiveBlending;
-function chave() { const d = this.userData; return fora(this) ? 'nada' : 'luz' + (d.mapa ? 'M' : '') + (d.molha ? 'W' : '') + (d.galho ? 'G' : '') + (d.escuro ? 'E' : ''); }
+function chave() { const d = this.userData; return fora(this) ? 'nada' : 'luz' + (d.mapa ? 'M' : '') + (d.molha ? 'W' : '') + (d.galho ? 'G' : '') + (d.escuro ? 'E' : '') + (this.feridas ? 'F' : ''); }
 function compila(s) {
-  if (fora(this)) return; const d = this.userData, lam = this.isMeshLambertMaterial, df = (lam ? '#define L_NORMAL\n' : '') + (d.mapa ? '#define L_MAPA\n' : '') + (d.molha ? '#define L_MOLHA\n' : ''); Object.assign(s.uniforms, U);
-  s.vertexShader = df + s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\n#ifdef L_NORMAL\nvarying vec3 vNw;\n#endif\n#ifdef L_MAPA\nattribute vec3 pisca;attribute vec3 tom;varying vec3 vPi;varying vec3 vTo;\n#endif')
-    .replace('#include <project_vertex>', '#include <project_vertex>\n{vec4 qW=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nqW=instanceMatrix*qW;\n#endif\nvW=(modelMatrix*qW).xyz;\n#ifdef L_NORMAL\nvNw=(vec4(transformedNormal,0.)*viewMatrix).xyz;\n#endif\n#ifdef L_MAPA\nvPi=pisca;vTo=tom;\n#endif\n}');
+  if (fora(this)) return; const d = this.userData, lam = this.isMeshLambertMaterial, df = (lam ? '#define L_NORMAL\n' : '') + (d.mapa ? '#define L_MAPA\n' : '') + (d.molha ? '#define L_MOLHA\n' : '') + (this.feridas ? '#define L_FERIDA\n' : ''); Object.assign(s.uniforms, U, this.feridas || {});
+  s.vertexShader = df + s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\n#ifdef L_NORMAL\nvarying vec3 vNw;\n#endif\n#ifdef L_MAPA\nattribute vec3 pisca;attribute vec4 tom;varying vec3 vPi;varying vec4 vTo;\n#endif\n#ifdef L_FERIDA\nvarying vec3 vPb;\n#endif')
+    .replace('#include <project_vertex>', '#include <project_vertex>\n{vec4 qW=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nqW=instanceMatrix*qW;\n#endif\nvW=(modelMatrix*qW).xyz;\n#ifdef L_NORMAL\nvNw=(vec4(transformedNormal,0.)*viewMatrix).xyz;\n#endif\n#ifdef L_MAPA\nvPi=pisca;vTo=tom;\n#endif\n#ifdef L_FERIDA\nvPb=position;\n#endif\n}');
   s.fragmentShader = df + s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG).replace('#include <map_fragment>', '#include <map_fragment>\nvec3 alb=diffuse;\n#ifdef USE_MAP\nalb=texelColor.rgb;\n#endif\n' + (d.escuro ? 'alb*=.6;\n' : '') + (d.galho ? 'if(uPasse<.5&&gl_FragCoord.w*2.6>1.)discard;\n' : '')).replace('#include <fog_fragment>', FIM);
 }
 for (const M of [THREE.MeshBasicMaterial, THREE.MeshLambertMaterial]) { M.prototype.onBeforeCompile = compila; M.prototype.customProgramCacheKey = chave; M.prototype.extensions = { derivatives: true }; }
@@ -94,10 +110,11 @@ const VOLTA = 'mod(q-uCam+uBox*.5,uBox)+uCam-uBox*.5';
 const CHUVA = `void main(){vec3 q=position*uBox+vec3(uT*1.6,-uT*(13.+position.x*4.),0.);q=${VOLTA};vec3 w=q;q+=vec3(-.05,.42,0.)*pt;float d=length(q-uCam);vC=vec3(.42,.5,.6)*.62+luzes(w)*1.1;vA=(w.y<alt(w.xz)?0.:1.)*(.62-pt*.4)*smoothstep(uBox.x*.5,3.,d)*smoothstep(.4,1.2,d);gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}`;
 const PINGO = `void main(){float f=uT*2.6+position.y*9.,n=floor(f);f=fract(f);vec3 q=vec3(ale(position.xy+n*.013),0.,ale(position.zx+n*.017))*uBox;q=${VOLTA};float y=alt(q.xz);q.y=y+.03+f*.09;vec4 v=viewMatrix*vec4(q,1.);vC=vec3(.4,.48,.56)*.6+luzes(q)*.7;vA=(1.-f)*.55*smoothstep(uBox.x*.5,2.,length(q.xz-uCam.xz));gl_PointSize=clamp(uPx*(9.*(.4+f))/-v.z,1.,5.);gl_Position=projectionMatrix*v;}`;
 const POEIRA = `void main(){vec3 q=position*uBox+vec3(sin(uT*.21+position.y*30.)*.5+uT*.07,sin(uT*.17+position.x*40.)*.35-uT*.04,cos(uT*.19+position.z*35.)*.5);q=${VOLTA};float d=length(q-uCam);vec4 v=viewMatrix*vec4(q,1.);vC=vec3(1.,.95,.84)*luzes(q)*1.1;vA=min(1.,dot(vC,vec3(.33)))*.62*smoothstep(uBox.x*.5,2.,d)*smoothstep(.25,.8,d);gl_PointSize=clamp(uPx*(3.5+position.x*5.)/-v.z,1.,2.5);gl_Position=projectionMatrix*v;}`;
+const AREIA = `void main(){vec3 q=position*uBox+vec3(uT*(5.+position.x*4.),sin(uT*.8+position.z*20.)*.25,uT*(1.5+position.y));q=${VOLTA};q.y=abs(q.y);float d=length(q-uCam);q+=vec3(-.34,0.,-.1)*pt;vC=vec3(.93,.66,.46);vA=.34*(1.-pt)*smoothstep(uBox.x*.5,3.,d)*smoothstep(.6,1.6,d)*(1.-smoothstep(.5,4.,q.y)*.75);gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}`;
 export function clima(m) { // chamado ao terminar de montar o mapa
   const W = m.mundo, T = 160, a = new Uint8Array(T * T * 4); for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) { const x = ((i + .5) / T * 2 - 1) * W.lx, z = ((j + .5) / T * 2 - 1) * W.lz, y = m.clima === 'chuva' || m.ar ? 15.5 - W.raio(x, 15.5, z, 0, -1, 0, 15.5) : 0, k = (j * T + i) * 4; a[k] = a[k + 1] = a[k + 2] = limita(Math.round(y / 16 * 255), 0, 255); a[k + 3] = 255; }
   m.altura = new THREE.DataTexture(a, T, T, THREE.RGBAFormat); m.altura.needsUpdate = true; m.gotas = [];
-  if (m.clima === 'chuva') m.gotas.push(particulas(1900, CHUVA, [22, 12, 22], true), particulas(420, PINGO, [17, 1, 17])); if (m.poeira) m.gotas.push(particulas(m.poeira, POEIRA, [13, 5, 13])); if (m.gotas.length) m.cena.add(...m.gotas);
+  if (m.clima === 'chuva') m.gotas.push(particulas(1900, CHUVA, [22, 12, 22], true), particulas(420, PINGO, [17, 1, 17])); if (m.vento) m.gotas.push(particulas(m.vento, AREIA, [20, 9, 20], true)); if (m.poeira) m.gotas.push(particulas(m.poeira, POEIRA, [13, 5, 13])); if (m.gotas.length) m.cena.add(...m.gotas);
 }
 
 /* ---------- passes de sombra e reflexo ---------- */

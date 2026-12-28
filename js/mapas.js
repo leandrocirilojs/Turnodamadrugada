@@ -6,6 +6,7 @@ import { R as REC } from './recursos.js';
 import * as MV from './moveis.js';
 import * as LJ from './loja.js';
 import * as OF from './oficina.js';
+import * as CN from './cenario.js';
 import { hospital, floresta, metro } from './fases.js';
 
 const TEX = {};
@@ -39,7 +40,7 @@ const FACES = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]];
 export class Mapa {
   constructor(id, lx, lz, amb) {
     this.id = id; this.mundo = new Mundo(lx, lz); this.amb = new THREE.Color(amb); this.luzes = []; this.caixas = []; this.pecas = [];
-    this.est = [1, 1, 1]; this.def = []; this.pisos = []; this.cena = new THREE.Group(); this.nascer = []; this.itens = []; this.anima = [];
+    this.est = [1, 1, 1]; this.def = []; this.pisos = []; this.chaos = []; this.cena = new THREE.Group(); this.nascer = []; this.itens = []; this.anima = [];
   }
   // y0 = base da caixa. op: solido, brilha (luz própria), cor
   caixa(x, z, w, d, y0, h, tex, op = {}) {
@@ -49,6 +50,9 @@ export class Mapa {
   luz(x, y, z, cor, forca = 1, alc = 12) { this.luzes.push({ x, y, z, c: new THREE.Color(cor).multiplyScalar(forca), alc }); }
   // lâmpadas que falham ou fogo que treme (até 3 por mapa): [x, y, z, 'falha' ou 'fogo'] junto de uma luz já criada
   pisca(...l) { l.slice(0, 3).forEach(([x, y, z, tipo], g) => { const q = this.luzes.reduce((a, b) => Math.hypot(b.x - x, b.y - y, b.z - z) < Math.hypot(a.x - x, a.y - y, a.z - z) ? b : a); q.g = g; this.def[g] = tipo; }); }
+  // de que é feito o chão num ponto (para o som dos passos)
+  piso(x, y, z) { let k = null, a = -9; for (const c of this.chaos) if (x > c[0] && x < c[1] && z > c[2] && z < c[3] && c[4] <= y + .12 && c[4] >= a) { a = c[4]; k = c[5]; } if (y > a + .15) k = 'metal'; if (this.clima === 'chuva' && this.aberto(x, y, z)) return 'agua'; return { asfalto: 'pedra', concreto: 'pedra', tijolo: 'pedra', madeira: 'madeira', caixote: 'madeira', toras: 'madeira', terra: 'terra', areia: 'areia', piso: 'azulejo', azulejo: 'azulejo', hospital: 'azulejo' }[k] || 'metal'; }
+  aberto(x, y, z) { return this.mundo.raio(x, y + 1.7, z, 0, 1, 0, 9) >= 8.9; }
   tempo(t) { for (let g = 0; g < this.def.length; g++) this.est[g] = estado(this.def[g], g, t); }
   // parede reta com vãos: vaos = [[centro, largura, base, topo]] ao longo do eixo
   parede(eixo, fixo, a, b, h, tex, vaos = [], esp = .3, op) {
@@ -73,7 +77,7 @@ export class Mapa {
       for (let i = 0; i < p.count; i++) {
         const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i); G.p.push(X, Y, Z); G.u.push(u.getX(i), u.getY(i)); let r = 1, g = 1, b = 1; const pw = [0, 0, 0];
         if (!q.brilha) { const f = .95 + ny * .2; r = this.amb.r * f; g = this.amb.g * f; b = this.amb.b * f; for (const l of this.luzes) { const dx = l.x - X, dy = l.y - Y, dz = l.z - Z, d = Math.hypot(dx, dy, dz); if (d > l.alc || d < .01) continue; const nl = Math.max(0, (dx * nx + dy * ny + dz * nz) / d); if (w.raio(X + nx * .03, Y + ny * .03, Z + nz * .03, dx / d, dy / d, dz / d, d) < d - .3) continue; const k = (1 - d / l.alc) ** 1.3 * (nl * .8 + .25); if (l.g !== undefined) { pw[l.g] += k * q.ganho; continue; } r += l.c.r * k; g += l.c.g * k; b += l.c.b * k; } const c = (r + g + b) / 3, t = q.neutro, k = q.ganho; r = Math.min((r + (c - r) * t) * k, 1.35); g = Math.min((g + (c - g) * t) * k, 1.35); b = Math.min((b + (c - b) * t) * k, 1.35); }
-        G.c.push(r * q.cor.r, g * q.cor.g, b * q.cor.b); G.w.push(...pw); G.o.push(q.cor.r, q.cor.g, q.cor.b);
+        G.c.push(r * q.cor.r, g * q.cor.g, b * q.cor.b); G.w.push(...pw); G.o.push(q.cor.r, q.cor.g, q.cor.b, q.brilha ? 0 : .4);
       }
       const ix = q.g.index; if (ix) for (let i = 0; i < ix.count; i++) G.i.push(base + ix.getX(i)); else for (let i = 0; i < p.count; i++) G.i.push(base + i); q.g.dispose();
     }
@@ -82,6 +86,7 @@ export class Mapa {
   monta() {
     const grupos = {}, P = [0, 0, 0], N = [0, 0, 0], m = this.mundo;
     for (const q of this.caixas) {
+      if (q.w > .4 && q.d > .4) this.chaos.push([q.x - q.w / 2, q.x + q.w / 2, q.z - q.d / 2, q.z + q.d / 2, q.y0 + q.h, q.tex]);
       const G = grupos[q.tex] || (grupos[q.tex] = { p: [], u: [], c: [], i: [], w: [], o: [] });
       const min = [q.x - q.w / 2, q.y0, q.z - q.d / 2], tam = [q.w, q.h, q.d];
       for (const [e, s] of FACES) {
@@ -104,7 +109,7 @@ export class Mapa {
               const k = (1 - d / l.alc) ** 1.3 * (nl * .7 + .3); if (l.g !== undefined) { pw[l.g] += k; continue; } r += l.c.r * k; g += l.c.g * k; bl += l.c.b * k;
             }
           }
-          G.c.push(r * q.cor.r, g * q.cor.g, bl * q.cor.b); G.w.push(...pw); G.o.push(q.cor.r, q.cor.g, q.cor.b);
+          G.c.push(r * q.cor.r, g * q.cor.g, bl * q.cor.b); G.w.push(...pw); G.o.push(q.cor.r, q.cor.g, q.cor.b, q.brilha ? 0 : q.tex === 'liso' ? .5 : 1);
         }
         for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) { const v = base + i * (nb + 1) + j; s > 0 ? G.i.push(v, v + nb + 1, v + 1, v + 1, v + nb + 1, v + nb + 2) : G.i.push(v, v + 1, v + nb + 1, v + 1, v + nb + 2, v + nb + 1); }
       }
@@ -112,7 +117,7 @@ export class Mapa {
     this.montaPecas(grupos);
     for (const k in grupos) {
       const q = grupos[k], g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(q.c, 3)); g.setAttribute('pisca', new THREE.Float32BufferAttribute(q.w, 3)); g.setAttribute('tom', new THREE.Float32BufferAttribute(q.o, 3)); g.setIndex(q.i);
+      g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(q.c, 3)); g.setAttribute('pisca', new THREE.Float32BufferAttribute(q.w, 3)); g.setAttribute('tom', new THREE.Float32BufferAttribute(q.o, 4)); g.setIndex(q.i);
       const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: textura(k), vertexColors: true })), chove = this.clima === 'chuva' && ['asfalto', 'concreto', 'terra'].includes(k); o.material.userData = { mapa: 1, molha: chove ? 1 : 0 }; if (chove) this.pisos.push(o); o.matrixAutoUpdate = false; this.cena.add(o);
     }
     this.caixas = null; clima(this); return this;
@@ -177,7 +182,7 @@ function posto(R) {
   m.luz(-19, 5.4, -1, 0xffb060, 1.1, 13); m.luz(19, 5.4, 2, 0xffb060, 1.1, 13); m.luz(-14, 5.4, 18, 0xffb060, .8, 11); m.luz(15, 5.4, 18, 0xffb060, .8, 11); m.luz(18.5, 3, -15, 0xfff0c0, 1, 9); m.luz(-18, 3.8, -15, 0x80b0ff, .8, 9);
   m.caixa(0, 0, 50, 46, -.2, .2, 'asfalto', { solido: false }); m.caixa(0, 0, 110, 110, -.3, .08, 'concreto', { solido: false, cor: 0x3f4a34 });
   // muro
-  for (const s of [-1, 1]) { m.caixa(0, s * 23, 50.4, .4, 0, 2.6, 'tijolo'); m.caixa(s * 25, 0, .4, 46, 0, 2.6, 'tijolo'); }
+  for (const s of [-1, 1]) { m.caixa(0, s * 23, 50.4, .4, 0, 2.6, 'tijolo'); m.caixa(s * 25, 0, .4, 46, 0, 2.6, 'tijolo'); } CN.acabaMuro(m, 25, 23, 2.6);
   // loja: frente com porta e janelas, duas saídas laterais e depósito
   const W = 'parede', L3 = LJ.temLoja(REC); if (L3) m.luz(6, 1.4, -12, 0xe8f6ff, .55, 4);
   m.caixa(0, -13, 16, 14, 0, .05, 'piso', { solido: false });
@@ -201,7 +206,7 @@ function posto(R) {
   // oficina (direita) e contêiner (esquerda)
   m.parede('x', -20.5, 14, 23.5, 3.2, 'tijolo'); m.parede('z', 23.5, -20.5, -9.5, 3.2, 'tijolo'); m.parede('z', 14, -20.5, -9.5, 3.2, 'tijolo', [[-17.5, 1.7]]); m.parede('x', -9.5, 14, 23.5, 3.2, 'tijolo', [[18.7, 5, 0, 2.7]]); m.caixa(18.75, -15, 10, 11.5, 3.2, .2, 'grade');
   if (OF.temOficina(REC)) { m.luz(18.7, 2.9, -17.8, 0xfff0d8, .7, 7); OF.bancada(m, 18.7, -19.99, 0); OF.painel(m, 18.7, 1.95, -20.325); OF.gaveteiro(m, 22.8, -13, -Math.PI / 2); OF.pneus(m, 14.75, -19.75, 5); OF.pneus(m, 22.85, -10.25, 4); OF.pneus(m, 22.85, -19.8, 3); OF.pneuEmPe(m, 14.35, -12, Math.PI / 2); OF.pneuEmPe(m, 14.35, -11.2, Math.PI / 2); MV.luminaria(m, 18.7, 3.2, -17.6, 2.4); MV.luminaria(m, 18.7, 3.2, -12.2, 2.4); } else { m.caixa(18.7, -20, 5, .7, 0, 1, 'madeira'); m.caixa(22.6, -13, 1, 2.4, 0, 1.3, 'metal'); } m.caixa(16, -13, 1.2, 1.2, 0, 1.2, 'caixote');
-  for (const s of [-1, 1]) m.caixa(-18, -15 + s * 1.5, 7, .15, 0, 2.5, 'grade', { cor: 0x5f9ad0 }); m.caixa(-18, -15, 7, 3.15, 2.5, .15, 'grade', { cor: 0x5f9ad0 }); m.caixa(-13.6, -17.6, 1.4, 1.4, 0, .95, 'caixote'); m.caixa(-13.6, -19.2, 1.4, 1.6, 0, 1.9, 'caixote'); m.caixa(-15.4, -19.2, 2, 1.6, 0, 2.2, 'caixote');
+  CN.container(m, -18, -15, 7, 3, 2.55, 0x4f8ccc); m.caixa(-13.6, -17.6, 1.4, 1.4, 0, .95, 'caixote'); m.caixa(-13.6, -19.2, 1.4, 1.6, 0, 1.9, 'caixote'); m.caixa(-15.4, -19.2, 2, 1.6, 0, 2.2, 'caixote');
   // proteção espalhada
   for (const [x, z, w, d, h, t] of [[-12, 1, 3.4, .5, 1.1, 'concreto'], [12, -2.5, 3.4, .5, 1.1, 'concreto'], [-1, 16, 4, .5, 1.1, 'concreto'], [-19, 8, .5, 3.6, 1.1, 'concreto'], [20.5, 8, 1.3, 1.3, 1.3, 'caixote'], [20.5, 9.4, 1.3, 1.3, 1.3, 'caixote'], [-21.5, -7, 2.6, 1.4, 1.4, 'metal'], [11, 19.5, 1.3, 1.3, 1.3, 'caixote'], [12.3, 19.5, 1.3, 1.3, 1.3, 'caixote'], [11.6, 19.5, 1.2, 1.2, 1.3, 'caixote'], [-22, 19, 1.4, 1.4, 1.4, 'caixote'], [0, -21.4, 1.3, 1.3, 1.3, 'caixote'], [-10.5, -9, .8, .8, 1.1, 'metal']]) m.caixa(x, z, w, d, t === 'caixote' && x === 11.6 ? 1.3 : 0, h, t);
   for (const [x, z] of [[-19, -1], [19, 2], [-14, 18], [15, 18]]) { m.caixa(x, z, .22, .22, 0, 5.4, 'metal'); m.caixa(x, z, .9, .4, 5.4, .2, 'liso', { cor: 0xffd9a0, brilha: 1, solido: false }); }
@@ -254,9 +259,10 @@ function nave(R) {
   for (const [x, z] of [[9, -4], [9, 4], [15, -3], [15, 3]]) { m.caixa(x, z, 1.3, 2.8, 0, 1, 'metal', { cor: 0xc8d4e0 }); if (F3) { for (const d of [-.5, .5]) MV.tubo(m, x, z + d, 1, .85, x < 12 ? -QP : QP); } else m.caixa(x, z, .5, .5, 1, .6, 'liso', { cor: 0x60ff60, brilha: 1, solido: false }); }
   if (F3) for (const z of [-5, 0, 5]) { MV.tubo(m, 19.9, z, 0, 4, -QP); m.mundo.bloco(19.95, z, 1.3, 1.2, 0, 4); } else for (const z of [-5, 0, 5]) { m.caixa(19.8, z, 1.4, 1.4, 0, .4, 'metal'); m.caixa(19.8, z, 1.1, 1.1, .4, 2.6, 'liso', { cor: 0x3fae78, brilha: 1 }); m.caixa(19.8, z, 1.4, 1.4, 3, 1, 'metal'); }
   // banheiro
-  for (const z of [-22, -19, -16, -13]) { m.caixa(-18.4, z - 1.4, 5, .12, 0, 2.6, 'liso', { cor: 0x6a7684 }); m.caixa(-20, z, .9, .8, 0, .75, 'liso', { cor: 0xeef2f4 }); } m.caixa(-10, -16.5, .8, 5, 0, 1.1, 'liso', { cor: 0xd8e0e4 });
+  m.caixa(-12.5, -16.65, 16.7, 16.4, 0, .012, 'azulejo', { solido: false, cor: 0xb4beba }); m.caixa(-20.83, -16.65, .04, 16.4, 0, 2.2, 'azulejo', { solido: false }); m.caixa(-12.5, -24.83, 16.6, .04, 0, 2.2, 'azulejo', { solido: false });
+  for (const [z, q] of [[-22, 0], [-19, 1], [-16, 0], [-13, 0]]) { CN.divisoria(m, -20.8, -15.9, z - 1.4, [.5, 1.25, .3, .8][(z + 22) / 3]); CN.vaso(m, -20.25, z, q); } CN.lavatorio(m, -10, -16.5, 5); for (const x of [-13.5, -12.4, -11.3]) CN.mictorio(m, x, -24.8);
   // cela
-  for (let z = -23; z <= -11; z += .8) if (Math.abs(z + 17) > 1.3) m.caixa(14, z, .1, .1, 0, 4, 'liso', { cor: 0x99a4ae }); m.caixa(9, -21, 2.4, 1.2, 0, 1, 'metal'); if (F3) MV.cama(m, 19.65, -12, Math.PI); else m.caixa(18, -12, 3, 1.4, 0, .6, 'metal'); m.caixa(9, -12, 1.3, 1.3, 0, 1.3, 'caixote');
+  CN.grades(m, 14, -23, -11, 4, [-17, 2.6]); m.caixa(9, -21, 2.4, 1.2, 0, 1, 'metal'); if (F3) MV.cama(m, 19.65, -12, Math.PI); else m.caixa(18, -12, 3, 1.4, 0, .6, 'metal'); m.caixa(9, -12, 1.3, 1.3, 0, 1.3, 'caixote');
   if (REC.tex && REC.tex.sangue) for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: textura('sangue'), color: 0x8a7070, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })); o.position.set(9 + i * 1.2, .012 + i * .001, -14 - i * 5 % 8); o.rotation.y = i * 2.3; o.scale.setScalar(1 + i * 7 % 5 * .22); m.cena.add(o); }
   else for (let i = 0; i < 9; i++) m.caixa(9 + i * 1.2, -14 - i * 5 % 8, .9, .6, .005, .012, 'liso', { cor: 0x6a0c08, solido: false });
   m.pisca([16, 3.6, -16.5, 'falha'], [0, 3.6, -10, 'falha'], [-8, 3.6, 0, 'falha']); m.monta(); if (F3) MV.bolhas(m);
@@ -277,7 +283,7 @@ function nave(R) {
 
 /* ---------- MARTE ---------- */
 function marte(R) {
-  const m = new Mapa('marte', 29, 29, 0xa87058); m.ceu = REC.tex && REC.tex.ceu_marte ? 0xcfa883 : 0xd98a5c; m.nevoa = [34, 160]; m.som = 'vento';
+  const m = new Mapa('marte', 29, 29, 0xa87058); m.ceu = REC.tex && REC.tex.ceu_marte ? 0xcfa883 : 0xd98a5c; m.nevoa = [34, 160]; m.som = 'vento'; m.vento = 420; m.baixa = [.006, .7, 0xc98c64];
   m.luz(30, 60, 24, 0xffc890, .9, 190); m.luz(-15, 2.8, -15, 0xcfe8ff, .7, 8); m.luz(15, 2.8, 15, 0xcfe8ff, .7, 8);
   m.caixa(0, 0, 62, 62, -.2, .2, 'areia', { solido: false });
   const M = 'metal', C = { cor: 0xdfe4ea };
@@ -294,7 +300,9 @@ function marte(R) {
   for (let i = 1; i <= 4; i++) { const h = 1.4 - i * .28, d = 4 + (i - .5) * .5; for (const s of [-1, 1]) { m.caixa(0, s * d, 3, .5, 0, h, 'concreto', { cor: 0xd8b8a0 }); m.caixa(s * d, 0, .5, 3, 0, h, 'concreto', { cor: 0xd8b8a0 }); } }
   for (const [x, z] of [[-3, -3], [3, 3], [3, -3], [-3, 3]]) m.caixa(x, z, 1.1, 1.1, 1.4, 1, M);
   // destroços da nave e contêineres
-  for (const [x, z, w, d, h] of [[-14, 6, 6, .6, 2.2], [-17, 9, .6, 5, 1.6], [13, -7, 5, .7, 2.4], [17, -10.5, .7, 5, 1.5], [6, 13, 3, .6, 1.2], [-6, -13, 3, .6, 1.2], [-9, 19, 2.4, 2.4, 1.4], [9, -19, 2.4, 2.4, 1.4], [0, 20, 5, .6, 1.8], [0, -20, 5, .6, 1.8], [-22, -3, .6, 4, 1.8], [22, 3, .6, 4, 1.8]]) m.caixa(x, z, w, d, 0, h, M, { cor: 0xb0a8a4 });
+  for (const [x, z, w, d, h] of [[-14, 6, 6, .6, 2.2], [-17, 9, .6, 5, 1.6], [13, -7, 5, .7, 2.4], [17, -10.5, .7, 5, 1.5], [6, 13, 3, .6, 1.2], [-6, -13, 3, .6, 1.2], [0, 20, 5, .6, 1.8], [0, -20, 5, .6, 1.8], [-22, -3, .6, 4, 1.8], [22, 3, .6, 4, 1.8]]) m.caixa(x, z, w, d, 0, h, M, { cor: 0xb0a8a4 });
+  for (const s of [-1, 1]) { CN.modulo(m, s * 15, s * 15, s, 5, 3); CN.solar(m, s * 15 + s * 2, 3.25, s * 15 - 2.6, s > 0 ? 0 : Math.PI, 3); CN.antena(m, s * 15 + s * 4.1, 3.25, s * 15 + 4); CN.tanque(m, -s * 9, s * 19, 0); } CN.rover(m, 6.5, -8.5, .6); CN.solar(m, -23.5, 0, 3.5, Math.PI / 2, 2); m.mundo.bloco(-23.5, 3.5, 1.2, 4.2, 0, 1.3);
+  m.caixa(0, 0, 6.2, .22, 1.4, .012, 'liso', { cor: 0xe8c040, solido: false }); m.caixa(0, 0, .22, 6.2, 1.4, .012, 'liso', { cor: 0xe8c040, solido: false }); for (const a of [-1, 1]) for (const b of [-1, 1]) m.caixa(a * 3.85, b * 3.85, .16, .16, 1.4, .22, 'liso', { cor: a * b > 0 ? 0xff5030 : 0x50ff80, brilha: 1, solido: false });
   const pedras = [[-9, 1, 1.3], [9, -1, 1.3], [-20, 18, 1.9], [20, -18, 1.9], [-24, 10, 1.6], [24, -10, 1.6], [-13, 24, 1.5], [13, -24, 1.5], [6, 25, 1.2], [-6, -25, 1.2], [8, 7, 1], [-8, -7, 1], [-25, -24, 1.7], [25, 24, 1.7], [24, 8.5, 1.1], [-24, -8.5, 1.1], [-3, 13, 1.1], [3, -13, 1.1]];
   for (const [x, z, r] of pedras) m.mundo.bloco(x, z, r * 1.7, r * 1.7, 0, r * 1.25, false);
   m.monta();
@@ -303,6 +311,7 @@ function marte(R) {
   for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283, q = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), d = 31.5 / q + i % 3; pedra(Math.cos(a) * d, Math.sin(a) * d, 2.6 + i % 4 * .7, .8, 1); }
   for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 85 + i % 7 * 9; pedra(Math.cos(a) * d, Math.sin(a) * d, 9 + i % 5 * 3, 0, 1.2); }
   const geo = new THREE.PlaneGeometry(420, 420, 42, 42).rotateX(-Math.PI / 2), a = geo.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i), d = Math.hypot(x, z); a.setY(i, d > 60 ? (Math.sin(x * .07) + Math.cos(z * .09) + 1.5) * (d - 60) * .1 : -.25); } geo.computeVertexNormals(); { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, a.getX(i) / 7, a.getZ(i) / 7); } m.cena.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: textura('areia'), color: 0xfff0e4, flatShading: true })));
+  CN.manchas(m, [[-6, 8, 1.6], [11, 3, 2.1], [-18, -4, 1.4], [4, -23, 1.9], [20, 8, 1.2], [-11, -9, 1], [-22, 23, 2.2], [9, 21, 1.5], [6, -11.5, 3, 1, .97], [9.2, -13.4, 3, 1, .97]]);
   const u = m.poe(R.ufo, -14, .2, 20, .6, .9); u.rotation.z = .18; m.mundo.bloco(-15, 20, 3.4, 3.4, 0, 1.5, false); m.ceuFoto('ceu_marte', 1, 225);
   // moradores: o T-Rex dá voltas do lado de fora e o dono de Marte observa
   if (R.trex) { const g = new THREE.Group(); g.add(R.trex.cena); m.cena.add(g); const mix = R.trex.mix; m.anima.push((dt, t) => { mix.update(dt); const w = t * .045; g.position.set(Math.cos(w) * 47, -.3, Math.sin(w) * 47); g.rotation.y = -w; }); }
