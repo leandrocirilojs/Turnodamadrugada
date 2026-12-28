@@ -11,7 +11,7 @@ export const MELHORIAS = {
   gran:    { nome: 'Cinto de granadas', desc: 'carrega +1 granada e nasce com ela', on: [70, 130], cp: [250, 450] },
 };
 export const CONSUMO = { cura: { nome: 'Kit de vida', desc: 'enche a vida', on: 40 }, granadas: { nome: '2 granadas', desc: 'até o limite do cinto', on: 45 }, municao: { nome: 'Munição', desc: 'enche a arma especial', on: 40 } };
-export const PRECO_ARMA = { 1: { on: 70, cp: 350 }, 3: { on: 90, cp: 400 }, 2: { on: 120, cp: 500 }, 4: { on: 160, cp: 700 }, 5: { on: 260, cp: 1000 } }, ORDEM_ARMAS = [1, 3, 2, 4, 5];
+export const PRECO_ARMA = { 1: { on: 70, cp: 350 }, 3: { on: 90, cp: 400 }, 2: { on: 120, cp: 500 }, 4: { on: 160, cp: 700 }, 5: { on: 260, cp: 1000 }, 7: { on: 210, cp: 850 } }, ORDEM_ARMAS = [1, 3, 2, 4, 7, 5];
 const nv = (up, k) => (up && up[k]) || 0;
 export const vidaMax = up => VIDA + 25 * nv(up, 'vida'), maxGran = up => 4 + nv(up, 'gran'), granInicio = up => 2 + nv(up, 'gran'), forca = up => 1 + .12 * nv(up, 'forca'), protege = up => 1 - .12 * nv(up, 'colete'), tempoRecarga = up => 1 - .15 * nv(up, 'recarga'), passada = up => 1 + .07 * nv(up, 'corrida');
 export const preco = (up, k, modo) => { const p = MELHORIAS[k][modo], n = nv(up, k); return n < p.length ? p[n] : null; }; // null = já está no máximo

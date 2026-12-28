@@ -1,7 +1,7 @@
 // Regras da partida. Roda só no aparelho do anfitrião: vida, dano, placar, itens e bots são decididos aqui.
 import { VERSAO, MAX_JOGADORES, VIDA, RENASCE, PROTECAO, ARMAS, ITENS, MAPAS, MODOS, LIMITES, OLHO, limita } from './config.js';
 import { pensa } from './bots.js';
-import { passo, PAVIO, GRANADA, LANCADA } from './explosivo.js';
+import { VISCERA, passo, PAVIO, GRANADA, LANCADA } from './explosivo.js';
 import { vidaMax, maxGran, granInicio, limpaPerm, preco, CONSUMO, MELHORIAS, PRECO_ARMA } from './melhorias.js';
 import { Horda } from './horda.js';
 import { Campanha } from './campanha.js';
@@ -35,7 +35,7 @@ export class Servidor {
     const h = this.h; if (!h || h.camp || !(h.pausa > 0) || !h.onda || !q.vivo) return; k = String(k); let p = null, f = null;
     if (MELHORIAS[k]) { p = preco(q.up, k, 'on'); f = () => { q.up[k] = (q.up[k] || 0) + 1; if (k === 'vida') q.hp += 25; if (k === 'gran') q.gran++; }; }
     else if (k === 'cura') { if (q.hp < vidaMax(q.up)) { p = CONSUMO.cura.on; f = () => { q.hp = vidaMax(q.up); }; } } else if (k === 'granadas') { if (q.gran < maxGran(q.up)) { p = CONSUMO.granadas.on; f = () => { q.gran = Math.min(maxGran(q.up), q.gran + 2); }; } } else if (k === 'municao') { if (q.esp) { p = CONSUMO.municao.on; f = () => {}; } }
-    else if (/^arma[1-5]$/.test(k)) { const a = +k[4]; if (q.esp !== a) { p = PRECO_ARMA[a].on; f = () => { q.esp = a; }; } }
+    else if (/^arma[1-57]$/.test(k)) { const a = +k[4]; if (q.esp !== a) { p = PRECO_ARMA[a].on; f = () => { q.esp = a; }; } }
     if (p === null || p > q.din) return; q.din -= p; f(); this.envia(q.id, { t: 'comprou', k, d: q.din, u: q.up, hp: q.hp, g: q.gran, e: q.esp });
   }
   saiu(id) { const q = this.j.get(id); if (!q) return; this.j.delete(id); this.todos({ t: 'msg', m: q.nome + ' saiu' }); this.ajustaBots(); this.avisa(); }
@@ -85,14 +85,22 @@ export class Servidor {
   }
   // granada de mão (a = 6) ou do lança-granadas (a = 5): o voo e a explosão são calculados aqui
   granada(q, m) {
-    const a = m.a === 5 ? 5 : 6, lim = (v, n) => Array.isArray(v) && v.length === 3 ? v.map(k => num(k, -n, n)) : null, o = lim(m.o, 99), v = lim(m.v, 40); if (!q.vivo || !o || !v || Math.hypot(o[0] - q.x, o[2] - q.z) > 3 || Math.abs(o[1] - q.y) > 3) return;
-    const ag = performance.now() / 1000; if (ag < (q.cadG || 0)) return; if (a === 5 ? q.esp !== 5 : !(q.gran > 0)) return; q.cadG = ag + (a === 5 ? .7 : .55); if (a === 6) q.gran--; q.prot = 0; this.lanca(q, a, o, v);
+    const a = m.a === 5 || m.a === 7 ? m.a : 6, lim = (v, n) => Array.isArray(v) && v.length === 3 ? v.map(k => num(k, -n, n)) : null, o = lim(m.o, 99), v = lim(m.v, 40); if (!q.vivo || !o || !v || Math.hypot(o[0] - q.x, o[2] - q.z) > 3 || Math.abs(o[1] - q.y) > 3) return;
+    const ag = performance.now() / 1000; if (ag < (q.cadG || 0)) return; if (a !== 6 ? q.esp !== a : !(q.gran > 0)) return; q.cadG = ag + (a === 5 ? .7 : a === 7 ? .33 : .55); if (a === 6) q.gran--; q.prot = 0; this.lanca(q, a, o, v);
   }
-  lanca(q, a, o, v) { const M = a === 5 ? 27 : 17, k = Math.min(1, M / (Math.hypot(...v) || 1)), g = { id: this.idG++, a, q, x: o[0], y: o[1], z: o[2], vx: v[0] * k, vy: v[1] * k, vz: v[2] * k, t: a === 5 ? 4 : PAVIO }; this.gr.push(g); this.todos({ t: 'gran', id: q.id, g: g.id, a, o: o.map(r2), v: [g.vx, g.vy, g.vz].map(r2) }); }
+  lanca(q, a, o, v) { const M = a === 5 ? 27 : a === 7 ? VISCERA.vel + 2 : 17, k = Math.min(1, M / (Math.hypot(...v) || 1)), g = { id: this.idG++, a, q, x: o[0], y: o[1], z: o[2], vx: v[0] * k, vy: v[1] * k, vz: v[2] * k, t: a !== 6 ? 4 : PAVIO }; this.gr.push(g); this.todos({ t: 'gran', id: q.id, g: g.id, a, o: o.map(r2), v: [g.vx, g.vy, g.vz].map(r2) }); }
   moveGranadas(dt) {
-    for (const g of [...this.gr]) { let fim = false; for (let i = 0; i < 3 && !fim; i++) { const b = passo(this.mundo, g, dt / 3); if (g.a === 5) { fim = b; for (const v of this.h ? this.h.m.values() : this.j.values()) if (v !== g.q && v.vivo && Math.hypot(v.x - g.x, v.z - g.z) < (v.T ? v.T.raio + .25 : .5) && g.y > v.y && g.y < v.y + (v.T ? 2.3 * v.T.esc : 1.85)) fim = true; } } if ((g.t -= dt) <= 0 || g.y < -5) fim = true; if (fim) { this.gr.splice(this.gr.indexOf(g), 1); this.explode(g); if (this.fase !== 'jogo') return; } }
+    this.infecta(dt);
+    for (const g of [...this.gr]) { let fim = false; const np = g.a === 6 ? 3 : Math.max(3, Math.ceil(Math.hypot(g.vx, g.vy, g.vz) * dt / .25)); /* passos curtos: o tiro rápido não pula ninguém */ for (let i = 0; i < np && !fim; i++) { const b = passo(this.mundo, g, dt / np); if (g.a !== 6) { fim = b; for (const v of this.h ? this.h.m.values() : this.j.values()) if (v !== g.q && v.vivo && Math.hypot(v.x - g.x, v.z - g.z) < (v.T ? v.T.raio + .25 : .5) && g.y > v.y && g.y < v.y + (v.T ? Math.max(2.3 * v.T.esc, v.T.alto || 0) : 1.85)) { fim = true; g.alvo = v; } } } if ((g.t -= dt) <= 0 || g.y < -5) fim = true; if (fim) { this.gr.splice(this.gr.indexOf(g), 1); this.explode(g); if (this.fase !== 'jogo') return; } }
   }
+  // bola da Víscera: dano em quem levou, respingo em quem está perto, e todos ficam infectados
+  estoura(g) {
+    const p = [g.x, g.y, g.z], v = g.alvo && g.alvo.vivo ? g.alvo : null, A = ARMAS[7]; this.todos({ t: 'visc', g: g.id, p: p.map(r2), q: v ? 1 : 0 }); const cab = v && g.y > v.y + (v.T ? v.T.partes[0][0] - v.T.partes[0][1] : 1.5);
+    for (const o of this.h ? [...this.h.m.values()] : [...this.j.values()]) { if (!o.vivo || o === g.q) continue; const alt = o.T ? 1.2 * o.T.esc : 1, d = Math.max(0, Math.hypot(o.x - p[0], o.y + alt - p[1], o.z - p[2]) - (o.T ? o.T.raio : .3)); if (o !== v && (d > VISCERA.raio || !this.mundo.ve(p[0] - g.vx * .004, p[1] + .1, p[2] - g.vz * .004, o.x, o.y + alt, o.z))) continue; o.praga = { q: g.q, t: VISCERA.dura, s: VISCERA.cada, n: o.n }; this.fere(g.q, o, o === v ? Math.round(A.dano * (cab ? A.cab : 1)) : Math.round(VISCERA.dano * (1 - d / VISCERA.raio * .6)), 7, o === v && cab); if (this.fase !== 'jogo') return; }
+  }
+  infecta(dt) { for (const o of this.h ? [...this.h.m.values()] : [...this.j.values()]) { const P = o.praga; if (!P) continue; if (!o.vivo || o.n !== P.n || !this.j.has(P.q.id) || (P.t -= dt) < -.05) { o.praga = null; continue; } if ((P.s -= dt) <= 0) { P.s += VISCERA.cada; this.fere(P.q, o, VISCERA.praga, 7, false); if (this.fase !== 'jogo') return; } } }
   explode(g) {
+    if (g.a === 7) { this.estoura(g); return; }
     const E = g.a === 5 ? LANCADA : GRANADA, p = [g.x, g.y + .15, g.z]; this.todos({ t: 'bum', g: g.id, p: p.map(r2), r: E.raio }); const alvos = this.h ? [...this.h.m.values()] : [...this.j.values()]; if (this.h && g.q.vivo) alvos.push(g.q);
     for (const v of alvos) { if (!v.vivo) continue; const alt = v.T ? 1.2 * v.T.esc : 1, d = Math.max(0, Math.hypot(v.x - p[0], v.y + alt - p[1], v.z - p[2]) - (v.T ? v.T.raio : .3)); if (d > E.raio || !this.mundo.ve(...p, v.x, v.y + alt, v.z) && !this.mundo.ve(p[0], p[1] + .5, p[2], v.x, v.y + alt + .5, v.z)) continue; const dano = Math.round(E.dano * (1 - d / E.raio) ** .75 * (v === g.q ? this.h ? .3 : .6 : 1)); if (this.h && !v.T) this.h.morde({ id: v.id, tipo: 'propria' }, v, dano); else this.fere(g.q, v, dano, g.a, false); if (this.fase !== 'jogo') return; }
   }

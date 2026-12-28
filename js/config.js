@@ -1,5 +1,5 @@
 // Ajustes gerais do jogo. É o arquivo mais fácil de mexer.
-export const VERSAO = 12;                       // mude quando alterar as regras: versões diferentes não se misturam
+export const VERSAO = 13;                       // mude quando alterar as regras: versões diferentes não se misturam
 export const PREFIXO = 'turno-madrugada-mm-';  // identifica as salas deste jogo no servidor público do PeerJS
 export const MAX_JOGADORES = 8;
 
@@ -25,6 +25,7 @@ export const ARMAS = [
   { id: 'rifle',    nome: 'RIFLE',    dano: 95, cab: 2.3, int: 1.2, pente: 5,  reserva: 20,       recarga: 2.3,  espalha: .0008, semMira: .035, balas: 1, auto: false, alc: 120, coice: .045, fogoY: 0 },
   { id: 'lanca',    nome: 'LANÇA-GRANADAS', dano: 125, cab: 1, int: .85, pente: 6, reserva: 6,    recarga: 3,  espalha: .004, balas: 1, auto: false, alc: 90, coice: .05, fogoY: 0 },
   { id: 'granada',  nome: 'GRANADA',  dano: 170, cab: 1, int: .7, pente: 4,  reserva: 0,         recarga: 1,    espalha: 0, balas: 0, auto: false, alc: 60, coice: 0 }, // só para o placar e o registro de mortes
+  { id: 'visceral', nome: 'VÍSCERA',  dano: 48, cab: 1.5, int: .42, pente: 10, reserva: 30,      recarga: 2.6,  espalha: .004, balas: 1, auto: false, alc: 80, coice: .022, fogoY: 0 }, // arma viva: o resto dela está em explosivo.js
 ];
 export const ITENS = {
   vida:     { nome: '+50 VIDA', cor: 0x40ff80, volta: 18 },
@@ -33,6 +34,7 @@ export const ITENS = {
   smg:      { nome: 'SUBMETRALHADORA', cor: 0xb070ff, volta: 28, arma: 3, bot: 1 },
   rifle:    { nome: 'RIFLE DE PRECISÃO', cor: 0xff5a90, volta: 40, arma: 4 },
   lanca:    { nome: 'LANÇA-GRANADAS', cor: 0xff6a20, volta: 55, arma: 5 },
+  visceral: { nome: 'VÍSCERA',  cor: 0xff4a58, volta: 50, arma: 7 },
   granada:  { nome: '+2 GRANADAS', cor: 0x9ac040, volta: 26 },
 };
 // Modo Monstros. hp = vida, vel = m/s, dano por golpe, alc = alcance do golpe, golpe = duração (s), raio = largura, esc = tamanho,
