@@ -1,6 +1,7 @@
 // Lanternas, sombras, chuva, neblina e poeira. Tudo é somado no desenho dos materiais comuns do jogo (Basic e Lambert).
 // Nível 0 = sem sombras · 1 = sombras dos personagens · 2 = o cenário também faz sombra na lanterna, e a chuva espelha o posto
 import { V, OLHO, direcao, limita } from './config.js';
+import { desenha } from './pos.js';
 const N = 4, NL = 10, u = v => ({ value: v }), v3 = n => Array.from({ length: n }, () => V());
 const BR = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); BR.needsUpdate = true;
 export const U = {
@@ -158,5 +159,5 @@ export function quadro(tela, cena, cam, m, t, dt, q) {
     cam.updateMatrixWorld(); const d = cam.getWorldDirection(P); camR.position.set(cam.position.x, -cam.position.y, cam.position.z); camR.up.set(0, 1, 0); camR.lookAt(camR.position.x + d.x, camR.position.y - d.y, camR.position.z + d.z); camR.projectionMatrix.copy(cam.projectionMatrix); camR.projectionMatrixInverse.copy(cam.projectionMatrixInverse); camR.updateMatrixWorld(); U.uRfM.value.multiplyMatrices(camR.projectionMatrix, camR.matrixWorldInverse.copy(camR.matrixWorld).invert());
     const some = [...m.pisos, ...m.gotas]; for (const o of some) o.visible = false; if (eu) eu.visible = L.vivo || euV; tela.setRenderTarget(alvoR); tela.clear(); tela.render(cena, camR); for (const o of some) o.visible = true; if (eu) eu.visible = euV; U.uRfOn.value = 1;
   }
-  tela.setRenderTarget(null); tela.render(cena, cam);
+  desenha(tela, cena, cam, m, t, dt, q);
 }

@@ -1,7 +1,7 @@
 // Menu, sala de espera, opções, loja, pausa e resultado. A aparência fica em css/telas.css.
 import { cfg, salvaCfg, CORES, MAPAS, MODOS, LIMITES, MAX_JOGADORES } from './config.js';
 import { CAPS, liberados, terminou } from './historia.js'; import { limpaCodigo } from './rede.js'; import { MELHORIAS, CONSUMO, PRECO_ARMA, ORDEM_ARMAS, preco, vidaMax, maxGran, carteira, nomeArma } from './melhorias.js'; import { tabela, ordem, toast } from './hud.js';
-export const EDICAO = 'v1.4.2', AUTOR = 'LEANDRO CIRILO';
+export const EDICAO = 'v1.5.0', AUTOR = 'LEANDRO CIRILO';
 const T = document.getElementById('tela'), el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s !== undefined) e.textContent = s; return e; };
 /* ---------- ícones (traço de 24 x 24) ---------- */
 const IC = {
@@ -109,7 +109,7 @@ export function controles(volta) {
 export function opcoes(volta) {
   const poe = () => { salvaCfg(); A.aplicar(); }, grupo = () => el('div', 'aj'), im = grupo(), jg = grupo(), linha = (d, n, i) => { const l = el('label', '', n); l.append(i); d.append(l); };
   const lista = (d, n, k, ops) => { const s = el('select'); for (const [v, t] of ops) { const o = el('option', '', t); o.value = v; s.append(o); } s.value = cfg[k]; s.onchange = () => { cfg[k] = +s.value; poe(); }; linha(d, n, s); }, faixa = (d, k, n, a, b, s) => { const i = el('input'); Object.assign(i, { type: 'range', min: a, max: b, step: s }); i.value = cfg[k]; i.oninput = () => { cfg[k] = +i.value; poe(); }; linha(d, n, i); }, liga = (d, k, n) => { const i = el('input'); i.type = 'checkbox'; i.checked = !!cfg[k]; i.onchange = () => { cfg[k] = +i.checked; poe(); }; linha(d, n, i); };
-  lista(im, 'Imagem', 'res', [[220, 'PS1 (mais leve)'], [360, 'PS2'], [540, 'Nítida'], [720, 'Alta']]); lista(im, 'Sombras e reflexos', 'sombra', [[-1, 'Automático'], [0, 'Desligadas'], [1, 'Leves'], [2, 'Altas']]); faixa(im, 'luz', 'Brilho', .7, 1.8, .1); faixa(im, 'vol', 'Volume', 0, 1, .05);
+  lista(im, 'Imagem', 'res', [[0, 'Automática'], [220, 'PS1 (mais leve)'], [360, 'PS2'], [540, 'Nítida'], [720, 'Alta']]); lista(im, 'Sombras e reflexos', 'sombra', [[-1, 'Automático'], [0, 'Desligadas'], [1, 'Leves'], [2, 'Altas']]); faixa(im, 'luz', 'Brilho', .7, 1.8, .1); faixa(im, 'vol', 'Volume', 0, 1, .05);
   faixa(jg, 'sens', 'Sensibilidade', .3, 2.5, .1); faixa(jg, 'botoes', 'Tamanho dos botões', .8, 1.35, .05); liga(jg, 'ajuda', 'Ajuda de mira no toque'); liga(jg, 'vib', 'Vibração'); liga(jg, 'canhoto', 'Modo canhoto');
   abre('cheia densa cv', marca(), cabeca('MENU', 'OPÇÕES'), duas([painel('IMAGEM E SOM', im)], painel('JOGO', jg)), botoes([['Voltar', volta, '', 1]], 'lado'), rodape());
 }

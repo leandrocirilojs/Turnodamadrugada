@@ -54,8 +54,8 @@ export const CORES = ['#e2402c', '#3f8cff', '#4fd06a', '#ffc23a', '#c06cff', '#f
 export const MAPAS = { posto: 'O posto', nave: 'A nave', marte: 'Marte', hospital: 'Hospital', floresta: 'Floresta', metro: 'Metrô' };
 export const LIMITES = { tempo: [3, 5, 10, 15], abates: [10, 20, 30, 50], ondas: [5, 10, 20], bots: [0, 1, 2, 3, 4, 5, 6, 7] };
 
-export const cfg = { sens: 1, vol: .9, luz: 1.1, res: 360, botoes: 1, vib: 1, ajuda: 1, canhoto: 0, sombra: -1, nome: '', cor: 0, terceira: 1 };
-try { Object.assign(cfg, JSON.parse(localStorage.getItem('mm_cfg'))); } catch (e) {}
+export const cfg = { sens: 1, vol: .9, luz: 1.1, res: 0, botoes: 1, vib: 1, ajuda: 1, canhoto: 0, sombra: -1, nome: '', cor: 0, terceira: 1 };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem('mm_cfg'))); if (!cfg.v2) { if (cfg.res === 360) cfg.res = 0; cfg.v2 = 1; } } catch (e) {}
 export function salvaCfg() { try { localStorage.setItem('mm_cfg', JSON.stringify(cfg)); } catch (e) {} }
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
