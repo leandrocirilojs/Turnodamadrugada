@@ -12,18 +12,18 @@ const num = (v, a, b) => { v = +v; return Number.isFinite(v) ? limita(v, a, b) :
 export class Servidor {
   constructor(envia, sala) { this.envia = envia; this.sala = { modo: 'mata', mapa: 'posto', tempo: 5, abates: 20, ondas: 10, bots: 0, cap: 0, ...sala }; if (!CAPS[this.sala.cap]) this.sala.cap = 0; if (this.sala.modo === 'campanha') this.sala.mapa = CAPS[this.sala.cap].mapa; if (!MODOS[this.sala.modo]) this.sala.modo = 'mata'; this.h = null; this.j = new Map(); this.fase = 'lobby'; this.t = 0; this.itens = []; }
   todos(m, v) { this.envia(null, m, v); }
-  estado() { return { t: 'sala', fase: this.fase, sala: this.sala, resta: this.resta || 0, j: [...this.j.values()].map(q => ({ id: q.id, nome: q.nome, cor: q.cor, bot: q.bot ? 1 : 0, k: q.k, m: q.m, vivo: q.vivo ? 1 : 0 })), itens: this.itens.map(i => i.volta > 0 ? 0 : 1), h: this.h ? this.h.resumo() : 0, e: this.h && this.h.camp && this.h.i >= 0 ? this.h.etapa() : 0 }; }
+  estado() { return { t: 'sala', fase: this.fase, sala: this.sala, resta: this.resta || 0, j: [...this.j.values()].map(q => ({ id: q.id, nome: q.nome, cor: q.cor, co: q.co, bot: q.bot ? 1 : 0, k: q.k, m: q.m, vivo: q.vivo ? 1 : 0 })), itens: this.itens.map(i => i.volta > 0 ? 0 : 1), h: this.h ? this.h.resumo() : 0, e: this.h && this.h.camp && this.h.i >= 0 ? this.h.etapa() : 0 }; }
   avisa() { this.todos(this.estado()); }
-  cria(id, nome, cor, bot) {
+  cria(id, nome, cor, bot, co) {
     nome = String(nome || '').replace(/[^\p{L}\p{N} _.\-]/gu, '').trim().slice(0, 12) || 'Soldado'; const usados = [...this.j.values()]; let n = nome, i = 2; while (usados.some(q => q.nome === n)) n = nome.slice(0, 10) + i++;
     cor = num(cor, 0, 7) | 0; for (let k = 0; k < 8 && usados.some(q => q.cor === cor); k++) cor = (cor + 1) % 8;
-    const q = { id, nome: n, cor, bot, k: 0, m: 0, hp: VIDA, vivo: false, volta: 0, prot: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fl: 0, arma: 0, n: 0, ult: -9 }; this.j.set(id, q); return q;
+    const q = { id, nome: n, cor, co: co ? 1 : 0, bot, k: 0, m: 0, hp: VIDA, vivo: false, volta: 0, prot: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fl: 0, arma: 0, n: 0, ult: -9 }; this.j.set(id, q); return q;
   }
   entra(id, m) {
     if (this.j.has(id)) return;
     if (m.v !== VERSAO) { this.envia(id, { t: 'tchau', m: 'Sua versão do jogo é diferente da do anfitrião. Atualize a página.' }); return; }
     if (this.j.size >= MAX_JOGADORES) { const b = [...this.j.values()].reverse().find(q => q.bot); if (!b) { this.envia(id, { t: 'tchau', m: 'A sala está cheia (8 jogadores).' }); return; } this.j.delete(b.id); }
-    const q = this.cria(id, m.nome, m.cor); q.perm = limpaPerm(m.perm); this.zera(q); this.envia(id, { t: 'eu', id }); this.avisa(); this.todos({ t: 'msg', m: q.nome + ' entrou' }); if (this.fase === 'jogo') this.nasce(q);
+    const q = this.cria(id, m.nome, m.cor, undefined, m.co); q.perm = limpaPerm(m.perm); this.zera(q); this.envia(id, { t: 'eu', id }); this.avisa(); this.todos({ t: 'msg', m: q.nome + ' entrou' }); if (this.fase === 'jogo') this.nasce(q);
   }
   // dinheiro e melhorias do começo da partida. Quem entra no meio das ondas ganha uma ajuda
   zera(q) { const c = this.h && this.h.camp; q.up = c && q.perm ? { ...q.perm.up } : {}; q.ini = c && q.perm ? q.perm.arma : 0; q.din = this.h && !c && !q.bot ? Math.max(0, this.h.onda - 1) * 70 : 0; }
@@ -42,7 +42,7 @@ export class Servidor {
   ajustaBots() {
     const humanos = [...this.j.values()].filter(q => !q.bot).length, quer = Math.min(this.sala.bots, MAX_JOGADORES - humanos), bots = [...this.j.values()].filter(q => q.bot);
     while (bots.length > quer) this.j.delete(bots.pop().id);
-    for (let i = 0, c = bots.length; c < quer && i < 8; i++) if (!this.j.has(100 + i)) { const q = this.cria(100 + i, NOMES[i], i + 3, {}); c++; if (this.fase === 'jogo') this.nasce(q); }
+    for (let i = 0, c = bots.length; c < quer && i < 8; i++) if (!this.j.has(100 + i)) { const q = this.cria(100 + i, NOMES[i], i + 3, {}, i % 2); c++; if (this.fase === 'jogo') this.nasce(q); }
   }
   muda(s) { if (this.fase === 'jogo') return; if (MAPAS[s.mapa]) this.sala.mapa = s.mapa; if (MODOS[s.modo]) this.sala.modo = s.modo; if (s.cap !== undefined && CAPS[+s.cap]) this.sala.cap = +s.cap; if (this.sala.modo === 'campanha') this.sala.mapa = CAPS[this.sala.cap].mapa; for (const k in LIMITES) if (LIMITES[k].includes(+s[k])) this.sala[k] = +s[k]; this.ajustaBots(); this.avisa(); }
   inicia(mapa) {

@@ -16,6 +16,7 @@ export const CAPS = [
       { tipo: 'pegar', obj: 'pagina', txt: 'Ache as 4 páginas do diário', fala: 'Tem páginas nas duas cabanas, no cemitério e perto da torre.', pts: [[-15.5, -11.6], [16.2, 11.2], [-14, 12.7], [16.8, -17]] },
       { tipo: 'segurar', txt: 'Mantenha a fogueira acesa', fala: 'Eles têm medo do fogo. Fique perto da fogueira até o helicóptero ver o sinal!', p: [0, 0], r: 4.6, s: 45 },
       { tipo: 'matar', n: 12, txt: 'Elimine a matilha', fala: 'O helicóptero passou direto... e o barulho acordou a mata inteira.' },
+      { tipo: 'chefe', quem: ['rex'], txt: 'Derrube o T-Rex', fala: 'O chão treme e as árvores balançam. Corra para as cabanas, ele não passa na porta!' },
       { tipo: 'ir', txt: 'Siga pela trilha fechada', fala: 'Esqueça a placa. A trilha é a única saída!', p: [0, 23.2], r: 2.2 }] },
   { nome: 'Santa Vigília', mapa: 'hospital', hora: '04:20', inicio: [0, 19], horda: { corredor: .28, golem: 0, exp: .1 },
     intro: 'O hospital fechou há vinte anos. As macas ainda estão quentes, e alguém trabalhou no laboratório esta noite.',

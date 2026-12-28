@@ -1,7 +1,7 @@
 // Menu, sala de espera, opções, loja, pausa e resultado. A aparência fica em css/telas.css.
 import { cfg, salvaCfg, CORES, MAPAS, MODOS, LIMITES, MAX_JOGADORES } from './config.js';
 import { CAPS, liberados, terminou } from './historia.js'; import { limpaCodigo } from './rede.js'; import { MELHORIAS, CONSUMO, PRECO_ARMA, ORDEM_ARMAS, preco, vidaMax, maxGran, carteira, nomeArma } from './melhorias.js'; import { tabela, ordem, toast } from './hud.js';
-export const EDICAO = 'v1.5.1', AUTOR = 'LEANDRO CIRILO';
+export const EDICAO = 'v1.6.0', AUTOR = 'LEANDRO CIRILO';
 const T = document.getElementById('tela'), el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s !== undefined) e.textContent = s; return e; };
 /* ---------- ícones (traço de 24 x 24) ---------- */
 const IC = {
@@ -45,7 +45,7 @@ addEventListener('keydown', e => {
 });
 function identidade() {
   const d = el('div', 'quem'), n = el('input'); n.maxLength = 12; n.placeholder = 'Seu nome'; n.value = cfg.nome; n.autocomplete = 'off'; n.setAttribute('aria-label', 'Seu nome'); n.oninput = () => { cfg.nome = n.value.trim(); salvaCfg(); };
-  const c = el('div', 'cores'); CORES.forEach((x, i) => { const b = el('button', i === cfg.cor ? 'on' : ''); b.style.setProperty('--c', x); b.setAttribute('aria-label', 'Cor ' + (i + 1)); b.onclick = () => { cfg.cor = i; salvaCfg(); [...c.children].forEach((q, j) => q.className = j === i ? 'on' : ''); }; c.append(b); }); d.append(n, c); return d;
+  const c = el('div', 'cores'); CORES.forEach((x, i) => { const b = el('button', i === cfg.cor ? 'on' : ''); b.style.setProperty('--c', x); b.setAttribute('aria-label', 'Cor ' + (i + 1)); b.onclick = () => { cfg.cor = i; salvaCfg(); [...c.children].forEach((q, j) => q.className = j === i ? 'on' : ''); }; c.append(b); }); const s = el('div', 'corpos'); ['Soldado', 'Armadura'].forEach((x, i) => { const b = el('button', i === cfg.corpo ? 'on' : '', x); b.onclick = () => { cfg.corpo = i; salvaCfg(); [...s.children].forEach((q, j) => q.className = j === i ? 'on' : ''); }; s.append(b); }); d.append(n, c, s); return d;
 }
 let A; export const acoes = a => { A = a; };
 /* ---------- telas ---------- */
@@ -113,7 +113,7 @@ export function opcoes(volta) {
   faixa(jg, 'sens', 'Sensibilidade', .3, 2.5, .1); faixa(jg, 'botoes', 'Tamanho dos botões', .8, 1.35, .05); liga(jg, 'ajuda', 'Ajuda de mira no toque'); liga(jg, 'vib', 'Vibração'); liga(jg, 'canhoto', 'Modo canhoto');
   abre('cheia densa cv', marca(), cabeca('MENU', 'OPÇÕES'), duas([painel('IMAGEM E SOM', im)], painel('JOGO', jg)), botoes([['Voltar', volta, '', 1]], 'lado'), rodape());
 }
-function creditos() { abre('cheia densa cv', marca(), cabeca('MENU', 'CRÉDITOS'), painel('QUEM FEZ', dado('Jogo', 'Leandro Cirilo'), dado('Modelos (CC BY 4.0)', 'DAELHERI, mikhailgolubkov09, Hikimore, McPato, iagoDev, Adler3d, Carlos Reis, mrsalomao, Dmitry Hlebov, Moustache_Cat, Wersaus33, crimsongcat, PolyGoreStudio, ChocoChip67, GranDussek, joann5632, Jellypack, thaisyumiko e pacotes do Sketchfab'), dado('Bibliotecas (MIT)', 'Three.js e PeerJS'), dado('Fontes (SIL OFL 1.1)', 'Barlow Condensed, Share Tech Mono e VT323')), botoes([['Voltar', () => menu(), '', 1]], 'lado'), rodape()); }
+function creditos() { abre('cheia densa cv', marca(), cabeca('MENU', 'CRÉDITOS'), painel('QUEM FEZ', dado('Jogo', 'Leandro Cirilo'), dado('Modelos (CC BY 4.0)', 'DAELHERI, mikhailgolubkov09, Hikimore, McPato, iagoDev, Adler3d, Carlos Reis, mrsalomao, Dmitry Hlebov, Moustache_Cat, Wersaus33, crimsongcat, PolyGoreStudio, ChocoChip67, GranDussek, joann5632, Jellypack, thaisyumiko, casci.soft (Heavy Soldier, adaptado), Yea (T-Rex, adaptado) e pacotes do Sketchfab'), dado('Bibliotecas (MIT)', 'Three.js e PeerJS'), dado('Fontes (SIL OFL 1.1)', 'Barlow Condensed, Share Tech Mono e VT323')), botoes([['Voltar', () => menu(), '', 1]], 'lado'), rodape()); }
 export function resultado(js, eu, anf, m) {
   const monta = (secao, titulo, texto, op, tab) => abre('cheia fim', marca(), duas([cabeca(secao, titulo, ''), ...(texto ? [el('p', 'texto', texto)] : []), botoes(op)], painel('PLACAR', tab)), rodape('')), fora_ = t => [['Sair', A.sair, t]];
   if (m && m.modo === 'campanha') {

@@ -3,6 +3,7 @@ import { V } from './config.js';
 import { clima, estado } from './luz.js';
 import { Mundo } from './mundo.js';
 import { R as REC } from './recursos.js';
+import { Rex, temRex } from './rex.js';
 import * as MV from './moveis.js';
 import * as LJ from './loja.js';
 import * as OF from './oficina.js';
@@ -314,7 +315,7 @@ function marte(R) {
   CN.manchas(m, [[-6, 8, 1.6], [11, 3, 2.1], [-18, -4, 1.4], [4, -23, 1.9], [20, 8, 1.2], [-11, -9, 1], [-22, 23, 2.2], [9, 21, 1.5], [6, -11.5, 3, 1, .97], [9.2, -13.4, 3, 1, .97]]);
   const u = m.poe(R.ufo, -14, .2, 20, .6, .9); u.rotation.z = .18; m.mundo.bloco(-15, 20, 3.4, 3.4, 0, 1.5, false); m.ceuFoto('ceu_marte', 1, 225);
   // moradores: o T-Rex dá voltas do lado de fora e o dono de Marte observa
-  if (R.trex) { const g = new THREE.Group(); g.add(R.trex.cena); m.cena.add(g); const mix = R.trex.mix; m.anima.push((dt, t) => { mix.update(dt); const w = t * .045; g.position.set(Math.cos(w) * 47, -.3, Math.sin(w) * 47); g.rotation.y = -w; }); }
+  if (temRex()) { const g = new Rex('rex', 3.7), e = { x: 47, y: -.3, z: 0, yaw: 0, vivo: true }; m.cena.add(g.g); m.anima.push((dt, t) => { const w = t * .045; e.x = Math.cos(w) * 47; e.z = Math.sin(w) * 47; e.yaw = -w; g.atualiza(dt, e, m); if (!g.ru && Math.random() < dt / 25) g.ruge(); }); }
   if (R.dono) { const g = R.dono; g.position.set(20, -1, -105); m.cena.add(g); m.anima.push((dt, t) => { g.rotation.y = -.2 + Math.sin(t * .2) * .25; }); }
   m.nascer = [[-26, 26], [26, -26], [26, 15], [-26, -14], [-15, -13], [15, 13], [0, 24], [0, -24], [-21, 0], [21, -3], [-10, 11], [10, -12]];
   m.itens = [['fuzil', 0, 1.4, 0], ['escopeta', -15, 0, -16.5], ['escopeta', 15, 0, 16.5], ['vida', -11, 0, 8.5], ['vida', 11, 0, -8.5], ['vida', 24, 0, 21], ['vida', -24, 0, -20]];
