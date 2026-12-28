@@ -13,7 +13,7 @@ c=max(c,0.);vec3 k=max(vec3(0.),c-.7);c=min(c,.7)+k/(1.+k*3.33);c=mix(c,c*c*(3.-
 c*=1.-smoothstep(.12,.62,r2*(1.+dor*.7))*(.22+dor*.4);c+=vec3(.16,0.,0.)*dor*smoothstep(.1,.5,r2);
 float g=ale(u*vec2(asp,1.)*(1.+fract(t*7.13))+fract(t*3.7))-.5;c+=g*gr*(.036-.018*smoothstep(.1,.7,l));gl_FragColor=vec4(c,1.);}`);
 // cor de cada mapa: [sombras r, g, b], [luzes r, g, b], saturação
-const COR = { posto: [[.004, .008, .022], [1.05, 1, .92], .84], nave: [[0, .012, .018], [.97, 1.02, 1.03], .86], marte: [[.02, .006, 0], [1.04, 1, .94], .92], hospital: [[.004, .012, .006], [1.02, 1.03, .93], .78], floresta: [[0, .008, .02], [1.05, .99, .92], .8], metro: [[.004, .008, .014], [1.02, 1.01, .95], .82] };
+const COR = { posto: [[.004, .008, .022], [1.05, 1, .92], .84], nave: [[0, .012, .018], [.97, 1.02, 1.03], .86], marte: [[.012, .006, .004], [1.02, 1, .96], .8], hospital: [[.004, .012, .006], [1.02, 1.03, .93], .78], floresta: [[0, .008, .02], [1.05, .99, .92], .8], metro: [[.004, .008, .014], [1.02, 1.01, .95], .82] };
 let A = null, m1, m1b, m2, m2b, expo = 1, dor = 0, ant = '';
 const rt = (w, h, ms) => { const o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: ms ? THREE.RGBAFormat : THREE.RGBAFormat }, r = ms ? new THREE.WebGLMultisampleRenderTarget(w, h, o) : new THREE.WebGLRenderTarget(w, h, o); if (ms) r.samples = 4; return r; };
 const passa = (tela, m, alvo) => { quadM.material = m; tela.setRenderTarget(alvo); tela.render(quadS, quadC); };

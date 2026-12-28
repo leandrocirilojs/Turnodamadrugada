@@ -4,6 +4,7 @@ import { clima, estado } from './luz.js';
 import { Mundo } from './mundo.js';
 import { R as REC } from './recursos.js';
 import { Rex, temRex } from './rex.js';
+import * as MR from './marte.js';
 import * as MV from './moveis.js';
 import * as LJ from './loja.js';
 import * as OF from './oficina.js';
@@ -12,7 +13,7 @@ import { hospital, floresta, metro } from './fases.js';
 
 const TEX = {};
 const BASE = { madeira: '#9a6a40', metal: '#6d7885', chao: '#3d454f', teto: '#2b323c', piso: '#d9d4c8', parede: '#d8c9a4', tijolo: '#9c4a36', asfalto: '#4a4c50', concreto: '#8d8f88', areia: '#c8602f', rocha: '#8a3a1e', caixote: '#8a6238', liso: '#ffffff', grade: '#59616b', terra: '#3a3226', toras: '#5a4430', azulejo: '#c8ccc6', hospital: '#b8c4b4', placas: '#444444' };
-const METROS = { asfalto: 5, metal: 4, chao: 2, areia: 7, tijolo: 2.4, concreto: 4, parede: 4, teto: 5, piso: 3, madeira: 2, grade: 3, terra: 5, toras: 3, azulejo: 3, hospital: 4 }; // quantos metros cada foto cobre antes de repetir
+const METROS = { casco: 4, asfalto: 5, metal: 4, chao: 2, areia: 7, tijolo: 2.4, concreto: 4, parede: 4, teto: 5, piso: 3, madeira: 2, grade: 3, terra: 5, toras: 3, azulejo: 3, hospital: 4 }; // quantos metros cada foto cobre antes de repetir
 export function textura(k) {
   if (TEX[k]) return TEX[k];
   const foto = REC.tex && REC.tex[k];
@@ -62,6 +63,7 @@ export class Mapa {
     for (const [c, l, y0 = 0, y1 = 2.6] of [...vaos].sort((m, n) => m[0] - n[0])) { poe(p, c - l / 2, 0, h); poe(c - l / 2, c + l / 2, 0, y0); poe(c - l / 2, c + l / 2, y1, h); p = c + l / 2; }
     poe(p, b, 0, h);
   }
+  foto(k) { return textura(k); }
   // cor da luz num ponto (para tingir soldados e objetos)
   amostra(x, y, z) {
     const c = this.amb.clone();
@@ -97,7 +99,7 @@ export class Mapa {
         for (let i = 0; i <= na; i++) for (let j = 0; j <= nb; j++) {
           P[e] = min[e] + (s > 0 ? tam[e] : 0); P[a] = min[a] + tam[a] * i / na; P[b] = min[b] + tam[b] * j / nb;
           G.p.push(P[0], P[1], P[2]);
-          if (q.tex === 'caixote') G.u.push(i / na, j / nb); else if (e === 1) G.u.push(P[0] / um, P[2] / um); else if (e === 0) G.u.push(P[2] / um, P[1] / um); else G.u.push(P[0] / um, P[1] / um);
+          if (q.tex === 'caixote' || q.tex === 'conteiner') G.u.push(i / na, j / nb); else if (e === 1) G.u.push(P[0] / um, P[2] / um); else if (e === 0) G.u.push(P[2] / um, P[1] / um); else G.u.push(P[0] / um, P[1] / um);
           let r = this.amb.r, g = this.amb.g, bl = this.amb.b; const pw = [0, 0, 0];
           if (q.brilha) { r = g = bl = 1; const l = this.luzes.find(l => l.g !== undefined && Math.hypot(l.x - q.x, l.y - q.y0, l.z - q.z) < 1.6); if (l) { r = g = bl = .12; pw[l.g] = .9 / Math.max(l.c.r, l.c.g, l.c.b); } } else {
             const f = e === 1 ? (s > 0 ? 1 : .7) : e === 0 ? .85 : .95; r *= f; g *= f; bl *= f;
@@ -157,8 +159,8 @@ export class Mapa {
     TEX[k].wrapS = THREE.RepeatWrapping; o.position.set(x, y, z); this.cena.add(o); this.anima.push(dt => { o.material.uniforms.g.value += dt * giro * .16; }); return o;
   }
   // céu em foto: uma esfera que acompanha a câmera
-  ceuFoto(k, giro = 0, raio = 85) {
-    if (!REC.tex || !REC.tex[k]) return false; const o = new THREE.Mesh(new THREE.SphereGeometry(raio, 32, 20), new THREE.MeshBasicMaterial({ map: textura(k), side: THREE.BackSide, fog: false, depthWrite: false })); this.ceuM = o.material; o.material.color.setScalar(this.ceuB || 1);
+  ceuFoto(k, giro = 0, raio = 85, baixo = 0) { // baixo: a foto vai de -baixo graus até o alto da cabeça
+    if (!REC.tex || !REC.tex[k]) return false; const o = new THREE.Mesh(baixo ? new THREE.SphereGeometry(raio, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2 + baixo * Math.PI / 180) : new THREE.SphereGeometry(raio, 32, 20), new THREE.MeshBasicMaterial({ map: textura(k), side: THREE.BackSide, fog: false, depthWrite: false })); this.ceuM = o.material; o.material.color.setScalar(this.ceuB || 1);
     o.rotation.y = giro; o.renderOrder = 1; o.frustumCulled = false; o.onBeforeRender = (r, c, cam) => { o.position.setFromMatrixPosition(cam.matrixWorld); o.updateMatrixWorld(); }; this.cena.add(o); return true;
   }
   // pinheiros em volta do muro: a fileira da frente são dois planos cruzados, as de trás são um só, virado para o mapa
@@ -284,39 +286,35 @@ function nave(R) {
 
 /* ---------- MARTE ---------- */
 function marte(R) {
-  const m = new Mapa('marte', 29, 29, 0xa87058); m.ceu = REC.tex && REC.tex.ceu_marte ? 0xcfa883 : 0xd98a5c; m.nevoa = [34, 160]; m.som = 'vento'; m.vento = 420; m.baixa = [.006, .7, 0xc98c64];
-  m.luz(30, 60, 24, 0xffc890, .9, 190); m.luz(-15, 2.8, -15, 0xcfe8ff, .7, 8); m.luz(15, 2.8, 15, 0xcfe8ff, .7, 8);
-  m.caixa(0, 0, 62, 62, -.2, .2, 'areia', { solido: false });
-  const M = 'metal', C = { cor: 0xdfe4ea };
+  const m = new Mapa('marte', 29, 29, 0x7c6860); m.ceu = 0xb79a82; m.nevoa = [26, 190]; m.som = 'vento'; m.vento = 420; m.baixa = [.007, .8, 0xb89072];
+  m.luz(MR.SOL.x * 300, MR.SOL.y * 300, MR.SOL.z * 300, 0xffdcb4, 1.02, 3000); m.luz(-15, 2.8, -15, 0xcfe8ff, .7, 8); m.luz(15, 2.8, 15, 0xcfe8ff, .7, 8);
+  const M = 'casco', C = { cor: 0xf0ece6 };
   // módulos da base, com três entradas cada
   for (const s of [-1, 1]) {
     const x = s * 15, z = s * 15, v = s > 0;
     m.parede('x', z - 5, x - 5, x + 5, 3, M, v ? [[x, 2.6]] : [[x - 2, 2, 1, 2.3]], .3, C); m.parede('x', z + 5, x - 5, x + 5, 3, M, v ? [[x + 2, 2, 1, 2.3]] : [[x, 2.6]], .3, C);
     m.parede('z', x - 5, z - 5, z + 5, 3, M, v ? [[z, 2.6]] : [[z + 3, 1.8]], .3, C); m.parede('z', x + 5, z - 5, z + 5, 3, M, v ? [[z - 3, 1.8]] : [[z, 2.6]], .3, C);
     m.caixa(x, z, 10.6, 10.6, 3, .25, M, C); m.caixa(x, z, 3, .4, 2.92, .08, 'liso', { cor: 0xe8f4ff, brilha: 1, solido: false });
-    m.caixa(x + s * 2.5, z + s * 2.8, 2.6, 1, 0, 1, M); m.caixa(x - s * 3.8, z + s * 3.9, 1.2, 1.2, 0, 1.2, 'caixote'); m.caixa(x + s * 6.4, z - s * 1, 1.4, 1.6, 0, 1, 'caixote'); m.caixa(x + s * 6.4, z + s * .7, 1.4, 1.6, 0, 2, 'caixote'); m.caixa(x + s * 6.4, z + s * 2.4, 1.4, 1.6, 0, 2.9, 'caixote');
+    m.caixa(x + s * 2.5, z + s * 2.8, 2.6, 1, 0, 1, M); m.caixa(x - s * 3.8, z + s * 3.9, 1.2, 1.2, 0, 1.2, 'conteiner'); m.caixa(x + s * 6.4, z - s * 1, 1.4, 1.6, 0, 1, 'conteiner'); m.caixa(x + s * 6.4, z + s * .7, 1.4, 1.6, 0, 2, 'conteiner'); m.caixa(x + s * 6.4, z + s * 2.4, 1.4, 1.6, 0, 2.9, 'conteiner');
   }
   // plataforma central com degraus dos quatro lados
-  m.caixa(0, 0, 8, 8, 0, 1.4, 'concreto', { cor: 0xd8b8a0 });
-  for (let i = 1; i <= 4; i++) { const h = 1.4 - i * .28, d = 4 + (i - .5) * .5; for (const s of [-1, 1]) { m.caixa(0, s * d, 3, .5, 0, h, 'concreto', { cor: 0xd8b8a0 }); m.caixa(s * d, 0, .5, 3, 0, h, 'concreto', { cor: 0xd8b8a0 }); } }
-  for (const [x, z] of [[-3, -3], [3, 3], [3, -3], [-3, 3]]) m.caixa(x, z, 1.1, 1.1, 1.4, 1, M);
+  m.caixa(0, 0, 8, 8, 0, 1.4, 'concreto', { cor: 0xc4b4a8 });
+  for (let i = 1; i <= 4; i++) { const h = 1.4 - i * .28, d = 4 + (i - .5) * .5; for (const s of [-1, 1]) { m.caixa(0, s * d, 3, .5, 0, h, 'concreto', { cor: 0xc4b4a8 }); m.caixa(s * d, 0, .5, 3, 0, h, 'concreto', { cor: 0xc4b4a8 }); } }
+  for (const [x, z] of [[-3, -3], [3, 3], [3, -3], [-3, 3]]) m.caixa(x, z, 1.1, 1.1, 1.4, 1, 'conteiner');
   // destroços da nave e contêineres
-  for (const [x, z, w, d, h] of [[-14, 6, 6, .6, 2.2], [-17, 9, .6, 5, 1.6], [13, -7, 5, .7, 2.4], [17, -10.5, .7, 5, 1.5], [6, 13, 3, .6, 1.2], [-6, -13, 3, .6, 1.2], [0, 20, 5, .6, 1.8], [0, -20, 5, .6, 1.8], [-22, -3, .6, 4, 1.8], [22, 3, .6, 4, 1.8]]) m.caixa(x, z, w, d, 0, h, M, { cor: 0xb0a8a4 });
-  for (const s of [-1, 1]) { CN.modulo(m, s * 15, s * 15, s, 5, 3); CN.solar(m, s * 15 + s * 2, 3.25, s * 15 - 2.6, s > 0 ? 0 : Math.PI, 3); CN.antena(m, s * 15 + s * 4.1, 3.25, s * 15 + 4); CN.tanque(m, -s * 9, s * 19, 0); } CN.rover(m, 6.5, -8.5, .6); CN.solar(m, -23.5, 0, 3.5, Math.PI / 2, 2); m.mundo.bloco(-23.5, 3.5, 1.2, 4.2, 0, 1.3);
-  m.caixa(0, 0, 6.2, .22, 1.4, .012, 'liso', { cor: 0xe8c040, solido: false }); m.caixa(0, 0, .22, 6.2, 1.4, .012, 'liso', { cor: 0xe8c040, solido: false }); for (const a of [-1, 1]) for (const b of [-1, 1]) m.caixa(a * 3.85, b * 3.85, .16, .16, 1.4, .22, 'liso', { cor: a * b > 0 ? 0xff5030 : 0x50ff80, brilha: 1, solido: false });
+  for (const [x, z, w, d, h] of [[-14, 6, 6, .6, 2.2], [-17, 9, .6, 5, 1.6], [13, -7, 5, .7, 2.4], [17, -10.5, .7, 5, 1.5], [6, 13, 3, .6, 1.2], [-6, -13, 3, .6, 1.2], [0, 20, 5, .6, 1.8], [0, -20, 5, .6, 1.8], [-22, -3, .6, 4, 1.8], [22, 3, .6, 4, 1.8]]) MR.placa(m, x, z, w, d, h);
+  for (const s of [-1, 1]) { CN.modulo(m, s * 15, s * 15, s, 5, 3); MR.base(m, s * 15, s * 15, s, 5, 3); CN.solar(m, s * 15 + s * 2, 3.25, s * 15 - 2.6, s > 0 ? 0 : Math.PI, 3); CN.antena(m, s * 15 + s * 4.1, 3.25, s * 15 + 4); CN.tanque(m, -s * 9, s * 19, 0); } CN.rover(m, 6.5, -8.5, .6); CN.solar(m, -23.5, 0, 3.5, Math.PI / 2, 2); m.mundo.bloco(-23.5, 3.5, 1.2, 4.2, 0, 1.3);
+  m.caixa(0, 0, 6.2, .16, 1.4, .012, 'concreto', { cor: 0xf0a860, solido: false }); m.caixa(0, 0, .16, 6.2, 1.4, .012, 'concreto', { cor: 0xf0a860, solido: false }); for (const a of [-1, 1]) for (const b of [-1, 1]) m.caixa(a * 3.85, b * 3.85, .16, .16, 1.4, .22, 'liso', { cor: a * b > 0 ? 0xff5030 : 0x50ff80, brilha: 1, solido: false });
   const pedras = [[-9, 1, 1.3], [9, -1, 1.3], [-20, 18, 1.9], [20, -18, 1.9], [-24, 10, 1.6], [24, -10, 1.6], [-13, 24, 1.5], [13, -24, 1.5], [6, 25, 1.2], [-6, -25, 1.2], [8, 7, 1], [-8, -7, 1], [-25, -24, 1.7], [25, 24, 1.7], [24, 8.5, 1.1], [-24, -8.5, 1.1], [-3, 13, 1.1], [3, -13, 1.1]];
   for (const [x, z, r] of pedras) m.mundo.bloco(x, z, r * 1.7, r * 1.7, 0, r * 1.25, false);
-  m.monta();
-  const pedra = (x, z, r, y, esc = .85) => { const l = m.amostra(x, 2, z), o = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 1.15, 0), new THREE.MeshLambertMaterial({ map: textura('areia'), color: new THREE.Color(0xd8b4a0).multiply(l), flatShading: true })); o.position.set(x, y, z); o.rotation.set(x, z * 2, x * z); const g = new THREE.Group(); g.add(o); g.scale.y = esc; m.cena.add(g); return g; };
-  for (const [x, z, r] of pedras) pedra(x, z, r, r * .55);
-  for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283, q = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), d = 31.5 / q + i % 3; pedra(Math.cos(a) * d, Math.sin(a) * d, 2.6 + i % 4 * .7, .8, 1); }
-  for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 85 + i % 7 * 9; pedra(Math.cos(a) * d, Math.sin(a) * d, 9 + i % 5 * 3, 0, 1.2); }
-  const geo = new THREE.PlaneGeometry(420, 420, 42, 42).rotateX(-Math.PI / 2), a = geo.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i), d = Math.hypot(x, z); a.setY(i, d > 60 ? (Math.sin(x * .07) + Math.cos(z * .09) + 1.5) * (d - 60) * .1 : -.25); } geo.computeVertexNormals(); { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, a.getX(i) / 7, a.getZ(i) / 7); } m.cena.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: textura('areia'), color: 0xfff0e4, flatShading: true })));
-  CN.manchas(m, [[-6, 8, 1.6], [11, 3, 2.1], [-18, -4, 1.4], [4, -23, 1.9], [20, 8, 1.2], [-11, -9, 1], [-22, 23, 2.2], [9, 21, 1.5], [6, -11.5, 3, 1, .97], [9.2, -13.4, 3, 1, .97]]);
-  const u = m.poe(R.ufo, -14, .2, 20, .6, .9); u.rotation.z = .18; m.mundo.bloco(-15, 20, 3.4, 3.4, 0, 1.5, false); m.ceuFoto('ceu_marte', 1, 225);
+  m.mundo.bloco(-15, 20, 3.4, 3.4, 0, 1.5, false); m.monta(); MR.chao(m); MR.penhascos(m); MR.rochas(m, pedras); MR.caverna(m); MR.torre(m, -40, -46, 30); MR.poeira(m);
+  // deserto do lado de fora, visto pelas falhas do paredão
+  const geo = new THREE.PlaneGeometry(420, 420, 42, 42).rotateX(-Math.PI / 2), a = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i), d = Math.hypot(x, z); a.setY(i, d > 60 ? (Math.sin(x * .05) + Math.cos(z * .06) + 1) * Math.min(3, (d - 60) * .05) : -.4); uv.setXY(i, x / 7, z / 7); } geo.computeVertexNormals(); m.cena.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: textura('areia'), color: 0xe8d4c4 })));
+  CN.manchas(m, [[6, -11.5, 3, 1, .97], [9.2, -13.4, 3, 1, .97]]);
+  const u = m.poe(R.ufo, -14, .2, 20, .6, .9); u.rotation.z = .18; m.ceuFoto('ceu_marte', 0, 225, 9.9);
   // moradores: o T-Rex dá voltas do lado de fora e o dono de Marte observa
-  if (temRex()) { const g = new Rex('rex', 3.7), e = { x: 47, y: -.3, z: 0, yaw: 0, vivo: true }; m.cena.add(g.g); m.anima.push((dt, t) => { const w = t * .045; e.x = Math.cos(w) * 47; e.z = Math.sin(w) * 47; e.yaw = -w; g.atualiza(dt, e, m); if (!g.ru && Math.random() < dt / 25) g.ruge(); }); }
-  if (R.dono) { const g = R.dono; g.position.set(20, -1, -105); m.cena.add(g); m.anima.push((dt, t) => { g.rotation.y = -.2 + Math.sin(t * .2) * .25; }); }
+  if (temRex()) { const g = new Rex('rex', 3.7), e = { x: 47, y: -.3, z: 0, yaw: 0, vivo: true }; m.cena.add(g.g); m.anima.push((dt, t) => { const w = t * .045; e.x = Math.cos(w) * 51; e.z = Math.sin(w) * 51; e.yaw = -w; g.atualiza(dt, e, m); if (!g.ru && Math.random() < dt / 25) g.ruge(); }); }
+  if (R.dono) { const g = R.dono; g.position.set(27, -5, -142); m.cena.add(g); m.anima.push((dt, t) => { g.rotation.y = -.2 + Math.sin(t * .2) * .25; }); }
   m.nascer = [[-26, 26], [26, -26], [26, 15], [-26, -14], [-15, -13], [15, 13], [0, 24], [0, -24], [-21, 0], [21, -3], [-10, 11], [10, -12]];
   m.itens = [['fuzil', 0, 1.4, 0], ['escopeta', -15, 0, -16.5], ['escopeta', 15, 0, 16.5], ['vida', -11, 0, 8.5], ['vida', 11, 0, -8.5], ['vida', 24, 0, 21], ['vida', -24, 0, -20]];
   m.camera = t => [V(Math.sin(t * .06) * 27, 7, Math.cos(t * .06) * 27), V(0, 2, 0)];
