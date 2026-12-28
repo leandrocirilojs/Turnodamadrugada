@@ -7,6 +7,7 @@ button,input,select{font:inherit;color:inherit}
 #v{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #vin,#dor{position:fixed;inset:0;pointer-events:none}#vin{background:radial-gradient(ellipse at center,transparent 58%,#0009 100%)}#dor{background:radial-gradient(ellipse at center,transparent 35%,#b01208 115%);opacity:0}
 .sg{position:fixed;width:62vmin;height:62vmin;background:url(../assets/texturas/sangue.webp) center/contain no-repeat;opacity:0;pointer-events:none}.fora .sg{display:none}
+#rec{position:fixed;bottom:0;left:50%;transform:translateX(-50%) scale(1.38);width:min(100%,125vh);aspect-ratio:16/9;pointer-events:none;display:none;transform-origin:52% 100%}#rec img{position:absolute;inset:0;width:100%;height:100%}@media(orientation:portrait){#rec{width:175%}}
 #mao,#fogo{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,125vh);pointer-events:none;display:none}
 .hud{pointer-events:none}.fora .hud,.fora .b,.fora #tabela{display:none!important}
 
