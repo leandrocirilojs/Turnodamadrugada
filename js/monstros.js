@@ -1,4 +1,5 @@
 // Os monstros vistos na tela: corpo 3D feito das fotos, com esqueleto, animado por código. Quem decide o que eles fazem é a horda.js.
+import { projeta } from './luz.js';
 import { V, limita, MONSTROS } from './config.js';
 import { R } from './recursos.js';
 const NOMES = ['zumbi', 'golem', 'exp'], base = {}, OSSOS = 13;
@@ -18,7 +19,7 @@ export class Monstro {
     const raiz = n(null, O, O), tr = n(raiz, J.tronco, O); n(tr, J.cabeca, J.tronco); for (const s of [-1, 1]) n(tr, lado('om', s), J.tronco); for (const s of [-1, 1]) n(o[s < 0 ? 3 : 4], lado('co', s), lado('om', s)); for (const s of [-1, 1]) n(raiz, e(J.cx, s), O); for (const s of [-1, 1]) n(o[s < 0 ? 7 : 8], e(J.j, s), e(J.cx, s)); for (const s of [-1, 1]) n(o[s < 0 ? 9 : 10], e(J.pe, s), e(J.j, s));
     this.mat = new THREE.MeshLambertMaterial({ map: b.m, skinning: true }); if (b.l) { this.mat.emissiveMap = b.l; this.mat.emissive = new THREE.Color(0xffffff); this.mat.emissiveIntensity = .9; }
     const m = this.malha = new THREE.SkinnedMesh(b.g, this.mat); m.frustumCulled = false; m.add(raiz); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(o)); this.o = o; this.g = new THREE.Group(); this.g.add(m); this.g.scale.setScalar(T.esc);
-    this.sombra = new THREE.Mesh(new THREE.CircleGeometry(.45 + T.raio * .5, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .45, depthWrite: false })); this.sombra.position.y = .03; this.g.add(this.sombra);
+    this.sombra = new THREE.Mesh(new THREE.CircleGeometry(.45 + T.raio * .5, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .45, depthWrite: false })); this.sombra.position.y = .03; this.sombra.userData.manchaBase = 1; this.g.add(this.sombra); projeta(this.g);
     this.tinta = new THREE.Color(T.tinta === undefined ? 0xffffff : T.tinta); this.golem = !!T.pesado; this.exp = T.modelo === 'exp'; this.ph = Math.random() * 6; this.amp = 0; this.at = 0; this.jo = 0; this.dor = 0; this.queda = 0; this.t = Math.random() * 9; this.nasce = 0; this.tLuz = 0; this.lado = Math.random() < .5 ? -1 : 1; this.alt = b.alt * T.esc;
   }
   ataca() { this.at = .0001; } joga() { this.jo = .0001; } apanha(forte) { this.dor = Math.max(this.dor, forte ? 1 : .55); }

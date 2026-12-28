@@ -1,5 +1,6 @@
 // Monta os três mapas. Cada caixa vira geometria e colisão, e a luz é calculada uma vez só (fica leve no celular).
 import { V } from './config.js';
+import { clima, estado } from './luz.js';
 import { Mundo } from './mundo.js';
 import { R as REC } from './recursos.js';
 import * as MV from './moveis.js';
@@ -38,7 +39,7 @@ const FACES = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]];
 export class Mapa {
   constructor(id, lx, lz, amb) {
     this.id = id; this.mundo = new Mundo(lx, lz); this.amb = new THREE.Color(amb); this.luzes = []; this.caixas = []; this.pecas = [];
-    this.cena = new THREE.Group(); this.nascer = []; this.itens = []; this.anima = [];
+    this.est = [1, 1, 1]; this.def = []; this.pisos = []; this.cena = new THREE.Group(); this.nascer = []; this.itens = []; this.anima = [];
   }
   // y0 = base da caixa. op: solido, brilha (luz própria), cor
   caixa(x, z, w, d, y0, h, tex, op = {}) {
@@ -46,6 +47,9 @@ export class Mapa {
     if (op.solido !== false) this.mundo.bloco(x, z, w, d, y0, h);
   }
   luz(x, y, z, cor, forca = 1, alc = 12) { this.luzes.push({ x, y, z, c: new THREE.Color(cor).multiplyScalar(forca), alc }); }
+  // lâmpadas que falham ou fogo que treme (até 3 por mapa): [x, y, z, 'falha' ou 'fogo'] junto de uma luz já criada
+  pisca(...l) { l.slice(0, 3).forEach(([x, y, z, tipo], g) => { const q = this.luzes.reduce((a, b) => Math.hypot(b.x - x, b.y - y, b.z - z) < Math.hypot(a.x - x, a.y - y, a.z - z) ? b : a); q.g = g; this.def[g] = tipo; }); }
+  tempo(t) { for (let g = 0; g < this.def.length; g++) this.est[g] = estado(this.def[g], g, t); }
   // parede reta com vãos: vaos = [[centro, largura, base, topo]] ao longo do eixo
   parede(eixo, fixo, a, b, h, tex, vaos = [], esp = .3, op) {
     const poe = (i, f, y0, y1) => { if (f - i < .02 || y1 - y0 < .02) return; const c = (i + f) / 2, l = f - i; eixo === 'x' ? this.caixa(c, fixo, l, esp, y0, y1 - y0, tex, op) : this.caixa(fixo, c, esp, l, y0, y1 - y0, tex, op); };
@@ -56,7 +60,7 @@ export class Mapa {
   // cor da luz num ponto (para tingir soldados e objetos)
   amostra(x, y, z) {
     const c = this.amb.clone();
-    for (const l of this.luzes) { const d = Math.hypot(l.x - x, l.y - y, l.z - z); if (d < l.alc) { const k = (1 - d / l.alc) ** 1.3 * .75; c.r += l.c.r * k; c.g += l.c.g * k; c.b += l.c.b * k; } }
+    for (const l of this.luzes) { const d = Math.hypot(l.x - x, l.y - y, l.z - z); if (d < l.alc) { const k = (1 - d / l.alc) ** 1.3 * .75 * (l.g === undefined ? 1 : this.est[l.g]); c.r += l.c.r * k; c.g += l.c.g * k; c.b += l.c.b * k; } }
     c.r = Math.min(c.r, 1.3); c.g = Math.min(c.g, 1.3); c.b = Math.min(c.b, 1.3);
     return c;
   }
@@ -65,11 +69,11 @@ export class Mapa {
   montaPecas(grupos) {
     const w = new Mundo(this.mundo.lx, this.mundo.lz); w.blocos = this.mundo.blocos.filter(b => (b[3] - b[2] >= .5 && b[3] >= 3.1 && Math.min(b[1] - b[0], b[5] - b[4]) < .4) || (b[2] >= 3 && b[3] - b[2] < .4 && b[1] - b[0] > 4)); // só as paredes fazem sombra nas peças
     for (const q of this.pecas) {
-      const G = grupos[q.tex] || (grupos[q.tex] = { p: [], u: [], c: [], i: [] }), p = q.g.attributes.position, n = q.g.attributes.normal, u = q.g.attributes.uv, base = G.p.length / 3;
+      const G = grupos[q.tex] || (grupos[q.tex] = { p: [], u: [], c: [], i: [], w: [], o: [] }), p = q.g.attributes.position, n = q.g.attributes.normal, u = q.g.attributes.uv, base = G.p.length / 3;
       for (let i = 0; i < p.count; i++) {
-        const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i); G.p.push(X, Y, Z); G.u.push(u.getX(i), u.getY(i)); let r = 1, g = 1, b = 1;
-        if (!q.brilha) { const f = .95 + ny * .2; r = this.amb.r * f; g = this.amb.g * f; b = this.amb.b * f; for (const l of this.luzes) { const dx = l.x - X, dy = l.y - Y, dz = l.z - Z, d = Math.hypot(dx, dy, dz); if (d > l.alc || d < .01) continue; const nl = Math.max(0, (dx * nx + dy * ny + dz * nz) / d); if (w.raio(X + nx * .03, Y + ny * .03, Z + nz * .03, dx / d, dy / d, dz / d, d) < d - .3) continue; const k = (1 - d / l.alc) ** 1.3 * (nl * .8 + .25); r += l.c.r * k; g += l.c.g * k; b += l.c.b * k; } const c = (r + g + b) / 3, t = q.neutro, k = q.ganho; r = Math.min((r + (c - r) * t) * k, 1.35); g = Math.min((g + (c - g) * t) * k, 1.35); b = Math.min((b + (c - b) * t) * k, 1.35); }
-        G.c.push(r * q.cor.r, g * q.cor.g, b * q.cor.b);
+        const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i); G.p.push(X, Y, Z); G.u.push(u.getX(i), u.getY(i)); let r = 1, g = 1, b = 1; const pw = [0, 0, 0];
+        if (!q.brilha) { const f = .95 + ny * .2; r = this.amb.r * f; g = this.amb.g * f; b = this.amb.b * f; for (const l of this.luzes) { const dx = l.x - X, dy = l.y - Y, dz = l.z - Z, d = Math.hypot(dx, dy, dz); if (d > l.alc || d < .01) continue; const nl = Math.max(0, (dx * nx + dy * ny + dz * nz) / d); if (w.raio(X + nx * .03, Y + ny * .03, Z + nz * .03, dx / d, dy / d, dz / d, d) < d - .3) continue; const k = (1 - d / l.alc) ** 1.3 * (nl * .8 + .25); if (l.g !== undefined) { pw[l.g] += k * q.ganho; continue; } r += l.c.r * k; g += l.c.g * k; b += l.c.b * k; } const c = (r + g + b) / 3, t = q.neutro, k = q.ganho; r = Math.min((r + (c - r) * t) * k, 1.35); g = Math.min((g + (c - g) * t) * k, 1.35); b = Math.min((b + (c - b) * t) * k, 1.35); }
+        G.c.push(r * q.cor.r, g * q.cor.g, b * q.cor.b); G.w.push(...pw); G.o.push(q.cor.r, q.cor.g, q.cor.b);
       }
       const ix = q.g.index; if (ix) for (let i = 0; i < ix.count; i++) G.i.push(base + ix.getX(i)); else for (let i = 0; i < p.count; i++) G.i.push(base + i); q.g.dispose();
     }
@@ -78,7 +82,7 @@ export class Mapa {
   monta() {
     const grupos = {}, P = [0, 0, 0], N = [0, 0, 0], m = this.mundo;
     for (const q of this.caixas) {
-      const G = grupos[q.tex] || (grupos[q.tex] = { p: [], u: [], c: [], i: [] });
+      const G = grupos[q.tex] || (grupos[q.tex] = { p: [], u: [], c: [], i: [], w: [], o: [] });
       const min = [q.x - q.w / 2, q.y0, q.z - q.d / 2], tam = [q.w, q.h, q.d];
       for (const [e, s] of FACES) {
         if (e === 1 && s < 0 && q.y0 <= .01) continue;
@@ -88,8 +92,8 @@ export class Mapa {
           P[e] = min[e] + (s > 0 ? tam[e] : 0); P[a] = min[a] + tam[a] * i / na; P[b] = min[b] + tam[b] * j / nb;
           G.p.push(P[0], P[1], P[2]);
           if (q.tex === 'caixote') G.u.push(i / na, j / nb); else if (e === 1) G.u.push(P[0] / um, P[2] / um); else if (e === 0) G.u.push(P[2] / um, P[1] / um); else G.u.push(P[0] / um, P[1] / um);
-          let r = this.amb.r, g = this.amb.g, bl = this.amb.b;
-          if (q.brilha) r = g = bl = 1; else {
+          let r = this.amb.r, g = this.amb.g, bl = this.amb.b; const pw = [0, 0, 0];
+          if (q.brilha) { r = g = bl = 1; const l = this.luzes.find(l => l.g !== undefined && Math.hypot(l.x - q.x, l.y - q.y0, l.z - q.z) < 1.6); if (l) { r = g = bl = .12; pw[l.g] = .9 / Math.max(l.c.r, l.c.g, l.c.b); } } else {
             const f = e === 1 ? (s > 0 ? 1 : .7) : e === 0 ? .85 : .95; r *= f; g *= f; bl *= f;
             // recua um pouco para dentro da face: evita luz vazando pelas quinas
             const ox = P[0] + N[0] * .05 - (P[0] - q.x) * .02, oy = P[1] + N[1] * .05 - (e === 1 ? 0 : (P[1] - q.y0 - q.h / 2) * .02), oz = P[2] + N[2] * .05 - (P[2] - q.z) * .02;
@@ -97,10 +101,10 @@ export class Mapa {
               const dx = l.x - ox, dy = l.y - oy, dz = l.z - oz, d = Math.hypot(dx, dy, dz); if (d > l.alc) continue;
               const nl = (dx * N[0] + dy * N[1] + dz * N[2]) / d; if (nl <= 0) continue;
               if (m.raio(ox, oy, oz, dx / d, dy / d, dz / d, d) < d - .3) continue;
-              const k = (1 - d / l.alc) ** 1.3 * (nl * .7 + .3); r += l.c.r * k; g += l.c.g * k; bl += l.c.b * k;
+              const k = (1 - d / l.alc) ** 1.3 * (nl * .7 + .3); if (l.g !== undefined) { pw[l.g] += k; continue; } r += l.c.r * k; g += l.c.g * k; bl += l.c.b * k;
             }
           }
-          G.c.push(r * q.cor.r, g * q.cor.g, bl * q.cor.b);
+          G.c.push(r * q.cor.r, g * q.cor.g, bl * q.cor.b); G.w.push(...pw); G.o.push(q.cor.r, q.cor.g, q.cor.b);
         }
         for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) { const v = base + i * (nb + 1) + j; s > 0 ? G.i.push(v, v + nb + 1, v + 1, v + 1, v + nb + 1, v + nb + 2) : G.i.push(v, v + 1, v + nb + 1, v + 1, v + nb + 2, v + nb + 1); }
       }
@@ -108,10 +112,10 @@ export class Mapa {
     this.montaPecas(grupos);
     for (const k in grupos) {
       const q = grupos[k], g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(q.c, 3)); g.setIndex(q.i);
-      const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: textura(k), vertexColors: true })); o.matrixAutoUpdate = false; this.cena.add(o);
+      g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(q.c, 3)); g.setAttribute('pisca', new THREE.Float32BufferAttribute(q.w, 3)); g.setAttribute('tom', new THREE.Float32BufferAttribute(q.o, 3)); g.setIndex(q.i);
+      const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: textura(k), vertexColors: true })), chove = this.clima === 'chuva' && ['asfalto', 'concreto', 'terra'].includes(k); o.material.userData = { mapa: 1, molha: chove ? 1 : 0 }; if (chove) this.pisos.push(o); o.matrixAutoUpdate = false; this.cena.add(o);
     }
-    this.caixas = null; return this;
+    this.caixas = null; clima(this); return this;
   }
   // põe um modelo pronto, tingido pela luz do lugar
   poe(modelo, x, y, z, ry = 0, esc = 1, colide) {
@@ -148,26 +152,26 @@ export class Mapa {
   }
   // céu em foto: uma esfera que acompanha a câmera
   ceuFoto(k, giro = 0, raio = 85) {
-    if (!REC.tex || !REC.tex[k]) return false; const o = new THREE.Mesh(new THREE.SphereGeometry(raio, 32, 20), new THREE.MeshBasicMaterial({ map: textura(k), side: THREE.BackSide, fog: false, depthWrite: false }));
+    if (!REC.tex || !REC.tex[k]) return false; const o = new THREE.Mesh(new THREE.SphereGeometry(raio, 32, 20), new THREE.MeshBasicMaterial({ map: textura(k), side: THREE.BackSide, fog: false, depthWrite: false })); this.ceuM = o.material; o.material.color.setScalar(this.ceuB || 1);
     o.rotation.y = giro; o.renderOrder = 1; o.frustumCulled = false; o.onBeforeRender = (r, c, cam) => { o.position.setFromMatrixPosition(cam.matrixWorld); o.updateMatrixWorld(); }; this.cena.add(o); return true;
   }
   // pinheiros em volta do muro: a fileira da frente são dois planos cruzados, as de trás são um só, virado para o mapa
   mata() {
     const f = REC.tex && REC.tex.arvore; if (!f) return false; const L = f.naturalWidth / f.naturalHeight, a = new THREE.PlaneGeometry(L, 1).translate(0, .5, 0), b = a.clone().rotateY(Math.PI / 2), g = new THREE.BufferGeometry(), n = a.attributes.position.count;
     for (const k of ['position', 'uv']) g.setAttribute(k, new THREE.Float32BufferAttribute([...a.attributes[k].array, ...b.attributes[k].array], k === 'uv' ? 2 : 3)); g.setIndex([...a.index.array, ...[...b.index.array].map(i => i + n)]);
-    const N = 87, mat = new THREE.MeshBasicMaterial({ map: textura('arvore'), alphaTest: .4, side: 2 }), I = [new THREE.InstancedMesh(g, mat, N / 3), new THREE.InstancedMesh(a, mat, N / 3 * 2)], q_ = [0, 0], d = new THREE.Object3D(), c = new THREE.Color();
+    const N = 87, mat = new THREE.MeshBasicMaterial({ map: textura('arvore'), alphaTest: .4, side: 2 }), esc = this.mataK || 1, I = [new THREE.InstancedMesh(g, mat, N / 3), new THREE.InstancedMesh(a, mat, N / 3 * 2)], q_ = [0, 0], d = new THREE.Object3D(), c = new THREE.Color();
     for (let i = 0; i < N; i++) {
       const fila = i % 3, t = fila ? 1 : 0, w = (i + fila * .33) / N * 6.283, q = Math.max(Math.abs(Math.cos(w)), Math.abs(Math.sin(w))), r = (29 + fila * 5.5 + i * 7 % 5 * .5) / q, alt = 10.5 + i * 13 % 7 * .8 + fila * 1.6, k = .8 - fila * .2 + i % 4 * .05;
-      d.position.set(Math.cos(w) * r, -.35, Math.sin(w) * r); d.rotation.y = t ? Math.PI / 2 - w + (i % 5 - 2) * .12 : i * 1.9; d.scale.set(i % 2 ? alt : -alt, alt, alt); d.updateMatrix(); I[t].setMatrixAt(q_[t], d.matrix); I[t].setColorAt(q_[t]++, c.setRGB(k * .86, k * .95, k));
+      d.position.set(Math.cos(w) * r, -.35, Math.sin(w) * r); d.rotation.y = t ? Math.PI / 2 - w + (i % 5 - 2) * .12 : i * 1.9; d.scale.set(i % 2 ? alt : -alt, alt, alt); d.updateMatrix(); I[t].setMatrixAt(q_[t], d.matrix); I[t].setColorAt(q_[t]++, c.setRGB(k * .86 * esc, k * .95 * esc, k * esc));
     }
     for (const m of I) { m.frustumCulled = false; this.cena.add(m); } return true;
   }
-  descarta() { this.cena.traverse(o => { if (o.geometry && !o.userData.fica) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
+  descarta() { if (this.altura) this.altura.dispose();  this.cena.traverse(o => { if (o.geometry && !o.userData.fica) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
 }
 
 /* ---------- O POSTO ---------- */
 function posto(R) {
-  const m = new Mapa('posto', 25, 23, 0x465468); m.ceu = 0x0f141c; m.nevoa = [16, 74]; m.som = 'floresta';
+  const m = new Mapa('posto', 25, 23, 0x262e3b); m.clima = 'chuva'; m.ceuB = .7; m.mataK = .5; m.ceu = 0x0f141c; m.nevoa = [16, 74]; m.som = 'chuva';
   m.luz(0, 4.1, 7, 0xffd9a0, 1.25, 14); m.luz(-6, 4.1, 7, 0xffd9a0, .8, 11); m.luz(6, 4.1, 7, 0xffd9a0, .8, 11);
   m.luz(-4, 3, -9.5, 0xd8ffe4, .9, 9); m.luz(4, 3, -9.5, 0xd8ffe4, .9, 9); m.luz(0, 3, -16.5, 0xff9a60, .8, 9);
   m.luz(-19, 5.4, -1, 0xffb060, 1.1, 13); m.luz(19, 5.4, 2, 0xffb060, 1.1, 13); m.luz(-14, 5.4, 18, 0xffb060, .8, 11); m.luz(15, 5.4, 18, 0xffb060, .8, 11); m.luz(18.5, 3, -15, 0xfff0c0, 1, 9); m.luz(-18, 3.8, -15, 0x80b0ff, .8, 9);
@@ -201,7 +205,7 @@ function posto(R) {
   // proteção espalhada
   for (const [x, z, w, d, h, t] of [[-12, 1, 3.4, .5, 1.1, 'concreto'], [12, -2.5, 3.4, .5, 1.1, 'concreto'], [-1, 16, 4, .5, 1.1, 'concreto'], [-19, 8, .5, 3.6, 1.1, 'concreto'], [20.5, 8, 1.3, 1.3, 1.3, 'caixote'], [20.5, 9.4, 1.3, 1.3, 1.3, 'caixote'], [-21.5, -7, 2.6, 1.4, 1.4, 'metal'], [11, 19.5, 1.3, 1.3, 1.3, 'caixote'], [12.3, 19.5, 1.3, 1.3, 1.3, 'caixote'], [11.6, 19.5, 1.2, 1.2, 1.3, 'caixote'], [-22, 19, 1.4, 1.4, 1.4, 'caixote'], [0, -21.4, 1.3, 1.3, 1.3, 'caixote'], [-10.5, -9, .8, .8, 1.1, 'metal']]) m.caixa(x, z, w, d, t === 'caixote' && x === 11.6 ? 1.3 : 0, h, t);
   for (const [x, z] of [[-19, -1], [19, 2], [-14, 18], [15, 18]]) { m.caixa(x, z, .22, .22, 0, 5.4, 'metal'); m.caixa(x, z, .9, .4, 5.4, .2, 'liso', { cor: 0xffd9a0, brilha: 1, solido: false }); }
-  m.monta();
+  m.pisca([15, 5.4, 18, 'falha'], [6, 4.1, 7, 'falha'], [0, 3, -16.5, 'falha']); m.monta();
   const C = R.cenario;
   if (!m.auto('hatch', 13.5, 9)) m.poe(C.perua, 13.5, 0, 9, 0, 1, [2.2, 4.8, 1.35]);
   if (!m.auto('picape', -14, 11.5, 3)) m.poe(C.carros[0], -14, 0, 11.5, 0, 1, [4.2, 2, 1.3]);
@@ -221,7 +225,7 @@ function posto(R) {
 
 /* ---------- A NAVE ---------- */
 function nave(R) {
-  const m = new Mapa('nave', 21, 25, 0x465264); m.ceu = 0x02030a; m.nevoa = [16, 60]; m.som = 'zumbido';
+  const m = new Mapa('nave', 21, 25, 0x272e39); m.poeira = 260; m.ceu = 0x02030a; m.nevoa = [16, 60]; m.som = 'zumbido';
   for (const z of [-20, -10, 10, 20]) m.luz(0, 3.6, z, 0xaaffee, .8, 10); m.luz(0, 2.4, 0, 0x40e0ff, 1.2, 10);
   for (const [x, z, c] of [[-12, 16.5, 0xffe0b0], [12, 16.5, 0xffc880], [-12, 0, 0xbbccff], [12, 0, 0x90ff90], [-12, -16.5, 0xffffff], [12, -16.5, 0xff4028]]) { m.luz(x - 4, 3.6, z, c, .98, 11.5); m.luz(x + 4, 3.6, z, c, .98, 11.5); }
   m.caixa(0, 0, 42, 50, -.2, .2, 'chao', { solido: false }); m.caixa(0, 0, 42, 50, 4, .2, 'teto');
@@ -255,7 +259,7 @@ function nave(R) {
   for (let z = -23; z <= -11; z += .8) if (Math.abs(z + 17) > 1.3) m.caixa(14, z, .1, .1, 0, 4, 'liso', { cor: 0x99a4ae }); m.caixa(9, -21, 2.4, 1.2, 0, 1, 'metal'); if (F3) MV.cama(m, 19.65, -12, Math.PI); else m.caixa(18, -12, 3, 1.4, 0, .6, 'metal'); m.caixa(9, -12, 1.3, 1.3, 0, 1.3, 'caixote');
   if (REC.tex && REC.tex.sangue) for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: textura('sangue'), color: 0x8a7070, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })); o.position.set(9 + i * 1.2, .012 + i * .001, -14 - i * 5 % 8); o.rotation.y = i * 2.3; o.scale.setScalar(1 + i * 7 % 5 * .22); m.cena.add(o); }
   else for (let i = 0; i < 9; i++) m.caixa(9 + i * 1.2, -14 - i * 5 % 8, .9, .6, .005, .012, 'liso', { cor: 0x6a0c08, solido: false });
-  m.monta(); if (F3) MV.bolhas(m);
+  m.pisca([16, 3.6, -16.5, 'falha'], [0, 3.6, -10, 'falha'], [-8, 3.6, 0, 'falha']); m.monta(); if (F3) MV.bolhas(m);
   if (m.ceuFoto('ceu_nave', .6, 200)) {
     m.planeta('planeta_marte', 13, 6, -88, 17, [-.75, .35, .55], [1, .55, .32], .012, .42); const s_ = m.planeta('planeta_saturno', -9, 6, 92, 9, [.8, .4, -.5], [1, .85, .6], .02, 0);
     const an = new THREE.RingGeometry(1.28, 2.35, 96, 1), p = an.attributes.position, u = an.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, (Math.hypot(p.getX(i), p.getY(i)) - 1.28) / 1.07, .5);

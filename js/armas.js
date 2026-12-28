@@ -1,4 +1,5 @@
 // Modelos das armas, itens no chão e efeitos (balas, faíscas, sangue).
+import { flash } from './luz.js';
 import { V, ITENS } from './config.js';
 import { R } from './recursos.js';
 import { tom, ruido } from './som.js';
@@ -126,7 +127,7 @@ export class Efeitos {
   add(o, dur, v) { if (this.v.length > 160) this.tira(0); this.cena.add(o); this.v.push({ o, t: 0, dur, v }); }
   tira(i) { this.cena.remove(this.v[i].o); if (this.v[i].cresce) this.v[i].o.material.dispose(); this.v.splice(i, 1); }
   traco(a, b) { const d = a.distanceTo(b); if (d < 1) return; const m = new THREE.Mesh(this.gB, this.mB); m.position.copy(a); m.lookAt(b); m.scale.z = d; this.add(m, .06); }
-  fogo(p) { const m = new THREE.Mesh(this.clarao, this.mF); m.position.copy(p); m.rotation.set(Math.random() * 3, Math.random() * 3, 0); this.add(m, .05); }
+  fogo(p) { flash(p, 1.5); const m = new THREE.Mesh(this.clarao, this.mF); m.position.copy(p); m.rotation.set(Math.random() * 3, Math.random() * 3, 0); this.add(m, .05); }
   cubos(p, n, mt, f) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(this.gC, mt); m.position.copy(p); m.scale.setScalar(.5 + Math.random()); this.add(m, .5 + Math.random() * .4, V((Math.random() - .5) * f, Math.random() * f * .7, (Math.random() - .5) * f)); } }
   lava(p, n = 6, f = 4) { this.mL = this.mL || new THREE.MeshBasicMaterial({ color: 0xff7a20 }); this.mR = this.mR || new THREE.MeshLambertMaterial({ color: 0x5a3a30 }); this.cubos(p, n >> 1, this.mL, f); this.cubos(p, n - (n >> 1), this.mR, f); }
   gosma(p, n = 8, f = 4) { this.mG = this.mG || new THREE.MeshBasicMaterial({ color: 0x8fe02c }); this.cubos(p, n, this.mG, f); }
@@ -134,6 +135,7 @@ export class Efeitos {
   granada(id, o, v, a) { const m = modeloGranada(); m.scale.setScalar(1.35); m.position.set(...o); this.cena.add(m); this.gran.set(id, { m, g: { x: o[0], y: o[1], z: o[2], vx: v[0], vy: v[1], vz: v[2], a }, t: 0, s: 0 }); }
   moveGranadas(dt) { for (const [id, q] of this.gran) { q.t += dt; q.s -= dt; for (let i = 0; i < 3; i++) if (this.mapa && passo(this.mapa.mundo, q.g, dt / 3) && q.s <= 0) { q.s = .12; tom(1500, .05, .22, 'triangle', q.g, 700); ruido(.04, .25, 2200, 'bandpass', q.g); } const v = Math.hypot(q.g.vx, q.g.vy, q.g.vz); q.m.position.set(q.g.x, q.g.y, q.g.z); q.m.rotation.x += dt * v * 1.6; q.m.rotation.z += dt * v * .9; if (q.g.a === 5 && Math.random() < dt * 30) this.fumo(q.m.position, .14, .5, .35); if (q.t > 5) { this.cena.remove(q.m); this.gran.delete(id); } } }
   explode(id, p, raio) {
+    flash(V(p[0], p[1] + .8, p[2]), 3.2, .5);
     const q = this.gran.get(id); if (q) { this.cena.remove(q.m); this.gran.delete(id); }
     if (!this.tE) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, r = Math.random() * 30, x = 64 + Math.cos(a) * r, y = 64 + Math.sin(a) * r, k = 14 + Math.random() * 20, d = g.createRadialGradient(x, y, 0, x, y, k); d.addColorStop(0, '#fff3b0'); d.addColorStop(.35, '#ffb02ac0'); d.addColorStop(.7, '#e0480870'); d.addColorStop(1, '#40080000'); g.fillStyle = d; g.fillRect(0, 0, 128, 128); } this.tE = new THREE.CanvasTexture(c); }
     const P = V(...p), bola = (x, y, z, tam, dur, op) => { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tE, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: op, rotation: Math.random() * 6.28, fog: false })); o.position.set(x, y, z); o.scale.setScalar(tam); this.add(o, dur); Object.assign(this.v[this.v.length - 1], { cresce: tam, op }); };

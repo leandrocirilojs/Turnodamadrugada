@@ -1,12 +1,12 @@
 // Junta tudo: carrega, cria ou entra na sala, controla o seu soldado e desenha.
 import { cfg, V, VERSAO, ARMAS, ITENS, CORES, MAPAS, VEL_ANDA, VEL_CORRE, PULO, GRAVIDADE, OLHO, VIDA, RENASCE, MONSTROS, limita, angulo, direcao } from './config.js';
-import { R, carrega } from './recursos.js'; import { criaMapa } from './mapas.js'; import { Soldado } from './soldado.js'; import { Monstro, temMonstros } from './monstros.js'; import { CAPS, OBJ, libera } from './historia.js'; import { vidaMax, maxGran, tempoRecarga, passada, preco, PRECO_ARMA, carteira, guardaCarteira } from './melhorias.js'; import { Efeitos, modeloArma, modeloItem, marco } from './armas.js';
+import * as Luz from './luz.js'; import { R, carrega } from './recursos.js'; import { criaMapa } from './mapas.js'; import { Soldado } from './soldado.js'; import { Monstro, temMonstros } from './monstros.js'; import { CAPS, OBJ, libera } from './historia.js'; import { vidaMax, maxGran, tempoRecarga, passada, preco, PRECO_ARMA, carteira, guardaCarteira } from './melhorias.js'; import { Efeitos, modeloArma, modeloItem, marco } from './armas.js';
 import { Anfitriao, Visitante, relogio, limpaCodigo } from './rede.js'; import { Servidor } from './servidor.js'; import { ent, anda, prepara, solta, toque, sensibilidade } from './controles.js';
 import * as H from './hud.js'; import * as T from './telas.js'; import * as Som from './som.js';
 const $ = i => document.getElementById(i), S = Som.S;
 
 /* ---------- cena ---------- */
-const tela = new THREE.WebGLRenderer({ canvas: $('v'), powerPreference: 'high-performance' }), cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, .05, 200); cena.add(cam); cena.fog = new THREE.Fog(0, 10, 60);
+const tela = new THREE.WebGLRenderer({ canvas: $('v'), powerPreference: 'high-performance' }), cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, .1, 200); cena.add(cam); cena.fog = new THREE.Fog(0, 10, 60);
 cena.add(new THREE.AmbientLight(0xffffff, .62)); { const s = new THREE.DirectionalLight(0xffffff, .55); s.position.set(.6, 1, .4); cena.add(s); }
 const fx = new Efeitos(cena), visor = new THREE.Group(); cam.add(visor); let visorArma = -1, mapa = null, itens = [];
 function usaMapa(id) {
@@ -130,7 +130,7 @@ const pv = V(); function apontaAlvo() {
 function foraDoJogo() { solta(); pausado = false; document.body.classList.add('fora'); H.placar(false); }
 function pausa(alterna) { if (fase !== 'jogo') return; if (lojaOn) { if (alterna) fechaLoja(); return; } if (pausado) { if (alterna) volta(); return; } pausado = true; solta(); T.pausa(volta); } function volta() { pausado = false; T.some(); }
 // manda a minha posição 20 vezes por segundo
-function meuPasso() { if (fase === 'jogo' && L.vivo) envia({ t: 'p', n: L.n, p: [L.x, L.y, L.z, L.yaw, L.pitch, (L.ar ? 1 : 0) | (L.rec > 0 ? 2 : 0), L.arma].map(v => Math.round(v * 100) / 100) }, true); }
+function meuPasso() { if (fase === 'jogo' && L.vivo) envia({ t: 'p', n: L.n, p: [L.x, L.y, L.z, L.yaw, L.pitch, (L.ar ? 1 : 0) | (L.rec > 0 ? 2 : 0) | (lanterna ? 4 : 0), L.arma].map(v => Math.round(v * 100) / 100) }, true); }
 
 /* ---------- mira e tiro ---------- */
 const PARTES = [[1.66, .18, 1], [1.38, .3, 0], [1.05, .3, 0], [.7, .27, 0], [.35, .25, 0]];
@@ -157,7 +157,7 @@ function atira() {
     const t = mapa.mundo.raio(o.x, o.y, o.z, v.x, v.y, v.z, Math.min(A.alc, dist + 3)), h = noAlvo(o, v, t), b = o.clone().addScaledVector(v, h ? h.t : t); fim.push([b.x, b.y, b.z].map(n => +n.toFixed(2))); fx.traco(boca, b);
     if (h) { const c = ac.get(h.q.id) || [0, 0]; c[h.cab]++; ac.set(h.q.id, c); } else if (t < A.alc) impacto(b, A.balas < 3 || i < 3);
   }
-  if (ter()) { fx.fogo(boca); fx.fumo(boca, .35, .6, .3); } else fx.fumo(o.clone().addScaledVector(base, 1.5).add(V(0, -.12, 0)), .4, .7, .22); S.tiro(L.arma); const q = js.get(eu); if (q && q.s) q.s.atira(); solta1(q, L.arma); L.abre = Math.min(.05, L.abre + A.coice * .7); L.pitch = limita(L.pitch + A.coice, -1.35, 1.2); L.coice = 1; tremor = Math.max(tremor, A.coice * .8); if (cfg.vib && toque() && navigator.vibrate) navigator.vibrate(12);
+  Luz.flash(boca, 1.5); if (ter()) { fx.fogo(boca); fx.fumo(boca, .35, .6, .3); } else fx.fumo(o.clone().addScaledVector(base, 1.5).add(V(0, -.12, 0)), .4, .7, .22); S.tiro(L.arma); const q = js.get(eu); if (q && q.s) q.s.atira(); solta1(q, L.arma); L.abre = Math.min(.05, L.abre + A.coice * .7); L.pitch = limita(L.pitch + A.coice, -1.35, 1.2); L.coice = 1; tremor = Math.max(tremor, A.coice * .8); if (cfg.vib && toque() && navigator.vibrate) navigator.vibrate(12);
   if (L.arma !== 5) envia({ t: 'tiro', a: L.arma, o: [boca.x, boca.y, boca.z].map(n => +n.toFixed(2)), f: fim, h: [...ac].map(([id, c]) => [id, ...c]) }); if (!L.mun[L.arma]) recarrega();
 }
 function jogaGranada() {
@@ -167,7 +167,7 @@ function recarrega() { const A = ARMAS[L.arma]; if (L.rec > 0 || L.mun[L.arma] >
 
 /* ---------- meu soldado ---------- */
 function controla(dt) {
-  L.cool -= dt; L.coolG = Math.max(0, (L.coolG || 0) - dt); if (ent.gran && !pausado) jogaGranada(); if (ent.mira && L.arma === 4 && L.rec <= 0) { L.zoom = L.zoom ? 0 : 1; S.bip(L.zoom ? 900 : 650); } if (L.arma !== 4) L.zoom = 0; L.abre = Math.max(0, L.abre - dt * .09); L.coice = Math.max(0, L.coice - dt * 6); if (L.rec > 0 && (L.rec -= dt) <= 0) { const A = ARMAS[L.arma], n = Math.min(A.pente - L.mun[L.arma], L.res[L.arma]); L.mun[L.arma] += n; L.res[L.arma] -= n; }
+  if (ent.luz) { lanterna = !lanterna; ent.luz = false; S.bip(lanterna ? 1100 : 800); }  L.cool -= dt; L.coolG = Math.max(0, (L.coolG || 0) - dt); if (ent.gran && !pausado) jogaGranada(); if (ent.mira && L.arma === 4 && L.rec <= 0) { L.zoom = L.zoom ? 0 : 1; S.bip(L.zoom ? 900 : 650); } if (L.arma !== 4) L.zoom = 0; L.abre = Math.max(0, L.abre - dt * .09); L.coice = Math.max(0, L.coice - dt * 6); if (L.rec > 0 && (L.rec -= dt) <= 0) { const A = ARMAS[L.arma], n = Math.min(A.pente - L.mun[L.arma], L.res[L.arma]); L.mun[L.arma] += n; L.res[L.arma] -= n; }
   L.yaw += ent.yaw; L.pitch = limita(L.pitch + ent.pitch, -1.35, 1.2); ent.yaw = ent.pitch = 0;
   if (ent.camera) cfg.terceira = +!cfg.terceira; if (ent.troca && L.esp) { const n = ent.troca === 'a' ? 0 : ent.troca === 'b' ? L.esp : L.arma ? 0 : L.esp; if (n !== L.arma) { L.arma = n; L.rec = 0; L.cool = .3; S.bip(500); } } if (ent.rec) recarrega();
   const a = pausado ? { x: 0, y: 0 } : anda(), M = mapa.mundo, mexe = Math.hypot(a.x, a.y), corre = a.corre && a.y > .1 && !ent.fogo, v = (corre ? VEL_CORRE : VEL_ANDA) * passada(L.up) * dt, s = Math.sin(L.yaw), c = Math.cos(L.yaw);
@@ -205,9 +205,12 @@ function visorPrimeira(t) {
   visor.visible = on && !png; if (visor.visible) { if (visorArma !== L.arma) { visorArma = L.arma; visor.clear(); const a = modeloArma(L.arma); a.rotation.y = Math.PI; a.scale.setScalar(1.05); const m = new THREE.MeshLambertMaterial({ color: 0x4a5238 }), p = new THREE.MeshLambertMaterial({ color: 0xb98a66 }); for (const [x, y, z, r] of [[.05, -.13, .2, .25], [-.1, -.12, -.06, -.35]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.09, .09, .4), m), h = new THREE.Mesh(new THREE.BoxGeometry(.075, .07, .1), p); b.position.set(x, y, z); b.rotation.y = r; h.position.z = -.23; b.add(h); visor.add(b); } visor.add(a); } visor.position.set(.17, -.19 + bal * .008 - (L.rec > 0 ? .16 : 0), -.42 + L.coice * .06); visor.rotation.x = L.coice * .08 - (L.rec > 0 ? .5 : 0); }
 }
 /* ---------- quadro ---------- */
-let ant = 0;
+let ant = 0, lanterna = true, nivel = matchMedia('(pointer:coarse)').matches ? 1 : 2, lento = 0, tN = 0;
+const qualidade = () => cfg.sombra < 0 ? nivel : cfg.sombra;
+// no automático, se o aparelho não acompanhar, baixa um nível
+function mede(ms) { if (cfg.sombra >= 0 || fase !== 'jogo' || document.hidden || ms > 400) return; tN++; if (ms > 38) lento++; if (tN >= 150) { if (lento > 90 && nivel > 0) nivel--; tN = lento = 0; } }
 function quadro(ms) {
-  requestAnimationFrame(quadro); const t = ms / 1000, dt = limita(t - ant, 0, .05); ant = t; if (!mapa) return;
+  requestAnimationFrame(quadro); const t = ms / 1000, real = t - ant, dt = limita(real, 0, .05); ant = t; mede(real * 1000); if (!mapa) return;
   if (tela.domElement.height !== cfg.res || Math.abs(cam.aspect - innerWidth / innerHeight) > .001) { tela.setSize(Math.round(cfg.res * innerWidth / innerHeight), cfg.res, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
   const jogo = fase === 'jogo' || fase === 'fim'; if (fase === 'jogo') { if (L.vivo) controla(dt); else { if (L.volta !== null) L.volta -= dt; H.contagem(L.volta === null && horda && horda.camp ? 'sem vidas: a equipe continua' : L.volta); ent.clique = ent.pulo = false; ent.yaw = ent.pitch = 0; } }
   const T0 = off === null ? 0 : ms - off - 110; // os outros são vistos 0,11 s atrás, para o movimento sair liso
@@ -226,7 +229,8 @@ function quadro(ms) {
   camera(dt, t); visorPrimeira(t); if (jogo) for (const q of js.values()) if (q.s && q.s.nome) { const k = limita(cam.position.distanceTo(q.s.g.position) / 8, 1, 3.2); q.s.nome.scale.set(1.5 * k, .28 * k, 1); q.s.nome.position.y = 2 + .12 * k; } fx.atualiza(dt, mapa); for (const f of mapa.anima) f(dt, t); itens.forEach((g, i) => { if (g.visible) { g.userData.n.rotation.y = t * 1.6 + i; g.userData.n.position.y = .9 + Math.sin(t * 2 + i) * .08; } });
   Som.ouvinte(L.x, L.z, L.yaw);
   if (fase === 'jogo') { { const on = intervalo() && !pausado; $('inter').classList.toggle('on', !!on); document.body.classList.toggle('pausaOnda', !!on); if (on) { const p = horda.prontos; const tx = p ? `PRONTO ${p.n}/${p.de}` : 'PRONTO'; if ($('bK').textContent !== tx) $('bK').textContent = tx; if (ent.loja) abreLoja(); if (ent.pronto) envia({ t: 'pronto' }); } ent.loja = ent.pronto = false; } apontaAlvo(); for (const g of marcos) if (g && g.userData.n) { g.userData.n.rotation.y = t * 1.8; g.userData.n.position.y = .95 + Math.sin(t * 2) * .07; } if (info) H.status(L, resta, js, eu, info.sala.abates, horda); if ((tAlvo -= dt) <= 0 && L.vivo) { tAlvo = .06; const d = direcao(L.yaw, L.pitch), o = cam.position, w = mapa.mundo.raio(o.x, o.y, o.z, d.x, d.y, d.z, 60); sobre = !!noAlvo(o, d, w); sensibilidade((sobre && toque() && cfg.ajuda ? .55 : 1) * (L.zoom ? .3 : 1)); } H.mira(5 + (ARMAS[L.arma].espalha + L.abre) * 260 + (L.mexe || 0) * 3, sobre); if ((mesaT -= dt) <= 0 || ent.placar !== mesaV) { mesaT = .4; mesaV = ent.placar; H.placar(ent.placar, js, eu, !!horda); } }
-  tela.render(cena, cam);
+  { const gente = [...js.values()].filter(q => q.s), eu_ = js.get(eu), ou = jogo ? gente.filter(q => q.id !== eu && q.vivo && (q.bot || q.fl & 4)).map(q => q.e).sort((a, b) => Math.hypot(a.x - L.x, a.z - L.z) - Math.hypot(b.x - L.x, b.z - L.z)) : [];
+    $('bN').classList.toggle('on', lanterna); Luz.quadro(tela, cena, cam, mapa, t, dt, { nivel: qualidade(), L, lig: lanterna && mapa.id !== 'marte', terceira: ter(), outros: mapa.id === 'marte' ? [] : ou, eu: eu_ && eu_.s && eu_.s.g, pessoas: [...gente, ...[...mons.values()].filter(q => q.s)].map(q => q.s.g), jogo, som: S.trovao }); }
 }
 let mesaV = false;
 function aplicar() { Som.volume(); $('v').style.filter = cfg.luz === 1 ? '' : `brightness(${cfg.luz})`; document.documentElement.style.setProperty('--z', cfg.botoes); document.body.classList.toggle('canhoto', !!cfg.canhoto); }

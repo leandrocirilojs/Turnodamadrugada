@@ -16,7 +16,7 @@ function sangue(m, lista) { if (!tem('sangue')) return; const mt = new THREE.Mes
 function arvores(m, lista) {
   const f = REC.tex && REC.tex.arvore; if (!f) return; const L = f.naturalWidth / f.naturalHeight, a = new THREE.PlaneGeometry(L, 1).translate(0, .5, 0), p = [], uv = [], ix = []; for (const r of [0, PI / 3, PI / 3]) { a.rotateY(r); const n = p.length / 3; p.push(...a.attributes.position.array); uv.push(...a.attributes.uv.array); ix.push(...[...a.index.array].map(i => i + n)); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); const mt = new THREE.MeshBasicMaterial({ map: textura('arvore'), alphaTest: .42, side: 2 }), I = new THREE.InstancedMesh(g, mt, lista.length), d = new THREE.Object3D();
-  mt.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n if (gl_FragCoord.w * 2.6 > 1.) discard;'); }; // galho colado na câmera some
+  mt.userData = { galho: 1 }; // galho colado na câmera some
   lista.forEach(([x, z, h_], i) => { const h = h_ * 1.32, l = m.amostra(x, 3, z); d.position.set(x, -.25, z); d.rotation.y = i * 1.7; d.scale.set(h, h, h); d.updateMatrix(); I.setMatrixAt(i, d.matrix); I.setColorAt(i, l.multiplyScalar(1.15)); m.mundo.bloco(x, z, .5, .5, 0, 4, false); }); I.frustumCulled = false; m.cena.add(I);
 }
 // telhado de duas águas sobre uma cabana (cumeeira ao longo de x)
@@ -28,7 +28,7 @@ const janelaCom = (c, l = 1.8) => [c, l, 1.05, 2.1];
 
 /* ---------- hospital ---------- */
 export function hospital() {
-  const m = new Mapa('hospital', 21, 21, 0x4a5458); m.ceu = 0x0b0f12; m.nevoa = [14, 52]; m.som = 'zumbido'; m.longe = 90; const H = 3.4, W = tem('hospital') ? 'hospital' : 'parede', F3 = MV.temMoveis(REC), L3 = LJ.temLoja(REC);
+  const m = new Mapa('hospital', 21, 21, 0x23292b); m.poeira = 520; m.ceuB = .6; m.mataK = .4; m.ceu = 0x0b0f12; m.nevoa = [14, 52]; m.som = 'zumbido'; m.longe = 90; const H = 3.4, W = tem('hospital') ? 'hospital' : 'parede', F3 = MV.temMoveis(REC), L3 = LJ.temLoja(REC);
   for (const [x, z, c, f] of [[0, 0, 0xd8ffe8, .9], [0, -13, 0xd8ffe8, .55], [0, 13, 0xff6040, .7], [-13, 0, 0xd8ffe8, .5], [13, 0, 0xd8ffe8, .5], [-16, -14, 0xe8fff0, .85], [-7, -10, 0xe8fff0, .8], [8, -16.5, 0xffffff, 1.05], [16, -16, 0xffffff, .7], [9, -7, 0x90ff90, .8], [17, -7, 0x90ff90, .7], [-14, 7, 0xffe0b0, .9], [-7, 15, 0xffe0b0, .75], [-16, 16, 0xffe0b0, .5], [7, 8, 0x9cc4ff, .8], [7, 16, 0x9cc4ff, .8], [17, 11, 0xffd090, .75]]) m.luz(x, 3, z, c, f, 11);
   m.caixa(0, 0, 42, 42, -.2, .2, 'piso', { solido: false, cor: 0xc8d2cc }); m.caixa(0, 0, 90, 90, -.32, .1, 'asfalto', { solido: false }); m.caixa(0, 0, 42.6, 42.6, H, .25, 'concreto', { cor: 0xb4bcb8 });
   for (const s of [-1, 1]) {
@@ -57,7 +57,7 @@ export function hospital() {
   if (F3) { MV.cama(m, -.9, -10.5, QP); MV.cama(m, 10.8, 1.25, 0); MV.cama(m, 1.05, 12.4, QP + .0); } m.caixa(-10.5, 1.4, 1, 1, 0, 1, 'caixote'); m.caixa(-1.4, 6.5, .8, .5, 0, .95, 'metal', { cor: 0xd0dce0 });
   if (F3) for (const [x, z] of [[0, 0], [0, -13], [0, 13], [-13, 0], [13, 0], [-16, -14], [-7, -10], [8, -13.5], [16, -13.5], [9, -7], [17, -7], [-14, 7], [-7, 15], [-16, 16], [7, 8], [7, 16], [17, 11]]) MV.painelLuz(m, x, H, z, 1.9, .5);
   for (const s of [-1, 1]) { placa(m, 'necro', 7, 2.95, 2.2 - .14, 1.5, PI); placa(m, 'cirurgia', 2.2 - .14, 2.95, -17, 1.4, -QP); placa(m, 'isolada', 2.2 - .14, 2.95, -7, 1.4, -QP); placa(m, 'emergencia', -2.2 + .14, 2.95, 7, 1.5, QP, 1); } placa(m, 'hospital', -12, 2.7, 2.2 + .14, 5.2, 0); placa(m, 'saida', 0, 2.8, 20.83, 1.6, PI, 1); placa(m, 'saida', 0, 2.8, -20.83, 1.6, 0, 1);
-  m.monta(); if (F3) MV.bolhas(m); m.mata(); m.ceuFoto('ceu_posto', 2);
+  m.pisca([0, 3, 0, 'falha'], [-14, 3, 7, 'falha'], [8, 3, -16.5, 'falha']); m.monta(); if (F3) MV.bolhas(m); m.mata(); m.ceuFoto('ceu_posto', 2);
   sangue(m, [[0, -4, 1.5], [.6, 8, 1.8], [7.5, -15.2, 1.6], [15, -15.3, 1.2], [6.2, 8.2, 1.4], [-9.6, -17, 1.3], [-12, 10, 1.5], [9, 12, 1.7], [-1, -16, 1.2], [15, -.6, 1.4], [6.4, 17, 1.2]]);
   m.nascer = [[-14.5, -8], [-4, -15], [4.2, -14], [17.5, -9.6], [-18, 10], [-5, 10.5], [4, 4.5], [4, 19.5], [17, 16], [-18.5, 0], [18.8, 0], [0, 19], [0, -19]];
   m.itens = [['fuzil', 12, 0, -14.2], ['escopeta', 17.5, 0, 13.5], ['escopeta', -18.2, 0, -7.2], ['vida', -8.6, 0, -14.5], ['vida', 0, 0, 0], ['vida', -15.5, 0, 4.4], ['vida', 5, 0, 12], ['fuzil', -12.5, 0, 19.2]];
@@ -66,8 +66,8 @@ export function hospital() {
 
 /* ---------- floresta ---------- */
 export function floresta() {
-  const m = new Mapa('floresta', 27, 27, 0x52627a); m.ceu = 0x0e151b; m.nevoa = [9, 52]; m.som = 'floresta'; m.longe = 90; const T = tem('toras') ? 'toras' : 'madeira', F3 = MV.temMoveis(REC), fg = [0, 1.1, 0];
-  m.luz(-22, 26, 18, 0xa4c4ff, 1.15, 110); m.luz(...fg, 0xff8a38, 1.5, 13); m.luz(-14, 2.3, -12, 0xffb060, 1, 9); m.luz(15, 2.3, 12, 0xffb060, 1, 9); m.luz(14, 3.9, -14, 0xffe0a0, .9, 11); m.luz(-14, 1.6, 14, 0x70ffb0, .45, 9);
+  const m = new Mapa('floresta', 27, 27, 0x2a3444); m.baixa = [.075, .55, 0x24313a]; m.ceuB = .7; m.mataK = .5; m.poeira = 120; m.ceu = 0x0e151b; m.nevoa = [9, 52]; m.som = 'floresta'; m.longe = 90; const T = tem('toras') ? 'toras' : 'madeira', F3 = MV.temMoveis(REC), fg = [0, 1.1, 0];
+  m.luz(-22, 26, 18, 0xa4c4ff, .8, 110); m.luz(...fg, 0xff8a38, 1.5, 13); m.luz(-14, 2.3, -12, 0xffb060, 1, 9); m.luz(15, 2.3, 12, 0xffb060, 1, 9); m.luz(14, 3.9, -14, 0xffe0a0, .9, 11); m.luz(-14, 1.6, 14, 0x70ffb0, .45, 9);
   m.caixa(0, 0, 110, 110, -.2, .2, tem('terra') ? 'terra' : 'areia', { solido: false });
   for (const s of [-1, 1]) for (const y of [.35, .85]) { m.caixa(0, s * 27.2, 54.6, .12, y, .2, 'madeira', { solido: false, cor: 0x8a7c6c }); m.caixa(s * 27.2, 0, .12, 54.6, y, .2, 'madeira', { solido: false, cor: 0x8a7c6c }); } for (let i = -27; i <= 27; i += 3) for (const s of [-1, 1]) { m.caixa(i, s * 27.2, .18, .18, 0, 1.3, 'madeira', { solido: false }); m.caixa(s * 27.2, i, .18, .18, 0, 1.3, 'madeira', { solido: false }); } for (const s of [-1, 1]) { m.mundo.bloco(0, s * 27.3, 55, .3, 0, 1.25); m.mundo.bloco(s * 27.3, 0, .3, 55, 0, 1.25); }
   // cabanas
@@ -85,7 +85,7 @@ export function floresta() {
   for (const [x, z] of [[4, -13], [5.3, -13], [22.5, 21], [-23.5, -22], [-3, 20.5], [23.5, -22.5]]) m.caixa(x, z, 1.25, 1.25, 0, 1.25, 'caixote');
   const pedras = [[6, 8, 1.2], [-8, 6, 1.3], [-5, 14, 1], [20, 3, 1.3], [-20, -4, 1.4], [3, -18, 1.3], [24, 24, 1.6], [-24, 23, 1.6], [22, -18, 1.2], [8, 21, 1.2]]; for (const [x, z, r] of pedras) m.mundo.bloco(x, z, r * 1.6, r * 1.6, 0, r * 1.1, false);
   placa(m, 'trilha', 0, 1.75, 24.55, 3, PI); placa(m, 'trilha', 0, 1.75, 24.66, 3, 0); for (const s of [-1, 1]) m.caixa(s * 1.3, 24.6, .14, .08, 0, 2, 'madeira'); m.caixa(0, 24.6, 3, .06, 1.53, .44, 'madeira', { solido: false });
-  m.monta();
+  m.pisca([...fg, 'fogo'], [-14, 2.3, -12, 'fogo'], [15, 2.3, 12, 'fogo']); m.monta();
   for (const [x, z, r] of pedras) { const l = m.amostra(x, 2, z), o = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), new THREE.MeshLambertMaterial({ map: textura('concreto'), color: l.multiplyScalar(.62).multiply(new THREE.Color(.9, .95, .88)), flatShading: true })); o.position.set(x, r * .35, z); o.scale.y = .8; o.rotation.set(x, z, r); m.cena.add(o); }
   m.auto('jipe', 9.5, -5.5, 1); m.auto('van', -9, 21.5, 1);
   arvores(m, [[-6, -8, 11], [6, -9, 12], [-3, 8, 10], [10, 7, 12], [-10, 2, 12.5], [-23, -9, 12], [-8.5, -19, 11], [0, -11.5, 12], [8, -21, 12.5], [19, -8, 11], [23.5, 5, 13], [6, 16, 12], [21, 18.5, 11.5], [12, 23.5, 12.5], [-1, 17, 11], [-23.5, 8.5, 12.5], [-7, 11, 11.5], [-17, 4.5, 11], [-21, 20.5, 12], [18, -21, 12], [4, 4.5, 9.5], [-17, -20, 12], [24, -13, 12.5], [13, 1.5, 11], [-12.5, -4, 11.5], [-24, -16, 12]]); m.mata(); m.ceuFoto('ceu_posto', .4);
@@ -100,7 +100,7 @@ export function floresta() {
 
 /* ---------- metrô ---------- */
 export function metro() {
-  const m = new Mapa('metro', 29, 13, 0x454d56); m.ceu = 0x05070a; m.nevoa = [16, 60]; m.som = 'zumbido'; const H = 5, W = tem('azulejo') ? 'azulejo' : 'parede', F3 = MV.temMoveis(REC), L3 = LJ.temLoja(REC);
+  const m = new Mapa('metro', 29, 13, 0x20252a); m.poeira = 560; m.ceu = 0x05070a; m.nevoa = [16, 60]; m.som = 'zumbido'; const H = 5, W = tem('azulejo') ? 'azulejo' : 'parede', F3 = MV.temMoveis(REC), L3 = LJ.temLoja(REC);
   for (const x of [-20, -7, 7, 20]) { m.luz(x, 4.4, 0, 0xe8f6ff, 1, 11); m.luz(x + 3, 4.2, -5.4, 0xd0e8ff, .5, 9); m.luz(x - 3, 4.2, 5.4, 0xd0e8ff, .5, 9); } for (const x of [-20, -13, -6, 1]) m.luz(x, 2.3, -9, 0xfff0c8, .62, 6.5); for (const x of [-1, 6, 13, 20]) m.luz(x, 2.3, 9, 0xfff0c8, .62, 6.5); m.luz(17, 3, -9.5, 0xff4a30, 1, 11); m.luz(-17, 3, 9.5, 0xff4a30, 1, 11);
   m.caixa(0, 0, 58, 26, -.2, .2, 'piso', { solido: false, cor: 0xa8b0b4 }); m.caixa(0, 0, 58.6, 26.6, H, .25, 'concreto', { cor: 0x9aa2a8 });
   for (const s of [-1, 1]) {
@@ -127,7 +127,7 @@ export function metro() {
   for (const [x, z, y] of [[8, -10, 0], [9.3, -10, 0], [8.6, -10, 1.25], [22, -11.5, 0], [-8, 10, 0], [-9.3, 10, 0], [-22, 11.5, 0], [13.5, -7.6, 0], [-13.5, 7.6, 0]]) m.caixa(x, z, 1.25, 1.25, y, 1.25, 'caixote'); if (F3) { for (const [x, r] of [[-26.2, 0], [26.2, PI]]) { MV.armario(m, x, r ? 12.55 : -12.55, 1.5, 2, .5, r, 'arm'); m.mundo.bloco(x, r ? 12.55 : -12.55, 1.5, .5, 0, 2); } }
   if (F3) for (const x of [-20, -7, 7, 20]) { MV.luminaria(m, x, H - .1, 0, 2.6); MV.luminaria(m, x + 3, H - .1, -5.6, 2.2); MV.luminaria(m, x - 3, H - .1, 5.6, 2.2); }
   for (const x of [-13, 13]) for (const r of [0, PI]) placa(m, 'estacao', x, 3.75, r ? -.035 : .035, 5.2, r, 1); for (const x of [-13, 13]) for (const d of [-2, 2]) m.caixa(x + d, 0, .06, .05, 4.1, .9, 'metal', { solido: false }); for (const x of [-10, 10]) for (const s of [-1, 1]) placa(m, 'estacao', x + s * 6, 2.9, s * 12.83, 6, s > 0 ? PI : 0); for (const [x, s] of [[13, -1], [-13, 1]]) placa(m, 'linha', x, 2.2, s * 12.83, 2.2, s > 0 ? PI : 0);
-  m.monta(); sangue(m, [[-10, -4.8, 1.6], [6, 2.4, 1.4], [-14, -9, 1.5], [12, 9, 1.6], [17, -9, 1.8], [-18, 5.6, 1.3], [20, 1.6, 1.4], [0, -5.6, 1.2]]);
+  m.pisca([-7, 4.4, 0, 'falha'], [20, 4.4, 0, 'falha'], [-20, 2.3, -9, 'falha']); m.monta(); sangue(m, [[-10, -4.8, 1.6], [6, 2.4, 1.4], [-14, -9, 1.5], [12, 9, 1.6], [17, -9, 1.8], [-18, 5.6, 1.3], [20, 1.6, 1.4], [0, -5.6, 1.2]]);
   m.nascer = [[-26, -5.5], [26, 5.5], [-26, 6], [26, -6], [-22, -9], [22, 9], [18, -11], [-18, 11], [0, 5.4], [0, -5.4], [-15, -2.6], [15, 2.6], [27, -10.5], [-27, 10.5]];
   m.itens = [['fuzil', 0, 0, -9], ['escopeta', 0, 0, 9], ['vida', -11.5, 0, 3], ['vida', 11.8, 0, -3], ['escopeta', 27.8, 2.24, 0], ['vida', -27.8, 2.24, 0], ['vida', 16, 0, -11], ['vida', -16, 0, 11.6]];
   m.camera = t => [V(Math.sin(t * .06) * 16, 2.8, 2.6 + Math.sin(t * .11)), V(Math.sin(t * .06 + .5) * 24, 1.8, -1)]; return m;

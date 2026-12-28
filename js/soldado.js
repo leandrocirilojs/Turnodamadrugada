@@ -1,4 +1,5 @@
 // O soldado: corpo 3D feito das fotos de frente, costas e lado, com esqueleto. Os braços se ajustam à arma que ele segura.
+import { projeta } from './luz.js';
 import { V, limita } from './config.js';
 import { R } from './recursos.js';
 import { modeloArma } from './armas.js';
@@ -40,13 +41,13 @@ export class Soldado {
     this.g = new THREE.Group(); this.g.rotation.order = 'YXZ'; this.g.add(m); if (nome) this.g.add(this.nome = etiqueta(nome, cor));
     const fm = new THREE.MeshBasicMaterial({ color: cor }), fx = (w, h, y, z) => { const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, .012), fm); f.position.set(0, y, z); tronco.add(f); }; fx(.2, .045, .27, -.311); fx(.13, .035, .375, .163); // faixas da cor: mochila e peito
     this.suporte = new THREE.Group(); mi.add(this.suporte); this.arma = -1; this.trocaArma(0);
-    const sb = new THREE.Mesh(new THREE.CircleGeometry(.4, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .45, depthWrite: false })); sb.position.y = .03; this.g.add(this.sombra = sb);
+    const sb = new THREE.Mesh(new THREE.CircleGeometry(.4, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .45, depthWrite: false })); sb.position.y = .03; sb.userData.manchaBase = 1; this.g.add(this.sombra = sb); projeta(this.g);
     this.ph = 0; this.amp = 0; this.queda = 0; this.coice = 0; this.tLuz = 0; this.solta_ = 0;
   }
-  trocaArma(i) { if (i === this.arma) return; this.arma = i; for (const m of this.mArma || []) m.dispose(); this.mArma = []; const ar = modeloArma(i); ar.traverse(q => { if (q.isMesh) { const l = [].concat(q.material).map(m => { const c = m.clone(); c.userData.c = m.color.clone(); this.mArma.push(c); return c; }); q.material = l.length > 1 ? l : l[0]; } }); this.suporte.clear(); this.suporte.add(ar); this.tLuz = 0; this.suporte.position.set(...PEGA[i].arma); this.maos(0); }
+  trocaArma(i) { if (i === this.arma) return; this.arma = i; for (const m of this.mArma || []) m.dispose(); this.mArma = []; const ar = modeloArma(i); ar.traverse(q => { if (q.isMesh) { const l = [].concat(q.material).map(m => { const c = m.clone(); c.userData.c = m.color.clone(); this.mArma.push(c); return c; }); q.material = l.length > 1 ? l : l[0]; } }); this.suporte.clear(); this.suporte.add(ar); projeta(ar); this.tLuz = 0; this.suporte.position.set(...PEGA[i].arma); this.maos(0); }
   maos(k) { const p = PEGA[this.arma]; braco(-1, this.o[4], this.o[6], V(...p.dir)); braco(1, this.o[5], this.o[7], V(...p.esq).add(V(k * .05, -k * .2, -k * .26))); } // k = 1: mão esquerda buscando o pente
   atira() { this.coice = 1; }
-  luz(mapa_) { const l = mapa_.amostra(this.g.position.x, this.g.position.y + 1.4, this.g.position.z); this.mat.color.copy(l).multiplyScalar(1.55); this.mat.color.multiply(new THREE.Color(1, 1, 1).lerp(this.cor, .22)); for (const m of this.mArma) m.color.copy(m.userData.c).multiply(l).multiplyScalar(1.35); }
+  luz(mapa_) { const l = mapa_.amostra(this.g.position.x, this.g.position.y + 1.4, this.g.position.z); this.mat.color.copy(l).lerp(new THREE.Color(1, 1, 1).multiplyScalar((l.r + l.g + l.b) / 3), .4).multiplyScalar(1.45); this.mat.color.multiply(new THREE.Color(1, 1, 1).lerp(this.cor, .22)); for (const m of this.mArma) m.color.copy(m.userData.c).multiply(l).multiplyScalar(1.35); }
   atualiza(dt, e, mapa_) { // e: {x,y,z,yaw,pitch,vivo,ar,rec}
     const g = this.g, dx = e.x - g.position.x, dz = e.z - g.position.z, vel = Math.min(8, Math.hypot(dx, dz) / Math.max(dt, .004)); g.position.set(e.x, e.y, e.z); g.rotation.y = e.yaw;
     const frente = dx * Math.sin(e.yaw) + dz * Math.cos(e.yaw) < -.001 ? -1 : 1, alvo = e.vivo ? (vel > 4.6 ? .85 : vel > .4 ? .5 : 0) : 0;
