@@ -23,7 +23,7 @@ export const ARMAS = [
   { id: 'fuzil',    nome: 'FUZIL',    dano: 17, cab: 1.8, int: .11, pente: 30, reserva: 90,       recarga: 1.8,  espalha: .018, balas: 1, auto: true,  alc: 70, coice: .008, fogoY: 0 },
   { id: 'smg',      nome: 'SUBMETRALHADORA', dano: 12, cab: 1.7, int: .072, pente: 35, reserva: 140, recarga: 1.5, espalha: .027, balas: 1, auto: true, alc: 50, coice: .005, fogoY: 0 },
   { id: 'rifle',    nome: 'RIFLE',    dano: 95, cab: 2.3, int: 1.2, pente: 5,  reserva: 20,       recarga: 2.3,  espalha: .0008, semMira: .035, balas: 1, auto: false, alc: 120, coice: .045, fogoY: 0 },
-  { id: 'lanca',    nome: 'LANÇA-GRANADAS', dano: 125, cab: 1, int: .85, pente: 6, reserva: 6,    recarga: 2.8,  espalha: .004, balas: 1, auto: false, alc: 90, coice: .05, fogoY: 0 },
+  { id: 'lanca',    nome: 'LANÇA-GRANADAS', dano: 125, cab: 1, int: .85, pente: 6, reserva: 6,    recarga: 3,  espalha: .004, balas: 1, auto: false, alc: 90, coice: .05, fogoY: 0 },
   { id: 'granada',  nome: 'GRANADA',  dano: 170, cab: 1, int: .7, pente: 4,  reserva: 0,         recarga: 1,    espalha: 0, balas: 0, auto: false, alc: 60, coice: 0 }, // só para o placar e o registro de mortes
 ];
 export const ITENS = {
