@@ -34,7 +34,7 @@ function abreLoja() { if (!intervalo()) return; if (!lojaOn && pausado) return; 
 function fechaLoja() { if (!lojaOn) return; lojaOn = false; volta(); }
 
 /* ---------- entrar e sair ---------- */
-function abreServidor(sala, net) { rede = net; srv = new Servidor((id, m, v) => { if (id === null || id === 0) trata(m); if (rede && id !== 0) rede.envia(id, m, v); }, sala); let t = performance.now(), n = 0; para = relogio(50, () => { const a = performance.now(), dt = Math.min(.25, (a - t) / 1000); t = a; meuPasso(); srv && srv.tick(dt); if (rede && ++n % 40 === 0) rede.confere(); }); srv.recebe(0, { t: 'oi', v: VERSAO, nome: cfg.nome || 'Soldado', cor: cfg.cor, perm: perm() }); srv.ajustaBots(); srv.avisa(); }
+function abreServidor(sala, net) { rede = net; srv = new Servidor((id, m, v) => { if (id === null || id === 0) trata(m); if (rede && id !== 0) rede.envia(id, m, v); }, sala); let t = performance.now(), n = 0; para = relogio(50, () => { const a = performance.now(), dt = Math.min(.25, (a - t) / 1000); t = a; meuPasso(); if (srv && !(pausado && parado())) srv.tick(dt); if (rede && ++n % 40 === 0) rede.confere(); }); srv.recebe(0, { t: 'oi', v: VERSAO, nome: cfg.nome || 'Soldado', cor: cfg.cor, perm: perm() }); srv.ajustaBots(); srv.avisa(); }
 async function criar() {
   Som.liga(); let cancelou = false; T.espera('CRIANDO A SALA…', () => { cancelou = true; T.menu(); });
   const a = new Anfitriao({ recebe: (id, m) => srv && srv.recebe(id, m), saiu: id => srv && srv.saiu(id) });
@@ -115,7 +115,7 @@ function trata(m) {
     case 'tchau': sair(m.m); break;
   }
 }
-function entraNoJogo(m) { usaMapa(m.sala.mapa); Som.local(mapa.id, p => !mapa.mundo.ve(L.x, L.y + 1.5, L.z, p.x, (p.y || 0) + 1.3, p.z)); limpaMonstros(); const CP = m.sala.modo === 'campanha' && CAPS[m.sala.cap]; horda = CP ? { camp: 1, cap: m.sala.cap, titulo: `CAPÍTULO ${m.sala.cap + 1}`, E: null, prog: 0, vidas: m.h ? m.h[4] : 3, chefe: 0 } : m.sala.modo === 'monstros' ? { onda: m.h ? m.h[0] : 0, falta: m.h ? m.h[1] : -4, chefe: 0 } : null; itens.forEach((g, i) => g.visible = m.itens[i] !== 0); T.fecharLobby(); T.some(); fase = 'jogo'; pausado = false; off = null; L.vivo = false; fx.limpa(); H.limpa(); H.morto(true); document.body.classList.remove('fora'); Som.ambiente(mapa.som); if (CP && m.e) novaEtapa(m.e); if (CP && !m.e) H.legenda(`${CP.hora} · ${CP.intro}`, 7000); H.aviso(CP ? CP.nome.toUpperCase() : horda ? 'SOBREVIVAM!' : MAPAS[mapa.id].toUpperCase(), 2200); for (const q of js.values()) { q.buf = []; q.vivo = false; } for (const q of m.j) if (q.vivo) js.get(q.id).vivo = true; if (navigator.wakeLock && !acorda) navigator.wakeLock.request('screen').then(w => { acorda = w; w.addEventListener('release', () => acorda = null); }).catch(() => {}); }
+function entraNoJogo(m) { tJogo = 0; usaMapa(m.sala.mapa); Som.local(mapa.id, p => !mapa.mundo.ve(L.x, L.y + 1.5, L.z, p.x, (p.y || 0) + 1.3, p.z)); limpaMonstros(); const CP = m.sala.modo === 'campanha' && CAPS[m.sala.cap]; horda = CP ? { camp: 1, cap: m.sala.cap, titulo: `CAPÍTULO ${m.sala.cap + 1}`, E: null, prog: 0, vidas: m.h ? m.h[4] : 3, chefe: 0 } : m.sala.modo === 'monstros' ? { onda: m.h ? m.h[0] : 0, falta: m.h ? m.h[1] : -4, chefe: 0 } : null; itens.forEach((g, i) => g.visible = m.itens[i] !== 0); T.fecharLobby(); T.some(); fase = 'jogo'; pausado = false; off = null; L.vivo = false; fx.limpa(); H.limpa(); H.morto(true); document.body.classList.remove('fora'); Som.ambiente(mapa.som); if (CP && m.e) novaEtapa(m.e); if (CP && !m.e) H.legenda(`${CP.hora} · ${CP.intro}`, 7000); H.aviso(CP ? CP.nome.toUpperCase() : horda ? 'SOBREVIVAM!' : MAPAS[mapa.id].toUpperCase(), 2200); for (const q of js.values()) { q.buf = []; q.vivo = false; } for (const q of m.j) if (q.vivo) js.get(q.id).vivo = true; if (navigator.wakeLock && !acorda) navigator.wakeLock.request('screen').then(w => { acorda = w; w.addEventListener('release', () => acorda = null); }).catch(() => {}); }
 // campanha: troca o objetivo, põe os marcadores e toca a fala do rádio
 function novaEtapa(m) {
   const E = CAPS[m.c].etapas[m.i]; if (!E || !horda) return; tiraMarcos(); Object.assign(horda, { E, prog: 0 }); const poe = (x, z, r, cor, obj) => { const g = marco(cor, r, obj); g.position.set(x, mapa.mundo.chao(x, .4, z, .05), z); cena.add(g); marcos.push(g); return g; };
@@ -129,7 +129,21 @@ const pv = V(); function apontaAlvo() {
   pv.set(...p).project(cam); const tras = pv.z > 1; let x = pv.x, y = pv.y; if (tras) { x = -x; y = -.6; } const fora = tras || Math.abs(x) > .86 || Math.abs(y) > .72; if (fora) { if (tras && Math.abs(x) < .86) x = x < 0 ? -.86 : .86; x = limita(x, -.86, .86); y = limita(y, -.45, .72); } H.alvo((x + 1) / 2, (1 - y) / 2, md, fora);
 }
 function foraDoJogo() { solta(); pausado = false; document.body.classList.add('fora'); H.placar(false); }
-function pausa(alterna) { if (fase !== 'jogo') return; if (lojaOn) { if (alterna) fechaLoja(); return; } if (pausado) { if (alterna) volta(); return; } pausado = true; solta(); T.pausa(volta); } function volta() { pausado = false; T.some(); }
+function pausa(alterna) { if (fase !== 'jogo') return; if (lojaOn) { if (alterna) fechaLoja(); return; } if (pausado) { if (alterna) volta(); return; } pausado = true; solta(); T.pausa(volta); } function volta() { pausado = false; if (parado()) off = null; T.some(); }
+// sozinho neste aparelho, o menu e a loja param o jogo de verdade
+const parado = () => !!srv && !rede && fase === 'jogo';
+let tJogo = 0;
+function ficha() {
+  const m = info || { sala: {} }, k = js.get(eu), E = horda && horda.E, S_ = m.sala, A = ARMAS[L.arma], r = L.res[L.arma]; return { solo: parado(), anf: !!srv, mapa: MAPAS[mapa.id].replace(/^(O|A) /, '').toUpperCase() + (horda ? horda.camp ? ` / CAPÍTULO ${horda.cap + 1}` : ` / ONDA ${Math.max(1, horda.onda)}` : ' / MATA-MATA'), objetivo: E ? E.txt : horda ? horda.camp ? 'Prepare-se' : `Sobreviva a ${S_.ondas} ondas` : `Chegue a ${S_.abates} abates primeiro`, tempo: H.relogioTxt(Math.floor(tJogo)).padStart(5, '0'), vida: Math.max(0, Math.round(L.hp / L.max * 100)), mun: `${L.mun[L.arma]} / ${r === Infinity ? '∞' : r}`, nomeK: horda ? 'MONSTROS ELIMINADOS' : 'INIMIGOS ELIMINADOS', k: k ? k.k : 0 };
+}
+// minimapa da pausa: paredes vistas de cima, você, a equipe e o objetivo. O norte (z+) fica em cima
+function minimapa(c) {
+  const g = c.getContext('2d'), W = mapa.mundo, T_ = c.width, e = (T_ - 16) / 2 / Math.max(W.lx, W.lz), X = x => T_ / 2 - x * e, Y = z => T_ / 2 - z * e; g.clearRect(0, 0, T_, T_); g.strokeStyle = '#ffffff10'; g.lineWidth = 1; for (let i = 0; i <= T_; i += T_ / 9) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, T_); g.moveTo(0, i); g.lineTo(T_, i); g.stroke(); }
+  g.fillStyle = '#ff9d4514'; g.fillRect(X(W.lx), Y(W.lz), W.lx * 2 * e, W.lz * 2 * e); g.strokeStyle = '#ff9d4590'; g.strokeRect(X(W.lx), Y(W.lz), W.lx * 2 * e, W.lz * 2 * e); for (const b of W.blocos) { if (b[2] > 1.2 || b[3] < .6) continue; const alto = b[3] > 2; g.fillStyle = alto ? '#ff9d45c0' : '#ff9d4548'; g.fillRect(X(b[1]), Y(b[5]), Math.max(1.6, (b[1] - b[0]) * e), Math.max(1.6, (b[5] - b[4]) * e)); }
+  g.fillStyle = '#7fe08a'; for (const m of marcos) if (m) { g.save(); g.translate(X(m.position.x), Y(m.position.z)); g.rotate(Math.PI / 4); g.fillRect(-5, -5, 10, 10); g.restore(); } if (horda) for (const q of js.values()) if (q.id !== eu && q.vivo) { g.fillStyle = CORES[q.cor]; g.beginPath(); g.arc(X(q.e.x), Y(q.e.z), 5, 0, 7); g.fill(); }
+  g.save(); g.translate(X(L.x), Y(L.z)); g.rotate(-L.yaw); g.fillStyle = '#ffb060'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.stroke(); g.fill(); g.restore();
+}
+function reiniciar() { if (!srv) return; pausado = false; srv.lobby(); comecar(); }
 // decide como o monstro cai: para longe do tiro, voando na explosão ou desabando com tiro na cabeça
 function tomba(v, k, a, cab) {
   const e = v.e, ex = (a === 5 || a === 6) && ultBum && performance.now() - ultBum[2] < 900, o = ex ? ultBum : k ? [k.e.x, k.e.z] : [e.x, e.z + 1], dist = Math.hypot(e.x - o[0], e.z - o[1]), forte = ex || a === 4 || a === 1 && dist < 7, W = mapa.mundo, alt = v.s.alt; let r = Math.atan2(e.x - o[0], e.z - o[1]) + (Math.random() - .5) * .7, jeito = forte && !v.T.pesado ? 'voa' : cab || v.T.pesado || Math.random() < .25 ? 'desaba' : 'tomba'; if (jeito === 'desaba' && Math.random() < .6) r = e.yaw + (Math.random() - .5) * .8;
@@ -278,7 +292,7 @@ const qualidade = () => cfg.sombra < 0 ? nivel : cfg.sombra;
 // no automático, se o aparelho não acompanhar, baixa um nível
 function mede(ms) { if (cfg.sombra >= 0 || fase !== 'jogo' || document.hidden || ms > 400) return; tN++; if (ms > 38) lento++; if (tN >= 150) { if (lento > 90 && nivel > 0) nivel--; tN = lento = 0; } }
 function quadro(ms) {
-  requestAnimationFrame(quadro); const t = ms / 1000, real = t - ant, dt = limita(real, 0, .05); ant = t; mede(real * 1000); if (!mapa) return;
+  requestAnimationFrame(quadro); const t = ms / 1000, real = t - ant; let dt = limita(real, 0, .05); ant = t; mede(real * 1000); if (pausado && parado()) dt = 0; else if (fase === 'jogo') tJogo += dt; if (!mapa) return;
   if (tela.domElement.height !== cfg.res || Math.abs(cam.aspect - innerWidth / innerHeight) > .001) { tela.setSize(Math.round(cfg.res * innerWidth / innerHeight), cfg.res, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
   const jogo = fase === 'jogo' || fase === 'fim'; if (fase === 'jogo') { if (L.vivo) controla(dt); else { if (L.volta !== null) L.volta -= dt; H.contagem(L.volta === null && horda && horda.camp ? 'sem vidas: a equipe continua' : L.volta); ent.clique = ent.pulo = false; ent.yaw = ent.pitch = 0; } }
   const T0 = off === null ? 0 : ms - off - 110; // os outros são vistos 0,11 s atrás, para o movimento sair liso
@@ -307,7 +321,7 @@ function aplicar() { Som.volume(); $('v').style.filter = cfg.luz === 1 ? '' : `b
 
 /* ---------- início ---------- */
 for (const [i, f] of [['bL', () => abreLoja()], ['bK', () => envia({ t: 'pronto' })]]) $(i).addEventListener('click', e => { e.stopPropagation(); f(); });
-T.acoes({ compraPerm, noFim: () => fase === 'fim', criar, treinar, monstros, campanha, proximo, entrar, sair, comecar, aplicar, voltarSala: () => srv && srv.lobby(), mudar: s => { if (!srv) return; srv.muda(s); try { localStorage.setItem('mm_sala', JSON.stringify(srv.sala)); } catch (e) {} } });
+T.acoes({ compraPerm, info: ficha, minimapa, reiniciar, noFim: () => fase === 'fim', criar, treinar, monstros, campanha, proximo, entrar, sair, comecar, aplicar, voltarSala: () => srv && srv.lobby(), mudar: s => { if (!srv) return; srv.muda(s); try { localStorage.setItem('mm_sala', JSON.stringify(srv.sala)); } catch (e) {} } });
 prepara(() => fase === 'jogo' && !pausado, pausa); aplicar();
 addEventListener('pagehide', () => { if (rede) rede.fecha(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden && fase === 'jogo' && navigator.wakeLock && !acorda) navigator.wakeLock.request('screen').then(w => acorda = w).catch(() => {}); });
 const daUrl = () => limpaCodigo((location.hash.match(/sala=([\w]+)/) || [])[1] || ''); addEventListener('hashchange', () => { if (fase === 'menu' && daUrl()) T.entrar(daUrl()); });

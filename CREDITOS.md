@@ -4,6 +4,6 @@
 
 **Three.js r128:** licença MIT, three.js authors.
 **PeerJS 1.5.5:** licença MIT, Michelle Bu, Eric Zhang e colaboradores.
-**Fonte VT323:** SIL Open Font License 1.1, The VT323 Project Authors.
+**Fontes (SIL Open Font License 1.1):** VT323, The VT323 Project Authors; Barlow Condensed, The Barlow Project Authors; Share Tech Mono, Carrois Type Design.
 
 **Sons** `tiro.mp3` e `floresta.mp3`: vieram do jogo original. Confira a origem deles antes de divulgar.
