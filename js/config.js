@@ -19,7 +19,7 @@ export const RAIO = .34, ALTURA = 1.8, OLHO = 1.6;
 // int = segundos entre tiros, cab = multiplicador na cabeça, espalha = abertura dos tiros
 export const ARMAS = [
   { id: 'pistola',  nome: 'COLT',     dano: 26, cab: 2.1, int: .24, pente: 7,  reserva: Infinity, recarga: 1.55, espalha: .006, balas: 1, auto: false, alc: 70, coice: .012 },
-  { id: 'escopeta', nome: 'ESCOPETA', dano: 13, cab: 1.4, int: .85, pente: 6,  reserva: 18,       recarga: 1.9,  espalha: .055, balas: 8, auto: false, alc: 30, coice: .04, fogoY: 0 },
+  { id: 'escopeta', nome: 'ESCOPETA', dano: 13, cab: 1.4, int: .85, pente: 6,  reserva: 18,       recarga: 2.2,  espalha: .055, balas: 8, auto: false, alc: 30, coice: .04, fogoY: 0 },
   { id: 'fuzil',    nome: 'FUZIL',    dano: 17, cab: 1.8, int: .11, pente: 30, reserva: 90,       recarga: 1.8,  espalha: .018, balas: 1, auto: true,  alc: 70, coice: .008, fogoY: 0 },
   { id: 'smg',      nome: 'SUBMETRALHADORA', dano: 12, cab: 1.7, int: .072, pente: 35, reserva: 140, recarga: 1.5, espalha: .027, balas: 1, auto: true, alc: 50, coice: .005, fogoY: 0 },
   { id: 'rifle',    nome: 'RIFLE',    dano: 95, cab: 2.3, int: 1.2, pente: 5,  reserva: 20,       recarga: 2.3,  espalha: .0008, semMira: .035, balas: 1, auto: false, alc: 120, coice: .045, fogoY: 0 },

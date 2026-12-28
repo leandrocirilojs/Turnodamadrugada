@@ -208,7 +208,7 @@ function balanco(dt) {
   AN.vx += ((gx - AN.x) * 130 - AN.vx * 17) * dt; AN.vy += ((gy + (L.ar ? limita(-L.vy * .7, -4, 4) : 0) - AN.y) * 130 - AN.vy * 17) * dt; AN.x += AN.vx * dt; AN.y += AN.vy * dt; AN.cor += ((c ? 1 : 0) - AN.cor) * Math.min(1, dt * 7); if (L.mexe > .1 && !L.ar) AN.ph += dt * (L.mexe > .75 ? 10.8 : 7.3); AN.am = (AN.am || 0) + ((L.ar ? 0 : L.mexe || 0) - (AN.am || 0)) * Math.min(1, dt * 8);
   if (AN.arma !== L.arma) { AN.arma = L.arma; AN.tr = 1; } AN.tr = Math.max(0, AN.tr - dt * 3.2); const a = AN.am, s = Math.sin(AN.ph), t = performance.now() / 1000; let x = AN.x + s * a * 2.1, y = AN.y + Math.abs(Math.cos(AN.ph)) * a * 2 + Math.sin(t * 1.5) * .35 + 1.5, g = AN.x * .42 + s * a * 1.1, z = 1;
   y += AN.cor * 5; x -= AN.cor * 3; g -= AN.cor * 9; y -= L.coice * 1.5; z += L.coice * .035; g -= L.coice * .7 * (L.arma ? 1 : 1.6); y += AN.tr ** 2 * 60; g += AN.tr ** 2 * 14;
-  if (L.rec > 0 && recPronta()) { const r = 1 - L.rec / AN.dur, T = (c, l) => Math.exp(-(((r - c) / l) ** 2)); y += T(.17, .02) * 1.5 - T(.665, .018) * 4.5 + T(.795, .018) * 2.5; x += T(.795, .02) * 2 - T(.81, .03); g += T(.665, .02) * 2.5 - T(.795, .02) * 2.5 + Math.sin(r * 40) * .35; }
+  if (L.rec > 0 && recPronta()) { const r = 1 - L.rec / AN.dur, T = (c, l) => Math.exp(-(((r - c) / l) ** 2)); for (const [m, dy, dg, dx] of RECARGAS[L.arma].trancos || TRANCOS) { const k = T(m, .019); y += dy * k; g += dg * k; x += dx * k; } g += Math.sin(r * 40) * .35; }
   else if (L.rec > 0) { // tira o pente embaixo, encaixa com um tranco e puxa o ferrolho
     const r = 1 - L.rec / AN.dur, S = (a, b) => { const k = limita((r - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }, desce = S(0, .24), sobe = S(.6, .74), fim = S(.88, 1), T = (c, l) => Math.exp(-(((r - c) / l) ** 2)); y += desce * 9 - sobe * 3 - fim * 6; g += desce * -19 + sobe * 26 - fim * 7; x += desce * 5 - sobe * 10 + fim * 5; y += T(.17, .025) * 3 - T(.585, .022) * 7 + T(.8, .03) * 3; x += T(.8, .035) * 5 - T(.86, .025) * 4; g += T(.585, .025) * 5 - T(.8, .03) * 4 + Math.sin(r * 55) * .5 * desce * (1 - sobe);
   }
@@ -217,7 +217,17 @@ function balanco(dt) {
 // Recarga em camadas de fotos: cada camada é uma foto de 1344 x 756 em assets/img, de trás para a frente.
 // Quadros: [momento da recarga de 0 a 1, x, y em pixels da foto, giro]. Entre dois quadros o movimento é suave. Fora dos momentos, a camada some.
 // baixo = quanto a arma fica abaixo da borda da tela (em % da foto), desce = quanto ela baixa em cima do pente, borda = a coronha sai pela direita da tela
+// fim = quando a foto normal volta, trancos = [momento, para baixo, giro, para o lado]
+const TRANCOS = [[.17, 1.5, 0, 0], [.665, -4.5, 2.5, 0], [.795, 2.5, -2.5, 2]], CARTUCHO = t => [['cartucho', [[t, -110, 360, -10], [t + .07, 24, 12, 0], [t + .1, 50, -14, 0], [t + .135, 150, -62, 0], [t + .15, 148, -58, 0]]], ['vazia', [[t + .15, 68, -70, 0], [t + .165, 40, -30, 0], [t + .2, -120, 380, -10]]]];
 const RECARGAS = {
+  1: { pre: 'rec1_', baixo: 9.5, desce: 0, borda: 1, fim: .82, dur: .06, trancos: [[.295, 1.3, -1.1, 0], [.485, 1.3, -1.1, 0], [.675, 1.3, -1.1, 0], [.915, 5, -1.5, 1.5], [.965, -3.5, 1.5, -1]], cam: [...CARTUCHO(.16), ...CARTUCHO(.35), ...CARTUCHO(.54), ['arma', [[.07, 60, 560, 16], [.14, 0, 0, 0], [.76, 0, 0, 0], [.83, 60, 560, 14]]]] },
+  3: { pre: 'rec3_', baixo: 5, desce: 4.5, ini: .47, cam: [
+    ['cai', [[.1, 66, 485, 16], [.17, 6, -35, 0], [.2, 0, 4, 0], [.33, -50, 420, -12]]],
+    ['cai', [[.655, 6, -35, 0], [.87, 6, -35, 0], [.93, 66, 485, 14]]],
+    ['pente', [[.25, -200, 420, -20], [.41, -58, 78, -8], [.49, -43, 34, -8], [.57, -32, -29, -8]]],
+    ['empurra', [[.57, 0, 0, 0], [.61, 0, 0, 0], [.665, 6, -35, 0], [.7, 6, -33, 0]]],
+    ['vazia', [[.7, 26, 24, 4], [.73, 0, 60, 0], [.81, -260, 390, -12]]],
+    ['arma', [[.1, 60, 520, 16], [.17, 0, 0, 0], [.87, 0, 0, 0], [.93, 60, 520, 14]]] ] },
   0: { pre: 'rec_', baixo: 1, desce: 10.5, cam: [
     ['cai', [[.165, 0, 0, 0], [.2, -10, 40, 0], [.33, -34, 420, -14]]],
     ['pente', [[.24, -120, 420, -12], [.42, 122, 196, 0], [.49, 139, 144, 0], [.56, 155, 92, 0]]],
@@ -246,7 +256,7 @@ function visorPrimeira(t, dt = 0) {
   if (png) {
     const en = ENCAIXE[innerHeight > innerWidth ? 1 : 0][L.arma]; img.style.transform = en ? en.mao : ''; fg.style.transform = en ? en.fogo : ''; poeImg(img, et && !solto ? F[et] : F[0]); if (solto) { poeImg(fg, (en ? CLARAO : FOGO)[et - 1]); fg.style.marginBottom = (ARMAS[L.arma].fogoY || 0) + 'vh'; }
 const B = balanco(dt); for (const e of [img, fg]) { e.style.translate = `${(B[0] * .75).toFixed(2)}% ${(Math.max(0, B[1]) * 1.35).toFixed(2)}%`; e.style.rotate = B[2].toFixed(2) + 'deg'; e.style.scale = B[3].toFixed(3); } const l = mapa.amostra(L.x, L.y + 1.4, L.z), alvo = limita(.35 + (l.r + l.g + l.b) / 3 * .75, .5, 1.05); luzMao += (alvo - luzMao) * .1; img.style.filter = `brightness(${(et ? 1.08 : luzMao).toFixed(2)})`;
-    const rr = L.rec > 0 && recPronta() ? 1 - L.rec / AN.dur : -1; fotosRecarga(rr >= 0, rr, luzMao, B); if (rr >= 0) { const s = rr < .5 ? limita(rr / .12, 0, 1) : limita((1 - rr) / .1, 0, 1); img.style.visibility = s >= 1 ? 'hidden' : 'visible'; img.style.translate = `${(B[0] * .75 + s * 4).toFixed(2)}% ${(Math.max(0, B[1]) * 1.35 + s * s * 75).toFixed(2)}%`; img.style.rotate = (B[2] + s * 10).toFixed(2) + 'deg'; } else img.style.visibility = 'visible';
+    const rr = L.rec > 0 && recPronta() ? 1 - L.rec / AN.dur : -1; fotosRecarga(rr >= 0, rr, luzMao, B); if (rr >= 0) { const s = rr < .5 ? limita(rr / .12, 0, 1) : limita(1 - (rr - (RECARGAS[L.arma].fim || .9)) / (RECARGAS[L.arma].dur || .1), 0, 1); img.style.visibility = s >= 1 ? 'hidden' : 'visible'; img.style.translate = `${(B[0] * .75 + s * 4).toFixed(2)}% ${(Math.max(0, B[1]) * 1.35 + s * s * 75).toFixed(2)}%`; img.style.rotate = (B[2] + s * 10).toFixed(2) + 'deg'; } else img.style.visibility = 'visible';
   }
   if (!png) fotosRecarga(false); visor.visible = on && !png; if (visor.visible) { if (visorArma !== L.arma) { visorArma = L.arma; visor.clear(); const a = modeloArma(L.arma); a.rotation.y = Math.PI; a.scale.setScalar(1.05); const m = new THREE.MeshLambertMaterial({ color: 0x4a5238 }), p = new THREE.MeshLambertMaterial({ color: 0xb98a66 }); for (const [x, y, z, r] of [[.05, -.13, .2, .25], [-.1, -.12, -.06, -.35]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.09, .09, .4), m), h = new THREE.Mesh(new THREE.BoxGeometry(.075, .07, .1), p); b.position.set(x, y, z); b.rotation.y = r; h.position.z = -.23; b.add(h); visor.add(b); } visor.add(a); } visor.position.set(.17, -.19 + bal * .008 - (L.rec > 0 ? .16 : 0), -.42 + L.coice * .06); visor.rotation.x = L.coice * .08 - (L.rec > 0 ? .5 : 0); }
 }
