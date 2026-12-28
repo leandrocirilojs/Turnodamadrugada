@@ -1,6 +1,6 @@
 // Junta tudo: carrega, cria ou entra na sala, controla o seu soldado e desenha.
 import { cfg, V, VERSAO, ARMAS, ITENS, CORES, MAPAS, VEL_ANDA, VEL_CORRE, PULO, GRAVIDADE, OLHO, VIDA, RENASCE, MONSTROS, limita, angulo, direcao } from './config.js';
-import * as Luz from './luz.js'; import { R, carrega } from './recursos.js'; import { criaMapa } from './mapas.js'; import { Soldado } from './soldado.js'; import { Monstro, temMonstros } from './monstros.js'; import { Rex, temRex } from './rex.js'; import { VISCERA } from './explosivo.js'; import { CAPS, OBJ, libera } from './historia.js'; import { vidaMax, maxGran, tempoRecarga, passada, preco, PRECO_ARMA, carteira, guardaCarteira } from './melhorias.js'; import { Efeitos, modeloArma, modeloItem, marco } from './armas.js';
+import * as Luz from './luz.js'; import { R, carrega } from './recursos.js'; import { criaMapa } from './mapas.js'; import { Soldado } from './soldado.js'; import { Monstro, temMonstros } from './monstros.js'; import { Rex, temRex } from './rex.js'; import { VISCERA } from './explosivo.js'; import { VISCERA_REC, poeQuadro } from './recviscera.js'; import { CAPS, OBJ, libera } from './historia.js'; import { vidaMax, maxGran, tempoRecarga, passada, preco, PRECO_ARMA, carteira, guardaCarteira } from './melhorias.js'; import { Efeitos, modeloArma, modeloItem, marco } from './armas.js';
 import { Anfitriao, Visitante, relogio, limpaCodigo } from './rede.js'; import { Servidor } from './servidor.js'; import { ent, anda, prepara, solta, toque, sensibilidade } from './controles.js';
 import * as H from './hud.js'; import * as T from './telas.js'; import * as Som from './som.js';
 const $ = i => document.getElementById(i), S = Som.S;
@@ -240,15 +240,7 @@ const TRANCOS = [[.17, 1.5, 0, 0], [.665, -4.5, 2.5, 0], [.795, 2.5, -2.5, 2]], 
 // granada: a mão põe no furo (x, y = distância do primeiro furo), sai vazia, e o fundo dourado (cheia1 a 3) fica no tambor
 const GRANADA_ = (t, x, y) => [['coloca', [[t, x - 300, y + 380, -8], [t + .075, x - 42, y + 34, 0], [t + .105, x + 7, y + 6, 0], [t + .14, x - 8, y, 0]]], ['dedos', [[t + .14, x - 8, y, 0], [t + .16, x - 34, y + 22, -1], [t + .205, x - 320, y + 390, -8]]]], SAI = [[.755, 0, 0, 0], [.82, 60, 520, 14]];
 const RECARGAS = {
-  // Víscera: puxa a bolsa até os tendões arrebentarem, joga fora, encosta a nova, ela gruda sozinha e acende
-  7: { pre: 'rec7_', baixo: 1, desce: 0, borda: 1, trancos: [[.25, 1.6, -1.2, -1], [.36, -5, 3.5, 2], [.68, -3.5, 2, 0], [.8, 2, -1.5, 1]], cam: [
-    ['posto', [[.1, 60, 520, 16], [.17, 0, 0, 0], [.25, 0, 0, 0]]],
-    ['puxa', [[.25, -12, 12, 0], [.3, -18, 20, -.8], [.36, -34, 44, -2.4]]],
-    ['novo', [[.5, -150, 540, -14], [.61, 22, 76, 4], [.68, 46, 10, 7]]],
-    ['arma', [[.36, 0, 0, 0], [.68, 0, 0, 0]]],
-    ['velho', [[.36, 26, -84, 8], [.42, 0, 0, 0], [.54, -150, 430, -14]]],
-    ['liga', [[.68, 8, 14, 0], [.79, 0, 6, 0]]],
-    ['aceso', [[.79, 0, 0, 0], [.89, 0, 0, 0], [.94, 60, 520, 14]]] ] },
+  7: VISCERA_REC,
   4: { pre: 'rec4_', baixo: 5.5, desce: 0, trancos: [[.17, 1.5, 0, 0], [.665, 1.2, 1.6, 0], [.8, 2.2, -2.2, 1.6], [.855, 0, 1.8, -1.2]], cam: [
     ['posto', [[.1, 60, 520, 16], [.17, 0, 0, 0], [.2, -10, 40, 0], [.33, -70, 460, -14]]],
     ['posto', [[.655, 0, 0, 0], [.89, 0, 0, 0], [.94, 60, 520, 14]]],
@@ -282,12 +274,12 @@ const RECARGAS = {
     ['vazia', [[.7, 52, 22, 5], [.73, 12, 60, 0], [.81, -260, 390, -12]]],
     ['arma', [[.1, 60, 520, 16], [.17, 0, 0, 0], [.87, 0, 0, 0], [.93, 60, 520, 14]]] ] },
 };
-for (const k in RECARGAS) { const R_ = RECARGAS[k]; R_.fotos = R_.cam.map(([n, q]) => { const m = new Image(); m.src = `assets/img/${R_.pre}${n}.webp`; m.alt = ''; m.style.visibility = 'hidden'; $('rec').append(m); return { m, q }; }); }
+for (const k in RECARGAS) { const R_ = RECARGAS[k]; R_.fotos = R_.cam.map(([n, q]) => { const m = new Image(); m.src = n.includes('/') ? n : `assets/img/${R_.pre}${n}.webp`; m.alt = ''; m.style.visibility = 'hidden'; $('rec').append(m); return { m, q, n }; }); }
 const recPronta = () => !cfg.terceira && !!RECARGAS[L.arma] && RECARGAS[L.arma].fotos.every(c => pronta(c.m));
 function fotosRecarga(on, r, luz, B) {
   const d = $('rec'); d.style.display = on ? 'block' : 'none'; if (!on) return; const C = RECARGAS[L.arma], S = (i, f) => { const k = limita((r - i) / (f - i), 0, 1); return k * k * (3 - 2 * k); }, desce = S(C.ini || .57, C.ini ? .57 : .66) - S(.7, .77), W = innerHeight > innerWidth ? innerWidth * 1.75 : Math.min(innerWidth, innerHeight * 1.25), lado = C.borda ? Math.max(0, innerWidth / 2 / W - .642) * 100 : 0;
   d.style.translate = `${(B[0] * .75 + lado).toFixed(2)}% ${(Math.max(-3, B[1]) * 1.35 + desce * C.desce + C.baixo).toFixed(2)}%`; d.style.rotate = B[2].toFixed(2) + 'deg'; d.style.filter = `brightness(${luz.toFixed(2)})${corMao}`;
-  for (const k in RECARGAS) for (const { m, q } of RECARGAS[k].fotos) { let i = 0; while (i < q.length - 1 && r >= q[i + 1][0]) i++; const a = q[i], b = q[i + 1]; if (RECARGAS[k] !== C || r < q[0][0] || !b) { m.style.visibility = 'hidden'; continue; } const u = (r - a[0]) / (b[0] - a[0]), z = u * u * (3 - 2 * u), v = j => a[j] + (b[j] - a[j]) * z; m.style.visibility = 'visible'; m.style.transform = `translate(${(v(1) / 13.44).toFixed(2)}%,${(v(2) / 7.56).toFixed(2)}%) rotate(${v(3).toFixed(1)}deg)`; }
+  for (const k in RECARGAS) for (const { m, q, n } of RECARGAS[k].fotos) { if (typeof q === 'function') { poeQuadro(m, n, RECARGAS[k] === C ? q(r) : null); continue; } let i = 0; while (i < q.length - 1 && r >= q[i + 1][0]) i++; const a = q[i], b = q[i + 1]; if (RECARGAS[k] !== C || r < q[0][0] || !b) { m.style.visibility = 'hidden'; continue; } const u = (r - a[0]) / (b[0] - a[0]), z = u * u * (3 - 2 * u), v = j => a[j] + (b[j] - a[j]) * z; m.style.visibility = 'visible'; m.style.transform = `translate(${(v(1) / 13.44).toFixed(2)}%,${(v(2) / 7.56).toFixed(2)}%) rotate(${v(3).toFixed(1)}deg)`; }
 }
 function visorPrimeira(t, dt = 0) {
   const on = fase === 'jogo' && L.vivo && !cfg.terceira && !L.zoom, F = FOTOS[L.arma], png = on && pronta(F[0]), img = $('mao'), fg = $('fogo'), bal = Math.sin(t * 11) * (L.mexe || 0), et = L.coice > .7 ? 1 : L.coice > .3 ? 2 : 0;
