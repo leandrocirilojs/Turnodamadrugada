@@ -10,4 +10,14 @@ Licença CC BY 4.0: http://creativecommons.org/licenses/by/4.0/
 
 Som dos passos: "concrete footsteps 1", de freesound_community, no Pixabay
 
+Sons das armas, todos no Pixabay (cortados e nivelados):
+Pistola: "pistol shot", de Universfield
+Escopeta: "shotgun blast", de Universfield, e "tiro de doze", de calango_fx_official
+Fuzil: "AR15 rifle shot from 50 yards away", de freesound_community
+Submetralhadora: "smgshoot2", de freesound_community
+Rifle: "sniper rifle firing shot 1", de freesound_community
+Lança-granadas: "grenade launcher", de freesound_community
+Víscera: "wet splat impact", de Universfield
+Explosão: "gunshot", de Dragon Studio
+
 Os demais autores estão na tela de créditos do jogo.
