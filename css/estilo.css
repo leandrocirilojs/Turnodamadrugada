@@ -46,6 +46,8 @@ table.pl{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.
 @media(orientation:portrait){#lider{max-width:50vw;margin:0 auto;white-space:normal;line-height:1.15}}
 
 /* granada e luneta */
+#mergulho{position:fixed;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .45s}#mergulho video{position:absolute;left:50%;top:50%;height:100%;width:auto;aspect-ratio:16/9;max-width:none;transform:translate(-50%,-50%);will-change:transform}
+#altMarte{position:absolute;left:0;right:0;top:calc(50% + 27vmin);text-align:center;font-size:max(12px,2.9vmin);letter-spacing:.1em;color:#ffd9b0;text-shadow:0 0 6px #000,0 1px 2px #000;white-space:pre}
 #bG{--x:20px;--y:190px;--d:60px;font-size:15px}#bZ{--x:184px;--y:74px;--d:62px}#bN{--x:160px;--y:160px;--d:50px;font-size:15px}#bG.vazio{opacity:.4}#gr{display:block;margin-top:2px;color:#b8d060!important}
 #luneta{position:fixed;inset:0;display:none;pointer-events:none;background:radial-gradient(circle at 50% 50%,#0000 0 41vmin,#000c 42vmin,#000 43vmin)}
 #luneta.on{display:block}#luneta::before,#luneta::after{content:"";position:absolute;background:#000c}#luneta::before{left:50%;top:8vmin;bottom:8vmin;width:1.5px}#luneta::after{top:50%;left:calc(50% - 42vmin);width:84vmin;height:1.5px}.luneta #mira{display:none}
