@@ -57,3 +57,8 @@ table.pl{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.
 #inter{position:fixed;left:50%;top:calc(66px + var(--st));transform:translateX(-50%);display:none;gap:10px;z-index:6}#inter.on{display:flex}.fora #inter{display:none}
 #inter button{font:inherit;font-size:23px;min-height:46px;padding:6px 20px;background:#3a2c08e0;border:2px solid #ffc23a;color:#ffe9b0;cursor:pointer;white-space:nowrap}#inter #bK{background:#0a3018e0;border-color:#4fd06a;color:#c8ffd4}
 body.pausaOnda #aviso{margin-top:34px}@media(orientation:portrait){#inter{top:31%}}
+
+#bussola{display:none;position:relative;height:34px;width:min(420px,46vw);margin:5px auto 0;overflow:hidden;font-size:15px;-webkit-mask:linear-gradient(90deg,#0000,#000 18%,#000 82%,#0000);mask:linear-gradient(90deg,#0000,#000 18%,#000 82%,#0000)}.vasto #bussola{display:block}.pausaOnda #bussola{display:none}
+#bussola i{position:absolute;left:0;right:0;top:0;font-style:normal;text-align:center;line-height:16px;white-space:nowrap;pointer-events:none}#bussola i.n{color:#cfd6d2a0}#bussola b{display:block;width:8px;height:8px;margin:4px auto 3px;transform:rotate(45deg);border:1px solid #ff9d45}#bussola .visto b{background:#ff9d45}#bussola small{font-size:14px;color:#ffe0b8}
+@media(orientation:portrait){#bussola{width:62vw}}
+#mapao{display:none;position:fixed;left:50%;top:50%;width:86vmin;height:86vmin;pointer-events:auto;transform:translate(-50%,-50%);background:#0b0907d8;border:1px solid #ff9d4570;z-index:6}#mapao.on{display:block}.vasto #bussola{pointer-events:auto;cursor:pointer}

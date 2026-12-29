@@ -66,7 +66,7 @@ export class Mapa {
   foto(k) { return textura(k); }
   // cor da luz num ponto (para tingir soldados e objetos)
   amostra(x, y, z) {
-    const c = this.amb.clone();
+    const c = this.amb.clone(); if (this.lua && this.lua.fora(x, z)) { const k = this.mundo.raio(x, y + .3, z, this.lua.d.x, this.lua.d.y, this.lua.d.z, 34) > 33.9 ? .6 : .25; c.r += this.lua.c.r * k; c.g += this.lua.c.g * k; c.b += this.lua.c.b * k; }
     for (const l of this.luzes) { const d = Math.hypot(l.x - x, l.y - y, l.z - z); if (d < l.alc) { const k = (1 - d / l.alc) ** 1.3 * .75 * (l.g === undefined ? 1 : this.est[l.g]); c.r += l.c.r * k; c.g += l.c.g * k; c.b += l.c.b * k; } }
     c.r = Math.min(c.r, 1.3); c.g = Math.min(c.g, 1.3); c.b = Math.min(c.b, 1.3);
     return c;
@@ -105,8 +105,9 @@ export class Mapa {
             const f = e === 1 ? (s > 0 ? 1 : .7) : e === 0 ? .85 : .95; r *= f; g *= f; bl *= f;
             // recua um pouco para dentro da face: evita luz vazando pelas quinas
             const ox = P[0] + N[0] * .05 - (P[0] - q.x) * .02, oy = P[1] + N[1] * .05 - (e === 1 ? 0 : (P[1] - q.y0 - q.h / 2) * .02), oz = P[2] + N[2] * .05 - (P[2] - q.z) * .02;
+            if (this.lua && this.lua.fora(q.x, q.z)) { const L = this.lua.d, nl = L.x * N[0] + L.y * N[1] + L.z * N[2]; if (nl > 0 && m.raio(ox, oy, oz, L.x, L.y, L.z, 34) > 33.9) { r += this.lua.c.r * nl; g += this.lua.c.g * nl; bl += this.lua.c.b * nl; } }
             for (const l of this.luzes) {
-              const dx = l.x - ox, dy = l.y - oy, dz = l.z - oz, d = Math.hypot(dx, dy, dz); if (d > l.alc) continue;
+              if (Math.abs(l.x - ox) > l.alc || Math.abs(l.z - oz) > l.alc) continue; const dx = l.x - ox, dy = l.y - oy, dz = l.z - oz, d = Math.hypot(dx, dy, dz); if (d > l.alc) continue;
               const nl = (dx * N[0] + dy * N[1] + dz * N[2]) / d; if (nl <= 0) continue;
               if (m.raio(ox, oy, oz, dx / d, dy / d, dz / d, d) < d - .3) continue;
               const k = (1 - d / l.alc) ** 1.3 * (nl * .7 + .3); if (l.g !== undefined) { pw[l.g] += k; continue; } r += l.c.r * k; g += l.c.g * k; bl += l.c.b * k;

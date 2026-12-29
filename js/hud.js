@@ -36,3 +36,12 @@ let tLeg = 0; export function legenda(s, ms = 6500) { const e = $('legenda'); cl
 // losango que aponta o objetivo: x e y de 0 a 1 na tela, d = metros
 export function alvo(x, y, d, fora) { const e = $('alvo'); if (x === null) { e.classList.remove('on'); return; } e.classList.add('on'); e.classList.toggle('fora', fora); e.style.left = x * 100 + '%'; e.style.top = y * 100 + '%'; muda($('alvoD'), Math.round(d) + ' m'); }
 export function limpa() { legenda(''); alvo(null); $('feed').textContent = ''; morto(false); placar(false); }
+
+// bússola do mundo aberto: os lugares deslizam conforme você vira; o que está no centro mostra a distância
+let bT = 0, bE = []; const NORTES = [['N', 0], ['O', Math.PI / 2], ['S', Math.PI], ['L', -Math.PI / 2]];
+export function bussola(L, lug, ach, dt) {
+  const f = $('bussola'); if (!L) { f.replaceChildren(); bE = []; return; } if ((bT -= dt) > 0) return; bT = .05; if (!bE.length) { bE = [...NORTES.map(([n]) => el('i', 'n', n)), ...lug.map(() => { const e = el('i', 'l'); e.append(el('b'), el('small')); return e; })]; f.append(...bE); }
+  const W = f.clientWidth, poe = (e, a, d) => { a = Math.atan2(Math.sin(a - L.yaw), Math.cos(a - L.yaw)); const x = -a / 1.15; e.style.display = Math.abs(x) < 1 ? '' : 'none'; e.style.transform = `translateX(${(x * W / 2).toFixed(1)}px)`; e.style.opacity = (1 - Math.abs(x) ** 3).toFixed(2); return Math.abs(a); };
+  NORTES.forEach(([, a], i) => poe(bE[i], a)); let mi = 9, qual = -1; lug.forEach((l, i) => { const e = bE[i + 4], d = Math.hypot(l.x - L.x, l.z - L.z), a = poe(e, Math.atan2(l.x - L.x, l.z - L.z)); e.classList.toggle('visto', !i || ach.has(i)); if (d < l.r) { e.style.display = 'none'; return; } if (a < mi) { mi = a; qual = i; } });
+  lug.forEach((l, i) => { const [b, s] = bE[i + 4].children, on = i === qual && mi < .22; bE[i + 4].classList.toggle('foco', on); muda(s, on ? `${!i || ach.has(i) ? l.nome : 'LUGAR DESCONHECIDO'} ${Math.round(Math.hypot(l.x - L.x, l.z - L.z))} m` : ''); });
+}

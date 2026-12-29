@@ -9,6 +9,7 @@ import { CAPS } from './historia.js';
 const NOMES = ['Jurandir', 'Marilene', 'Cabo Dias', 'Dona Cida', 'Toninho', 'Wesley', 'Gilson', 'Frentista'];
 const num = (v, a, b) => { v = +v; return Number.isFinite(v) ? limita(v, a, b) : 0; }, r2 = v => Math.round(v * 100) / 100;
 
+const PREMIO_LUGAR = 60;
 export class Servidor {
   constructor(envia, sala) { this.envia = envia; this.sala = { modo: 'mata', mapa: 'posto', tempo: 5, abates: 20, ondas: 10, bots: 0, cap: 0, ...sala }; if (!CAPS[this.sala.cap]) this.sala.cap = 0; if (this.sala.modo === 'campanha') this.sala.mapa = CAPS[this.sala.cap].mapa; if (!MODOS[this.sala.modo]) this.sala.modo = 'mata'; this.h = null; this.j = new Map(); this.fase = 'lobby'; this.t = 0; this.itens = []; }
   todos(m, v) { this.envia(null, m, v); }
@@ -46,7 +47,7 @@ export class Servidor {
   }
   muda(s) { if (this.fase === 'jogo') return; if (MAPAS[s.mapa]) this.sala.mapa = s.mapa; if (MODOS[s.modo]) this.sala.modo = s.modo; if (s.cap !== undefined && CAPS[+s.cap]) this.sala.cap = +s.cap; if (this.sala.modo === 'campanha') this.sala.mapa = CAPS[this.sala.cap].mapa; for (const k in LIMITES) if (LIMITES[k].includes(+s[k])) this.sala[k] = +s[k]; this.ajustaBots(); this.avisa(); }
   inicia(mapa) {
-    this.mapa = mapa; this.mundo = mapa.mundo; this.fase = 'jogo'; this.h = this.sala.modo === 'monstros' ? new Horda(this) : this.sala.modo === 'campanha' ? new Campanha(this) : null; this.resta = this.sala.tempo * 60; this.t = 0; this.itens = mapa.itens.map(([tipo, x, y, z]) => ({ tipo, x, y, z, volta: 0 })); this.ajustaBots();
+    this.mapa = mapa; this.mundo = mapa.mundo; this.achados = new Set(); this.fase = 'jogo'; this.h = this.sala.modo === 'monstros' ? new Horda(this) : this.sala.modo === 'campanha' ? new Campanha(this) : null; this.resta = this.sala.tempo * 60; this.t = 0; this.itens = mapa.itens.map(([tipo, x, y, z]) => ({ tipo, x, y, z, volta: 0 })); this.ajustaBots();
     for (const q of this.j.values()) { Object.assign(q, { k: 0, m: 0, vivo: false, volta: 0, seq: 0 }); this.zera(q); } this.avisa(); this.gr = []; this.idG = 1; this.todos({ t: 'ini' }); for (const q of this.j.values()) this.nasce(q);
   }
   lobby() { this.fase = 'lobby'; this.h = null; for (const q of this.j.values()) q.vivo = false; this.avisa(); }
@@ -59,7 +60,8 @@ export class Servidor {
   // Modo Monstros: a equipe nasce perto uma da outra e longe dos monstros
   nasceJunto(q) {
     const am = [...this.j.values()].filter(o => o !== q && o.vivo), mo = [...this.h.m.values()], pts = this.mapa.nascer.map(([x, z]) => ({ x, z, n: (am.length ? -Math.min(...am.map(o => Math.hypot(o.x - x, o.z - z))) : this.h.camp ? -Math.hypot(...(this.t < 3 ? [this.h.inicio[0] - x, this.h.inicio[1] - z] : [q.x - x, q.z - z])) * (this.t < 3 ? 3 : .5) : Math.random() * 9) + (mo.length ? Math.min(12, ...mo.map(o => Math.hypot(o.x - x, o.z - z))) * 2.5 : 0) + (am.some(o => Math.hypot(o.x - x, o.z - z) < 1) ? -40 : 0) })).sort((a, b) => b.n - a.n), p = pts[0];
-    Object.assign(q, { x: p.x, y: 0, z: p.z, yaw: Math.atan2(-p.x, -p.z), pitch: 0, vivo: true, prot: this.t + PROTECAO + 1, arma: 0, n: q.n + 1, ultPos: this.t }); this.corpo(q); if (q.bot) q.bot = { mun: 7 }; this.avisaNasce(q);
+    if (this.mapa.vasto && am.length) { const c = am.find(o => !o.bot) || am[0], w = this.mundo.perto(c.x, c.z, 3, 9); if (w) [p.x, p.z] = w; } // no mundo aberto você volta ao lado da equipe
+    Object.assign(q, { x: p.x, y: r2(this.mundo.chao(p.x, this.mundo.terra(p.x, p.z), p.z)), z: p.z, yaw: Math.atan2(-p.x, -p.z), pitch: 0, vivo: true, prot: this.t + PROTECAO + 1, arma: 0, n: q.n + 1, ultPos: this.t }); this.corpo(q); if (q.bot) q.bot = { mun: 7 }; this.avisaNasce(q);
   }
   recebe(id, m) {
     if (m.t === 'oi') { this.entra(id, m); return; } const q = this.j.get(id); if (!q) return;
@@ -67,9 +69,9 @@ export class Servidor {
     if (m.t === 'ping') { this.envia(id, { t: 'pong', a: m.a }, true); return; }
     if (this.fase !== 'jogo') return;
     if (m.t === 'p') { // posição: ignora a de antes de renascer e saltos impossíveis
-      if (!q.vivo || m.n !== q.n || !Array.isArray(m.p)) return; const [x, y, z, yaw, pitch, fl, arma] = m.p, nx = num(x, -99, 99), nz = num(z, -99, 99), dt = Math.max(.05, this.t - q.ultPos);
+      if (!q.vivo || m.n !== q.n || !Array.isArray(m.p)) return; const [x, y, z, yaw, pitch, fl, arma] = m.p, nx = num(x, -200, 200), nz = num(z, -200, 200), dt = Math.max(.05, this.t - q.ultPos);
       if (Math.hypot(nx - q.x, nz - q.z) > 9 * dt + 2.5) { this.envia(id, { t: 'volta', x: q.x, y: q.y, z: q.z }); q.ultPos = this.t; return; }
-      q.x = nx; q.y = num(y, 0, 20); q.z = nz; q.yaw = num(yaw, -1e4, 1e4); q.pitch = num(pitch, -1.5, 1.5); q.fl = num(fl, 0, 15) | 0; q.arma = arma && q.esp === arma ? arma : 0; q.ultPos = this.t;
+      q.x = nx; q.y = num(y, 0, 40); q.z = nz; q.yaw = num(yaw, -1e4, 1e4); q.pitch = num(pitch, -1.5, 1.5); q.fl = num(fl, 0, 15) | 0; q.arma = arma && q.esp === arma ? arma : 0; q.ultPos = this.t;
     } else if (m.t === 'tiro') this.tiro(q, m); else if (m.t === 'pega') this.pega(q, m.i | 0); else if (m.t === 'gran') this.granada(q, m); else if (m.t === 'compra') this.compra(q, m.k); else if (m.t === 'pronto' && this.h && this.h.pronto) this.h.pronto(q);
   }
   tiro(q, m) {
@@ -85,7 +87,7 @@ export class Servidor {
   }
   // granada de mão (a = 6) ou do lança-granadas (a = 5): o voo e a explosão são calculados aqui
   granada(q, m) {
-    const a = m.a === 5 || m.a === 7 ? m.a : 6, lim = (v, n) => Array.isArray(v) && v.length === 3 ? v.map(k => num(k, -n, n)) : null, o = lim(m.o, 99), v = lim(m.v, 40); if (!q.vivo || !o || !v || Math.hypot(o[0] - q.x, o[2] - q.z) > 3 || Math.abs(o[1] - q.y) > 3) return;
+    const a = m.a === 5 || m.a === 7 ? m.a : 6, lim = (v, n) => Array.isArray(v) && v.length === 3 ? v.map(k => num(k, -n, n)) : null, o = lim(m.o, 200), v = lim(m.v, 40); if (!q.vivo || !o || !v || Math.hypot(o[0] - q.x, o[2] - q.z) > 3 || Math.abs(o[1] - q.y) > 3) return;
     const ag = performance.now() / 1000; if (ag < (q.cadG || 0)) return; if (a !== 6 ? q.esp !== a : !(q.gran > 0)) return; q.cadG = ag + (a === 5 ? .7 : a === 7 ? .33 : .55); if (a === 6) q.gran--; q.prot = 0; this.lanca(q, a, o, v);
   }
   lanca(q, a, o, v) { const M = a === 5 ? 27 : a === 7 ? VISCERA.vel + 2 : 17, k = Math.min(1, M / (Math.hypot(...v) || 1)), g = { id: this.idG++, a, q, x: o[0], y: o[1], z: o[2], vx: v[0] * k, vy: v[1] * k, vz: v[2] * k, t: a !== 6 ? 4 : PAVIO }; this.gr.push(g); this.todos({ t: 'gran', id: q.id, g: g.id, a, o: o.map(r2), v: [g.vx, g.vy, g.vz].map(r2) }); }
@@ -122,6 +124,8 @@ export class Servidor {
     if (this.fase !== 'jogo') return; this.t += dt; this.moveGranadas(dt); if (this.fase !== 'jogo') return; if (this.h) { this.h.tick(dt); if (this.fase !== 'jogo') return; } else this.resta -= dt; if (!this.h && this.resta <= 0) { this.resta = 0; this.fim(); return; }
     this.itens.forEach((it, i) => { if (it.volta > 0 && (it.volta -= dt) <= 0) this.todos({ t: 'item', i, on: 1 }); });
     for (const q of [...this.j.values()]) { if (!q.vivo) { if (!this.h && this.t >= q.volta) this.nasce(q); } else if (q.bot) pensa(this, q, dt); if (this.fase !== 'jogo') return; }
+    // quem chega primeiro a um lugar do mundo aberto descobre para todos
+    if (this.mapa.lugares && (this.tLu = (this.tLu || 0) - dt) <= 0) { this.tLu = .5; for (const q of this.j.values()) if (q.vivo && !q.bot) this.mapa.lugares.forEach((l, i) => { if (!i || this.achados.has(i) || Math.hypot(q.x - l.x, q.z - l.z) > l.r) return; this.achados.add(i); if (this.h) for (const o of this.j.values()) this.paga(o, PREMIO_LUGAR); this.todos({ t: 'lugar', i, id: q.id, d: this.h ? PREMIO_LUGAR : 0 }); }); }
     this.todos({ t: 's', T: Math.round(this.t * 1000), r: Math.ceil(this.resta), j: [...this.j.values()].filter(q => q.vivo).map(q => [q.id, r2(q.x), r2(q.y), r2(q.z), r2(q.yaw), r2(q.pitch), q.fl, q.arma]), ...(this.h ? { h: this.h.resumo(), mo: [...this.h.m.values()].map(m => [m.id, m.tipo, r2(m.x), r2(m.y), r2(m.z), r2(m.yaw)]) } : {}) }, true);
   }
 }
