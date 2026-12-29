@@ -171,7 +171,7 @@ const solta1 = (q, a) => { if (q && cam.position.distanceToSquared(V(q.e.x, q.e.
 const olho = () => V(L.x, L.y + OLHO, L.z);
 function pontoMirado(d) { const o = cam.position, ini = ter() ? Math.max(0, (L.x - o.x) * d.x + (L.y + 1.4 - o.y) * d.y + (L.z - o.z) * d.z) : 0, a = o.clone().addScaledVector(d, ini), t = mapa.mundo.raio(a.x, a.y, a.z, d.x, d.y, d.z, 120), h = noAlvo(a, d, t); return a.addScaledVector(d, h ? h.t : t); }
 function atira() {
-  const A = ARMAS[L.arma]; if (L.rec > 0 || L.cool > 0) return; if (L.mun[L.arma] <= 0) { recarrega(); return; } L.mun[L.arma]--; L.cool = A.int; const o = olho(); let base = direcao(L.yaw, L.pitch);
+  const A = ARMAS[L.arma]; if (L.rec > 0 || L.cool > 0) return; if (L.mun[L.arma] <= 0) { recarrega(); if (L.rec <= 0) { S.seco(); L.cool = .25; } return; } L.mun[L.arma]--; L.cool = A.int; const o = olho(); let base = direcao(L.yaw, L.pitch);
   if (cfg.ajuda && toque()) { let md = .085; for (const q of (horda ? mons : js).values()) { if (q.id === eu || !q.vivo || !q.s) continue; const v = V(q.e.x, q.e.y + 1.2, q.e.z).sub(cam.position), a = v.angleTo(base); if (a < md && mapa.mundo.ve(o.x, o.y, o.z, q.e.x, q.e.y + 1.2, q.e.z)) { md = a; base = v.normalize(); } } }
   const cx = V(0, 1, 0).cross(base).normalize(), cy = base.clone().cross(cx), fim = [], ac = new Map(), boca = o.clone().addScaledVector(base, .75).addScaledVector(cx, -.12); boca.y -= .18;
   if (L.arma === 5 || L.arma === 7) { const vi = L.arma === 7, alvo = pontoMirado(base), v = alvo.sub(boca), d = v.length(); v.normalize().multiplyScalar(vi ? VISCERA.vel : 26); v.y += vi ? d * 1.5 / VISCERA.vel : Math.min(5, d * .17); envia({ t: 'gran', a: L.arma, o: boca.toArray(), v: v.toArray() }); }

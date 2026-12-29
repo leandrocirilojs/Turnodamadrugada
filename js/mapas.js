@@ -53,7 +53,7 @@ export class Mapa {
   // lâmpadas que falham ou fogo que treme (até 3 por mapa): [x, y, z, 'falha' ou 'fogo'] junto de uma luz já criada
   pisca(...l) { l.slice(0, 3).forEach(([x, y, z, tipo], g) => { const q = this.luzes.reduce((a, b) => Math.hypot(b.x - x, b.y - y, b.z - z) < Math.hypot(a.x - x, a.y - y, a.z - z) ? b : a); q.g = g; this.def[g] = tipo; }); }
   // de que é feito o chão num ponto (para o som dos passos)
-  piso(x, y, z) { let k = null, a = -9; for (const c of this.chaos) if (x > c[0] && x < c[1] && z > c[2] && z < c[3] && c[4] <= y + .12 && c[4] >= a) { a = c[4]; k = c[5]; } if (y > a + .15) k = 'metal'; if (this.clima === 'chuva' && this.aberto(x, y, z)) return 'agua'; return { asfalto: 'pedra', concreto: 'pedra', tijolo: 'pedra', madeira: 'madeira', caixote: 'madeira', toras: 'madeira', terra: 'terra', areia: 'areia', piso: 'azulejo', azulejo: 'azulejo', hospital: 'azulejo' }[k] || 'metal'; }
+  piso(x, y, z) { let k = null, a = -9; for (const c of this.chaos) if (x > c[0] && x < c[1] && z > c[2] && z < c[3] && c[4] <= y + .12 && c[4] >= a) { a = c[4]; k = c[5]; } if (y > a + .15) k = 'metal'; if (this.clima === 'chuva' && this.aberto(x, y, z)) return k === 'terra' ? 'lama' : 'agua'; return { asfalto: 'pedra', concreto: 'pedra', tijolo: 'pedra', madeira: 'madeira', caixote: 'madeira', toras: 'madeira', terra: 'terra', areia: 'areia', piso: 'azulejo', azulejo: 'azulejo', hospital: 'azulejo' }[k] || 'metal'; }
   aberto(x, y, z) { return this.mundo.raio(x, y + 1.7, z, 0, 1, 0, 9) >= 8.9; }
   tempo(t) { for (let g = 0; g < this.def.length; g++) this.est[g] = estado(this.def[g], g, t); }
   // parede reta com vãos: vaos = [[centro, largura, base, topo]] ao longo do eixo
