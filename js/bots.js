@@ -10,7 +10,7 @@ export function pensa(S, q, dt) {
   const al = INI.get(b.alvo), vendo = b.vendo && al && al.vivo; let mx = 0, mz = 0, vel = VEL_CORRE * .85;
   if (vendo) {
     const dx = al.x - q.x, dz = al.z - q.z, d = Math.hypot(dx, dz) || 1, yaw = Math.atan2(dx, dz); b.reage -= dt; b.erro = b.erro || 0; if ((b.te = (b.te || 0) - dt) <= 0) { b.te = .4; b.erro = (Math.random() - .5) * .13; b.lado = Math.random() < .5 ? -1 : 1; }
-    q.yaw += angulo(yaw + b.erro - q.yaw) * Math.min(1, dt * 7); q.pitch = Math.atan2(al.y + 1.25 - olho, d);
+    q.yaw += angulo(yaw + b.erro - q.yaw) * Math.min(1, dt * 7); q.pitch = Math.atan2(al.y + (al.T ? al.T.partes[1][0] : 1.25) - olho, d);
     const ideal = q.arma === 1 ? S.h ? 6 : 4 : 11, f = d > ideal + 3 ? 1 : d < ideal - 3 ? S.h ? -1 : -.8 : 0; mx = dx / d * f - dz / d * b.lado * .8; mz = dz / d * f + dx / d * b.lado * .8; vel = S.h && d < 6 ? VEL_CORRE * .8 : VEL_ANDA; b.cam = null;
     if (q.gran > 0 && d > 7 && d < 16 && b.reage <= 0 && Math.random() < dt / 11) { q.gran--; const tv = .85 + d * .03; S.lanca(q, 6, [q.x + dx / d * .5, olho, q.z + dz / d * .5], [dx / tv, (al.y - olho + .3) / tv + 7 * tv, dz / tv]); }
     if (b.reage <= 0 && b.int <= 0 && b.rec <= 0 && d < A.alc && Math.abs(angulo(yaw - q.yaw)) < .16) {

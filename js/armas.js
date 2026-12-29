@@ -124,7 +124,7 @@ export class Efeitos {
   // poça onde alguém caiu
   // d = direção do tiro. tipo: 'sangue' ou 'acido'
   ferida(p, d, n, tipo = 'sangue', forte) { const k = tipo === 'acido' ? 2 : 1, S = this.sg; S.jorro(p, tipo, n, forte ? 5.5 : 3.8, d, .6); S.jorro(p, tipo, n >> 1, 2.2, d.clone().multiplyScalar(-1), .9); this.nevoa(p, k, forte ? .55 : .36); if (forte || Math.random() < .55) S.atras(p, d, k, forte ? 1.35 : 1); }
-  nevoa(p, tipo, tam) { this.fumo(p, tam, .38, .7); const m = this.v[this.v.length - 1]; if (!m || !m.cresce) return; const l = this.sg.luz(p); tipo === 2 ? m.o.material.color.setRGB(.25 * l, .5 * l, .05 * l) : m.o.material.color.setRGB(.42 * l, .02 * l, .015 * l); }
+  nevoa(p, tipo, tam) { this.fumo(p, tam, .38, .7); const m = this.v[this.v.length - 1]; if (!m || !m.cresce) return; const l = this.sg.luz(p); tipo === 3 ? m.o.material.color.setRGB(.07 * l, .05 * l, .045 * l) : tipo === 2 ? m.o.material.color.setRGB(.25 * l, .5 * l, .05 * l) : m.o.material.color.setRGB(.42 * l, .02 * l, .015 * l); }
   poca(p, tam = 1.5, tipo = 1, espera = .1) { this.sg.empoca(p.x, p.y, p.z, tam, tipo, espera); }
   add(o, dur, v) { if (this.v.length > 160) this.tira(0); this.cena.add(o); this.v.push({ o, t: 0, dur, v }); }
   tira(i) { this.cena.remove(this.v[i].o); if (this.v[i].cresce) this.v[i].o.material.dispose(); this.v.splice(i, 1); }

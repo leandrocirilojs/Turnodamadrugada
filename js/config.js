@@ -1,5 +1,5 @@
 // Ajustes gerais do jogo. É o arquivo mais fácil de mexer.
-export const VERSAO = 14;                       // mude quando alterar as regras: versões diferentes não se misturam
+export const VERSAO = 15;                       // mude quando alterar as regras: versões diferentes não se misturam
 export const PREFIXO = 'turno-madrugada-mm-';  // identifica as salas deste jogo no servidor público do PeerJS
 export const MAX_JOGADORES = 8;
 
@@ -51,8 +51,17 @@ Object.assign(MONSTROS, { // joga = segundos entre arremessos, tiro = 1 pedra de
   rex:      { nome: 'T-Rex', modelo: 'rex', hp: 1250, vel: 2.05, dano: 34, alc: 3.5, golpe: 1.15, raio: .55, esc: 1, desde: 99, peso: 9, ruge: 11, alto: 3, pesado: 1, chefe: 1, partes: [[2.62, .44, 1, 2.45], [2.35, .45, 0, 1.6], [2.05, .64, 0, .95], [1.95, .62, 0, .1], [2, .36, 0, -1.3], [.9, .42, 0, 0]] },
   chefeExp: { nome: 'Experimento Zero', modelo: 'exp', hp: 1050, vel: 1.9, dano: 32, alc: 2.3, golpe: 1.05, raio: .42, esc: 1.2, desde: 99, peso: 9, joga: 4.4, tiro: 2, pesado: 1, chefe: 1, estoura: 3.4, tinta: 0xd8ffc8, partes: [[2.34, .29, 1, .36], [1.92, .55, 0, 0], [1.44, .55, 0, .1], [.96, .48, 0, 0], [.42, .41, 0, 0]] },
 });
+// Criaturas do Ventre: saem dos casulos (casca), andam de quatro. salta = segundos entre botes, boca = altura de onde sai o cuspe
+const quatro = (e, L) => L.map(([h, r, c, f]) => [h * e, r * e, c, f * e]), corpoCria = e => quatro(e, [[.92, .24, 1, .72], [.84, .27, 0, .34], [.74, .27, 0, .05], [.7, .27, 0, -.22], [.35, .3, 0, .1]]);
+Object.assign(MONSTROS, {
+  cria:      { nome: 'Cria', modelo: 'cria', casca: 1, hp: 72, vel: 2.75, dano: 12, alc: 1.8, golpe: .72, raio: .36, esc: 1, desde: 99, peso: 1, salta: 6.5, boca: 1, partes: corpoCria(1) },
+  saltadora: { nome: 'Saltadora', modelo: 'cria', casca: 1, hp: 46, vel: 4.4, dano: 10, alc: 1.65, golpe: .58, raio: .32, esc: .84, desde: 99, peso: 1, salta: 3.2, boca: .9, tinta: 0xffc4b4, partes: corpoCria(.84) },
+  cuspe:     { nome: 'Cuspideira', modelo: 'cria', casca: 1, hp: 210, vel: 2.1, dano: 22, alc: 1.95, golpe: .85, raio: .4, esc: 1.12, desde: 99, peso: 3, joga: 4.6, tiro: 2, boca: 1.15, estoura: 2.2, tinta: 0xc3d49a, partes: corpoCria(1.12) },
+  matriarca: { nome: 'Matriarca', modelo: 'cria', casca: 1, hp: 400, vel: 2.3, dano: 28, alc: 2.4, golpe: 1, raio: .46, esc: 1.5, desde: 99, peso: 4, salta: 8, boca: 1.5, pesado: 1, tinta: 0xc9b6a6, partes: corpoCria(1.5) },
+  chefeCria: { nome: 'A Primogênita', modelo: 'cria', hp: 1250, vel: 2.35, dano: 36, alc: 2.7, golpe: 1.05, raio: .5, esc: 2, desde: 99, peso: 9, salta: 7, joga: 6, tiro: 2, boca: 2, pesado: 1, chefe: 1, tinta: 0xd8b0a0, partes: corpoCria(2) },
+});
 // quem é o monstro grande e o chefão de cada mapa: [chance do golem, chance do experimento, chefão]
-export const HORDAS = { posto: [.12, .12, 'chefe'], nave: [.05, .24, 'chefeExp'], marte: [.24, .05, 'chefe'], hospital: [.04, .24, 'chefeExp'], floresta: [.2, .08, 'rex'], metro: [.1, .18, 'chefeExp'], ventre: [.05, .34, 'chefeExp'] };
+export const HORDAS = { posto: [.12, .12, 'chefe'], nave: [.05, .24, 'chefeExp'], marte: [.24, .05, 'chefe'], hospital: [.04, .24, 'chefeExp'], floresta: [.2, .08, 'rex'], metro: [.1, .18, 'chefeExp'], ventre: [.1, .24, 'chefeCria', { zumbi: 'cria', corredor: 'saltadora', golem: 'matriarca', exp: 'cuspe', chefe: 'matriarca' }] }; // o último item troca os monstros comuns pelos do lugar
 export const MODOS = { mata: 'Mata-mata', monstros: 'Monstros (ondas)', campanha: 'Campanha' };
 export const CORES = ['#e2402c', '#3f8cff', '#4fd06a', '#ffc23a', '#c06cff', '#ff8a30', '#35d6d0', '#f27ab0'];
 export const MAPAS = { posto: 'O posto', nave: 'A nave', marte: 'Marte', hospital: 'Hospital', floresta: 'Floresta', metro: 'Metrô', ventre: 'O Ventre' };
