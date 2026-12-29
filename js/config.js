@@ -1,5 +1,5 @@
 // Ajustes gerais do jogo. É o arquivo mais fácil de mexer.
-export const VERSAO = 16;                       // mude quando alterar as regras: versões diferentes não se misturam
+export const VERSAO = 17;                       // mude quando alterar as regras: versões diferentes não se misturam
 export const PREFIXO = 'turno-madrugada-mm-';  // identifica as salas deste jogo no servidor público do PeerJS
 export const MAX_JOGADORES = 8;
 
@@ -58,11 +58,13 @@ Object.assign(MONSTROS, {
   saltadora: { nome: 'Saltadora', modelo: 'cria', casca: 1, hp: 46, vel: 4.4, dano: 10, alc: 1.65, golpe: .58, raio: .32, esc: .84, desde: 99, peso: 1, salta: 3.2, boca: .9, tinta: 0xffc4b4, partes: corpoCria(.84) },
   cuspe:     { nome: 'Cuspideira', modelo: 'cria', casca: 1, hp: 210, vel: 2.1, dano: 22, alc: 1.95, golpe: .85, raio: .4, esc: 1.12, desde: 99, peso: 3, joga: 4.6, tiro: 2, boca: 1.15, estoura: 2.2, tinta: 0xc3d49a, partes: corpoCria(1.12) },
   matriarca: { nome: 'Matriarca', modelo: 'cria', casca: 1, hp: 400, vel: 2.3, dano: 28, alc: 2.4, golpe: 1, raio: .46, esc: 1.5, desde: 99, peso: 4, salta: 8, boca: 1.5, pesado: 1, tinta: 0xc9b6a6, partes: corpoCria(1.5) },
+  ninho:     { nome: 'Ninho', modelo: 'ninho', ninho: 1, hp: 700, vel: 0, dano: 0, alc: 0, golpe: 1, raio: 1.35, esc: 1.2, desde: 99, peso: 9, pesado: 1, partes: [[2.45, .62, 0], [1.75, 1.05, 0], [1.05, 1.3, 0], [.5, 1.35, 0], [.2, 1.2, 0]] },
+  mae:       { nome: 'A Mãe', modelo: 'cria', casca: 1, hp: 2900, vel: 2.9, dano: 32, alc: 4.1, golpe: 1.15, raio: 1.1, esc: 3.2, desde: 99, peso: 9, salta: 6, saltaMax: 13, joga: 4.6, tiro: 2, boca: 3.1, pesado: 1, chefe: 1, alto: 4.4, tinta: 0xd0b4aa, partes: corpoCria(3.2) },
   chefeCria: { nome: 'A Primogênita', modelo: 'cria', hp: 1250, vel: 2.35, dano: 36, alc: 2.7, golpe: 1.05, raio: .5, esc: 2, desde: 99, peso: 9, salta: 7, joga: 6, tiro: 2, boca: 2, pesado: 1, chefe: 1, tinta: 0xd8b0a0, partes: corpoCria(2) },
 });
 // quem é o monstro grande e o chefão de cada mapa: [chance do golem, chance do experimento, chefão]
 export const HORDAS = { posto: [.12, .12, 'chefe'], nave: [.05, .24, 'chefeExp'], marte: [.24, .05, 'chefe'], hospital: [.04, .24, 'chefeExp'], floresta: [.2, .08, 'rex'], metro: [.1, .18, 'chefeExp'], ventre: [.1, .24, 'chefeCria', { zumbi: 'cria', corredor: 'saltadora', golem: 'matriarca', exp: 'cuspe', chefe: 'matriarca' }] }; // o último item troca os monstros comuns pelos do lugar
-export const MODOS = { mata: 'Mata-mata', monstros: 'Monstros (ondas)', campanha: 'Campanha' };
+export const MODOS = { mata: 'Mata-mata', monstros: 'Monstros (ondas)', exped: 'Expedição (mundo aberto)', campanha: 'Campanha' };
 export const CORES = ['#e2402c', '#3f8cff', '#4fd06a', '#ffc23a', '#c06cff', '#ff8a30', '#35d6d0', '#f27ab0'];
 export const MAPAS = { posto: 'O posto', nave: 'A nave', marte: 'Marte', hospital: 'Hospital', floresta: 'Floresta', metro: 'Metrô', ventre: 'O Ventre' };
 export const LIMITES = { tempo: [3, 5, 10, 15], abates: [10, 20, 30, 50], ondas: [5, 10, 20], bots: [0, 1, 2, 3, 4, 5, 6, 7] };

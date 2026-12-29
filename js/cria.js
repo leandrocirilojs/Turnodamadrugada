@@ -13,7 +13,7 @@ function alcanca(sy, sz, ty, tz, A, B, dobra) {
 }
 export function posaCria(M, dt, e, v, at, jo, D) {
   const o = M.o, J = M.J, c = M.c || (M.c = { m: medidas(J), p: 0, ph: Math.random() * 6, tq: 0, cy: 0, cz: 0, y: 0, z: 0, bo: 0, gr: 0 }), m = c.m, T = M.t, esc = M.T.esc; v /= esc;
-  let t = 9; if (M.casca) { t = (performance.now() - M.casca.a) / 1000; if (t > CASCA.sai) M.casca = null; } const dentro = t < CASCA.sai, saiu = suave(1.02, 1.95, t);
+  let t = 9; if (M.casca) { t = (performance.now() - M.casca.a) / 1000; if (t > CASCA.sai) M.casca = null; } const dentro = t < CASCA.sai, saiu = suave(1.02, 1.95, t), lon = M.casca && M.casca.lg || CASCA.longe, gr = M.casca && M.casca.lg;
   // bote: abaixa, voa e cai
   let pr = 0, ar = 0; if (M.pu) { M.pu += dt; const k = M.pu - .38; if (k < 0) pr = suave(0, .3, M.pu); else if (k < M.puT) ar = Math.sin(k / M.puT * Math.PI) * .8 + .2; else if (k > M.puT + .12) M.pu = 0; } M.pulo = ar > .2 ? Math.sin(limita((M.pu - .38) / M.puT, 0, 1) * Math.PI) * (.55 + M.puT * .7) : 0;
   c.p = mola(c.p, dentro ? 1 - suave(1.35, 1.95, t) : pr ? -.12 : ar ? .3 : at ? .66 : jo ? .5 : v < .35 ? .24 + Math.sin(T * .7) * .08 : 0, dt * (at || ar ? 13 : 7)); const p = c.p, q = 1 - p;
@@ -35,6 +35,6 @@ export function posaCria(M, dt, e, v, at, jo, D) {
     o[7 + i].rotation.set(g[0], 0, l * (.1 + .24 * Math.max(0, q))); o[9 + i].rotation.set(g[1] - g[0], 0, -l * .12 * q); o[11 + i].rotation.set(-g[1] + ar * .8, 0, -l * .1 * q);
   }
   // posição do corpo inteiro: salto, saída do casulo ou subida do chão
-  const y0 = M.nasce < 1 && !M.semChao ? -((1 - M.nasce) ** 2) * M.alt / esc * .95 : 0, k = 1 - saiu; M.malha.position.set(0, M.pulo / esc + y0 + (dentro ? k * .42 / esc : 0), dentro ? -CASCA.longe / esc * k : 0); M.malha.scale.setScalar(dentro ? 1 - k * (1 - Math.min(1, .82 / esc)) : 1); M.oculto = dentro && t < CASCA.rompe; M.malha.visible = !M.oculto; M.sombra.visible = !M.oculto && M.nasce > .4; const f = 1 - Math.min(.6, M.pulo * .5); M.sombra.scale.setScalar(f);
+  const y0 = M.nasce < 1 && !M.semChao ? -((1 - M.nasce) ** 2) * M.alt / esc * .95 : 0, k = 1 - saiu; M.malha.position.set(0, M.pulo / esc + y0 + (dentro ? k * (gr ? 3 : .42) / esc : 0), dentro ? -lon / esc * k : 0); M.malha.scale.setScalar(dentro ? 1 - k * (1 - Math.min(1, (gr ? 2 : .82) / esc)) : 1); M.oculto = dentro && t < CASCA.rompe; M.malha.visible = !M.oculto; M.sombra.visible = !M.oculto && M.nasce > .4; const f = 1 - Math.min(.6, M.pulo * .5); M.sombra.scale.setScalar(f);
 }
 export function caiCria(M, dt) { const o = M.o, k = Math.min(1, dt * 9); M.malha.visible = true; M.oculto = false; M.malha.scale.setScalar(1); o[0].position.y += (0 - o[0].position.y) * k; o[1].rotation.y *= 1 - k; o[2].rotation.z *= 1 - k; o[13].rotation.x += (.7 - o[13].rotation.x) * k; for (const i of [14, 15]) o[i].rotation.x += (-.9 - o[i].rotation.x) * k; }

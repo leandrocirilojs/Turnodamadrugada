@@ -145,7 +145,7 @@ export function ventre() {
   /* peças das fotos */
   malha(m, 'coluna', [...COL.map(([x, z, h, r]) => volume('coluna', h, x, -.03, z, r, { faces: 3, seg: 4, pula: 2 })), ...[-1, 1].map(s => volume('coluna', 4.6, 0, 0, 0, 0, { faces: 3, seg: 7, deita: new THREE.Matrix4().makeRotationY(s * .7).multiply(new THREE.Matrix4().makeRotationZ(QP * .98)).setPosition(s * 20.6, .5, -s * 16.6) }))], { recorte: 1, lados: 2, ganho: 1, sujo: .5, realce: { id: 'co', viva: 'peca' } }); for (const s of [-1, 1]) m.mundo.bloco(s * 18.9, -s * 15.2, 2.6, 2.4, 0, .8, false);
   const uB = m.uBate = { value: 0 }, aberto = new Map(); m.ondeCas = []; m.casDentro = CAS.length; casulosMalha(m, CAS, CAS.map((_, i) => i)); const abre = (i, v) => { const q = m.ondeCas[i]; if (q) q[0][q[1]] = v; }; // 0 fechado, 0 a 1 inchando, 1 a 2 rasgado
-  m.casulos = [...CAS, ...ER.casulos].map(([x, z, r, h, y = 0]) => { const X = x + Math.sin(r) * 1.25, Z = z + Math.cos(r) * 1.25; return { x: X, y: m.mundo.terra(X, Z), z: Z, ry: r, ruim: !m.mundo.livre(X, m.mundo.terra(X, Z), Z, .36) }; }); m.abreCasulo = i => aberto.set(i, -1);
+  m.casulos = [...CAS, ...ER.casulos].map(([x, z, r, h, y = 0]) => { const X = x + Math.sin(r) * 1.25, Z = z + Math.cos(r) * 1.25; return { x: X, y: m.mundo.terra(X, Z), z: Z, ry: r, ruim: !m.mundo.livre(X, m.mundo.terra(X, Z), Z, .36) }; }); m.casuloPortal = m.casulos.length; m.casulos.push({ x: 0, y: 0, z: -101.5, ry: 0, ruim: true, portal: 1 }); m.abreCasulo = i => aberto.set(i, -1);
   const uG = m.uG = [uB, { value: 1 }, { value: 1 }]; bolsasMalha(m, BOLSAS.map((q, i) => [...q, i]));
   // coração: contrai de baixo para cima, e as veias acendem a cada batida
   // ele vira devagar para quem olha: a foto só tem um lado

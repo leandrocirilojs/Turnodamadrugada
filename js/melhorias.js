@@ -1,6 +1,6 @@
 // Dinheiro, loja e melhorias. Para mudar preços ou efeitos, mexa só aqui.
 import { ARMAS, VIDA } from './config.js';
-export const PREMIO = { zumbi: 10, corredor: 15, golem: 60, exp: 50, chefe: 300, chefeExp: 300, rex: 350, cria: 12, saltadora: 16, cuspe: 50, matriarca: 65, chefeCria: 320 }, BONUS_CABECA = 1.5, PREMIO_ONDA = n => 30 + n * 10, PREMIO_ETAPA = 60;
+export const PREMIO = { zumbi: 10, corredor: 15, golem: 60, exp: 50, chefe: 300, chefeExp: 300, rex: 350, cria: 12, saltadora: 16, cuspe: 50, matriarca: 65, chefeCria: 320, ninho: 40, mae: 500 }, BONUS_CABECA = 1.5, PREMIO_ONDA = n => 30 + n * 10, PREMIO_ETAPA = 60;
 // preços por nível: on = loja das ondas (valem só naquela partida), cp = campanha (valem para sempre)
 export const MELHORIAS = {
   vida:    { nome: 'Vida extra',      desc: '+25 de vida máxima',        on: [90, 160, 250],  cp: [250, 450, 700] },

@@ -56,7 +56,7 @@ export class Mundo {
     for (;;) {
       const L = C[(i < 0 ? 0 : i >= this.nx ? this.nx - 1 : i) * this.nz + (j < 0 ? 0 : j >= this.nz ? this.nz - 1 : j)];
       for (let q = 0; q < L.length; q++) {
-        const id = L[q]; if (V[id] === M) continue; V[id] = M; const b = B[id]; let t0 = 0, t1 = melhor;
+        const id = L[q]; if (V[id] === M) continue; V[id] = M; const b = B[id]; if (b[7]) continue; /* vazado: segura o corpo, não segura tiro nem visão */ let t0 = 0, t1 = melhor;
         if (Math.abs(dx) < 1e-7) { if (ox < b[0] || ox > b[1]) continue; }
         else { let a = (b[0] - ox) / dx, c = (b[1] - ox) / dx; if (a > c) { const w = a; a = c; c = w; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 > t1) continue; }
         if (Math.abs(dy) < 1e-7) { if (oy < b[2] || oy > b[3]) continue; }
