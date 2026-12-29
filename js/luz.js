@@ -106,7 +106,7 @@ for (const M of [THREE.MeshBasicMaterial, THREE.MeshLambertMaterial]) { M.protot
 const calma = matchMedia('(prefers-reduced-motion:reduce)').matches, h1 = n => { const s = Math.sin(n * 127.1) * 43758.5; return s - Math.floor(s); };
 // coração: tum-tá a cada 1,3 s
 export const batida = t => { const p = t % 1.3; return calma ? .4 : Math.min(1, Math.exp(-(((p - .12) / .075) ** 2)) + .62 * Math.exp(-(((p - .4) / .085) ** 2))); };
-export function estado(tipo, g, t) { if (calma) return 1; if (tipo === 'bate') return .42 + .8 * batida(t); if (tipo === 'fogo') return .86 + .1 * Math.sin(t * 7.3 + g) + .08 * Math.sin(t * 12.7 + g * 2) + .05 * Math.sin(t * 3.1); const n = Math.sin(t * .83 + g * 2.1) + Math.sin(t * .37 + g * 4.3); return n < .55 ? 1 : h1(Math.floor(t * 5.5) + g * 31) > .5 ? 1 : .08; }
+export function estado(tipo, g, t) { if (calma) return 1; if (tipo === 'bate') return .2 + 1.1 * batida(t); if (tipo === 'fogo') return .86 + .1 * Math.sin(t * 7.3 + g) + .08 * Math.sin(t * 12.7 + g * 2) + .05 * Math.sin(t * 3.1); const n = Math.sin(t * .83 + g * 2.1) + Math.sin(t * .37 + g * 4.3); return n < .55 ? 1 : h1(Math.floor(t * 5.5) + g * 31) > .5 ? 1 : .08; }
 
 /* ---------- partículas ---------- */
 const VP = `uniform vec3 uCam,uBox;uniform float uPx;uniform sampler2D uAl;uniform vec2 uTam;varying float vA;varying vec3 vC;${COMUM}

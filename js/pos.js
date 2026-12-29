@@ -13,7 +13,7 @@ c=max(c,0.);vec3 k=max(vec3(0.),c-.7);c=min(c,.7)+k/(1.+k*3.33);c=mix(c,c*c*(3.-
 c*=1.-smoothstep(.12,.62,r2*(1.+dor*.7))*(.22+dor*.4);c+=vec3(.16,0.,0.)*dor*smoothstep(.1,.5,r2);
 float g=ale(u*vec2(asp,1.)*(1.+fract(t*7.13))+fract(t*3.7))-.5;c+=g*gr*(.036-.018*smoothstep(.1,.7,l));gl_FragColor=vec4(c,1.);}`);
 // cor de cada mapa: [sombras r, g, b], [luzes r, g, b], saturação
-const COR = { posto: [[.004, .008, .022], [1.05, 1, .92], .84], nave: [[0, .012, .018], [.97, 1.02, 1.03], .86], marte: [[.012, .006, .004], [1.02, 1, .96], .8], hospital: [[.004, .012, .006], [1.02, 1.03, .93], .78], floresta: [[0, .008, .02], [1.05, .99, .92], .8], metro: [[.004, .008, .014], [1.02, 1.01, .95], .82], ventre: [[.006, .01, .012], [1.04, 1, .92], .86] };
+const COR = { posto: [[.004, .008, .022], [1.05, 1, .92], .84], nave: [[0, .012, .018], [.97, 1.02, 1.03], .86], marte: [[.012, .006, .004], [1.02, 1, .96], .8], hospital: [[.004, .012, .006], [1.02, 1.03, .93], .78], floresta: [[0, .008, .02], [1.05, .99, .92], .8], metro: [[.004, .008, .014], [1.02, 1.01, .95], .82], ventre: [[.001, .004, .004], [1.03, 1, .92], .74] };
 let A = null, m1, m1b, m2, m2b, expo = 1, dor = 0, ant = '';
 const rt = (w, h, ms) => { const o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: ms ? THREE.RGBAFormat : THREE.RGBAFormat }, r = ms ? new THREE.WebGLMultisampleRenderTarget(w, h, o) : new THREE.WebGLRenderTarget(w, h, o); if (ms) r.samples = 4; return r; };
 const passa = (tela, m, alvo) => { quadM.material = m; tela.setRenderTarget(alvo); tela.render(quadS, quadC); };
@@ -24,6 +24,6 @@ export function desenha(tela, cena, cam, m, t, dt, q_) {
   tela.setRenderTarget(A); tela.render(cena, cam);
   claro.uniforms.a.value = A.texture; claro.uniforms.p.value.set(1 / W, 1 / H); passa(tela, claro, m1); const bl = (de, por, para) => { borra.uniforms.a.value = de.texture; borra.uniforms.d.value.set(1 / de.width, 0); passa(tela, borra, por); borra.uniforms.a.value = por.texture; borra.uniforms.d.value.set(0, 1 / de.height); passa(tela, borra, para); };
   bl(m1, m1b, m1); borra.uniforms.a.value = m1.texture; borra.uniforms.d.value.set(1 / m1.width, 0); passa(tela, borra, m2); bl(m2, m2b, m2); bl(m2, m2b, m2);
-  const L = q_.L, c = m.amostra(cam.position.x, cam.position.y, cam.position.z), lum = (c.r + c.g + c.b) / 3, alvo = m.id === 'marte' ? 1 : limita(1.38 - lum * .46, .92, 1.3); expo += (alvo - expo) * Math.min(1, dt * .9); const v = q_.jogo && L.vivo ? limita(1 - L.hp / L.max / .38, 0, 1) : 0; dor += (v * (.8 + .2 * Math.sin(t * 6.5)) - dor) * Math.min(1, dt * 5);
+  const L = q_.L, c = m.amostra(cam.position.x, cam.position.y, cam.position.z), lum = (c.r + c.g + c.b) / 3, alvo = m.id === 'marte' ? 1 : m.id === 'ventre' ? 1.04 : limita(1.38 - lum * .46, .92, 1.3); expo += (alvo - expo) * Math.min(1, dt * .9); const v = q_.jogo && L.vivo ? limita(1 - L.hp / L.max / .38, 0, 1) : 0; dor += (v * (.8 + .2 * Math.sin(t * 6.5)) - dor) * Math.min(1, dt * 5);
   const U = junta.uniforms, C = COR[m.id] || COR.posto; U.a.value = A.texture; U.b1.value = m1.texture; U.b2.value = m2.texture; U.t.value = t % 97; U.ex.value = expo; U.som.value.set(...C[0]); U.luz.value.set(...C[1]); U.sat.value = C[2]; U.dor.value = dor; U.asp.value = W / H; passa(tela, junta, null);
 }
