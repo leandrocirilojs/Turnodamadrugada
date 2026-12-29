@@ -1,11 +1,11 @@
 // Os monstros vistos na tela: corpo 3D feito das fotos, com esqueleto, animado por código. Quem decide o que eles fazem é a horda.js.
-import { projeta } from './luz.js';
+import { baixa, teima } from './baixa.js'; import { projeta } from './luz.js';
 import { V, limita, MONSTROS } from './config.js';
 import { R } from './recursos.js';
 const NOMES = ['zumbi', 'golem', 'exp'], base = {}, OSSOS = 13;
 export async function carregaMonstros() {
-  const foto = u => new Promise(ok => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => ok(null); m.src = u; }), p = 'assets/monstros/'; R.monstros = {};
-  await Promise.all(NOMES.map(async n => { try { const [d, f, l] = await Promise.all([fetch(p + n + '.json').then(r => { if (!r.ok) throw 0; return r.json(); }), foto(p + n + '.webp'), n !== 'zumbi' ? foto(p + n + '_luz.webp') : null]); if (f) R.monstros[n] = { d, f, l }; } catch (e) {} }));
+  const foto = teima, p = 'assets/monstros/'; R.monstros = {};
+  await Promise.all(NOMES.map(async n => { try { const [d, f, l] = await Promise.all([baixa(p + n + '.json').then(r => r.json()), foto(p + n + '.webp'), n !== 'zumbi' ? foto(p + n + '_luz.webp') : null]); if (f) R.monstros[n] = { d, f, l }; } catch (e) {} }));
 }
 export const temMonstros = () => NOMES.every(n => R.monstros && R.monstros[n]);
 function prepara(n) {

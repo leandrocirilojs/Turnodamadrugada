@@ -1,11 +1,11 @@
 // O T-Rex: malha e ossos em assets/monstros/rex.json, movimentos feitos por código.
-import { projeta } from './luz.js';
+import { baixa, teima } from './baixa.js'; import { projeta } from './luz.js';
 import { V, limita, MONSTROS } from './config.js';
 import { R } from './recursos.js';
 import { Monstro } from './monstros.js';
 let base = null; const N = {}, DUR = 1.9;
 export async function carregaRex() {
-  try { const p = 'assets/monstros/rex', [d, f] = await Promise.all([fetch(p + '.json').then(r => { if (!r.ok) throw 0; return r.json(); }), new Promise((ok, no) => { const m = new Image(); m.onload = () => ok(m); m.onerror = no; m.src = p + '.webp'; })]); R.rex = { d, f }; } catch (e) {}
+  try { const p = 'assets/monstros/rex', [d, f] = await Promise.all([baixa(p + '.json').then(r => r.json()), teima(p + '.webp').then(m => { if (!m) throw 0; return m; })]); R.rex = { d, f }; } catch (e) {}
 }
 export const temRex = () => !!R.rex;
 function prepara() {

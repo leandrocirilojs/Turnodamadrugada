@@ -6,7 +6,9 @@ import * as H from './hud.js'; import * as T from './telas.js'; import * as Som 
 const $ = i => document.getElementById(i), S = Som.S;
 
 /* ---------- cena ---------- */
-const tela = new THREE.WebGLRenderer({ canvas: $('v'), powerPreference: 'high-performance' }), cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, .1, 200); cena.add(cam); cena.fog = new THREE.Fog(0, 10, 60);
+const tela = (() => { // alguns computadores recusam a placa "de alto desempenho": tenta de novo do jeito simples
+  let c = $('v'); for (const o of [{ powerPreference: 'high-performance' }, {}, { antialias: false, precision: 'mediump' }]) { try { return new THREE.WebGLRenderer({ canvas: c, ...o }); } catch (e) { const n = c.cloneNode(); c.replaceWith(n); c = n; } }
+  if (window.falhou) window.falhou('video'); throw new Error('sem WebGL'); })(), cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, .1, 200); cena.add(cam); cena.fog = new THREE.Fog(0, 10, 60);
 cena.add(new THREE.AmbientLight(0xffffff, .62)); { const s = new THREE.DirectionalLight(0xffffff, .55); s.position.set(.6, 1, .4); cena.add(s); }
 const fx = new Efeitos(cena), visor = new THREE.Group(); cam.add(visor); let visorArma = -1, mapa = null, itens = [];
 function usaMapa(id) {
@@ -331,4 +333,4 @@ T.acoes({ compraPerm, info: ficha, minimapa, reiniciar, noFim: () => fase === 'f
 prepara(() => fase === 'jogo' && !pausado, pausa); aplicar();
 addEventListener('pagehide', () => { if (rede) rede.fecha(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden && fase === 'jogo' && navigator.wakeLock && !acorda) navigator.wakeLock.request('screen').then(w => acorda = w).catch(() => {}); });
 const daUrl = () => limpaCodigo((location.hash.match(/sala=([\w]+)/) || [])[1] || ''); addEventListener('hashchange', () => { if (fase === 'menu' && daUrl()) T.entrar(daUrl()); });
-carrega(p => { const c = $('cg'); if (c) c.style.width = p * 100 + '%'; }).then(() => document.fonts.load('40px VT').catch(() => {})).then(() => { { const n = Object.keys(MAPAS); usaMapa(n[Math.random() * n.length | 0]); } fase = 'menu'; requestAnimationFrame(quadro); daUrl() ? T.entrar(daUrl()) : T.menu(); }).catch(e => { console.error(e); const p = document.createElement('p'); p.className = 'erro'; p.textContent = location.protocol === 'file:' ? 'Este jogo precisa rodar num site (GitHub Pages) ou num servidor local. Veja o README.' : 'Erro ao carregar: ' + e.message; $('tela').append(p); });
+carrega(p => { const c = $('cg'); if (c) c.style.width = p * 100 + '%'; if (window.andou) window.andou(); }).then(() => Promise.race([document.fonts.load('40px VT').catch(() => {}), new Promise(ok => setTimeout(ok, 4000))])).then(() => { { const n = Object.keys(MAPAS); usaMapa(n[Math.random() * n.length | 0]); } fase = 'menu'; if (window.pronto) window.pronto(); requestAnimationFrame(quadro); daUrl() ? T.entrar(daUrl()) : T.menu(); }).catch(e => { console.error(e); if (window.falhou) window.falhou(location.protocol === 'file:' ? 'arquivo' : 'erro', e.message); });

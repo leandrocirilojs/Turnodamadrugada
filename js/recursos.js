@@ -1,11 +1,10 @@
 // Carrega modelos e converte para o visual do jogo.
-import { V } from './config.js';
+import { V } from './config.js'; import { baixa, teima } from './baixa.js';
 import { carregaMonstros } from './monstros.js';
 import { carregaRex } from './rex.js';
 export const R = {};
 const M = 'assets/modelos/';
-async function baixa(u) { const r = await fetch(u); if (!r.ok) throw new Error('não baixou ' + u); return r; }
-const glb = n => new Promise((ok, no) => new THREE.GLTFLoader().load(M + n + '.glb', ok, undefined, () => no(new Error('não baixou ' + n + '.glb'))));
+const glb = async n => { const b = (await baixa(M + n + '.glb')).arrayBuffer(); return new Promise((ok, no) => new THREE.GLTFLoader().parse(b, M, ok, () => no(new Error('não abriu ' + n + '.glb')))); };
 const nitida = m => { if (m) { m.magFilter = THREE.NearestFilter; m.minFilter = THREE.NearestFilter; } return m; };
 
 // formato compacto usado pelos cenários do jogo original
@@ -28,28 +27,28 @@ function normaliza(cena, alt, eixo = 'y') { // centra, põe no chão e ajusta o 
 }
 // Fotos usadas como textura (assets/texturas). Se uma faltar, o mapa usa o desenho antigo dela.
 const TEXTURAS = ['asfalto', 'metal', 'chao', 'areia', 'tijolo', 'caixote', 'concreto', 'parede', 'teto', 'piso', 'madeira', 'grade', 'arvore', 'ceu_posto', 'ceu_marte', 'bomba', 'buraco', 'fumaca', 'sangue', 'marte_disco', 'saturno', 'ceu_nave', 'painel', 'capsulas', 'moveis', 'kit', 'loja', 'letreiro', 'cobertura', 'oficina', 'terra', 'toras', 'azulejo', 'hospital', 'placas', 'solo_marte', 'penhasco', 'rocha_marte', 'casco', 'solar', 'escotilha', 'conteiner', 'torre', 'caverna'], EXT = { saturno: 'webp', arvore: 'png', buraco: 'webp', fumaca: 'webp', sangue: 'webp', torre: 'webp', caverna: 'webp' };
-const imagem = n => new Promise(ok => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => ok(null); m.src = 'assets/texturas/' + n + '.' + (EXT[n] || 'jpg'); });
+const imagem = n => teima('assets/texturas/' + n + '.' + (EXT[n] || 'jpg'));
 // carros feitos a partir das fotos: a forma vem no .json e a foto no .webp
 const CARROS = ['hatch', 'picape', 'jipe', 'sedan', 'van'];
 async function carro(n) {
   try {
-    const [d, f] = await Promise.all([baixa('assets/carros/' + n + '.json').then(r => r.json()), new Promise((ok, no) => { const m = new Image(); m.onload = () => ok(m); m.onerror = no; m.src = 'assets/carros/' + n + '.webp'; })]);
+    const [d, f] = await Promise.all([baixa('assets/carros/' + n + '.json').then(r => r.json()), foto('assets/carros/' + n + '.webp')]);
     const t = new THREE.Texture(f), g = new THREE.Group(); t.anisotropy = 4; t.needsUpdate = true;
     for (const k of ['casco', 'saia']) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(d[k].p, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(d[k].u, 2)); b.setIndex(d[k].i); const o = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ map: t, side: 2, alphaTest: k === 'saia' ? .5 : 0 })); o.userData.fica = 1; g.add(o); }
     return { g, m: d.m };
   } catch (e) { return null; }
 }
-const foto = u => new Promise((ok, no) => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => no(new Error('não baixou ' + u)); m.src = u; });
+const foto = u => teima(u).then(m => { if (!m) throw new Error('não baixou ' + u); return m; });
 // corpo do soldado e armas vistas de fora
 async function tropa() {
   const p = 'assets/soldado/', j = n => baixa(p + n + '.json').then(r => r.json()); [R.corpo, R.corpoFoto] = await Promise.all([j('corpo'), foto(p + 'corpo.webp')]);
   R.perfil = {}; await Promise.all([['pistola', 0], ['escopeta', 1], ['fuzil', 2], ['smg', 3], ['rifle', 4], ['lanca', 5], ['visceral', 7]].map(async ([n, i]) => { const [d, f] = await Promise.all([j(n), foto(p + n + '.webp')]); d.foto = f; R.perfil[i] = d; }));
 }
 export async function carrega(prog) {
-  let n = 0; const T = 4, conta = p => p.then(x => { prog(++n / T); return x; });
-  R.tex = {}; const fotos = conta(Promise.all(TEXTURAS.map(k => imagem(k).then(m => { R.tex[k] = m; }))));
-  const autos = Promise.all(CARROS.map(carro)), bichos = carregaMonstros();
-  const pes = Promise.all([baixa('assets/soldado/pesado.json').then(r => r.json()), foto('assets/soldado/pesado.webp')]).then(([d, f]) => { R.pesado = d; R.pesadoFoto = f; }).catch(() => {}), rex = carregaRex();
+  let n = 0; const T = TEXTURAS.length + CARROS.length + 6, conta = p => p.then(x => { prog(++n / T); return x; });
+  R.tex = {}; const fotos = Promise.all(TEXTURAS.map(k => conta(imagem(k).then(m => { R.tex[k] = m; }))));
+  const autos = Promise.all(CARROS.map(c => conta(carro(c)))), bichos = conta(carregaMonstros());
+  const pes = Promise.all([baixa('assets/soldado/pesado.json').then(r => r.json()), foto('assets/soldado/pesado.webp')]).then(([d, f]) => { R.pesado = d; R.pesadoFoto = f; }).catch(() => {}), rex = conta(carregaRex());
   const [, ufo, dono] = await Promise.all([conta(tropa()), conta(glb('ufo')), conta(glb('dono').catch(() => null))]);
   await fotos; await bichos; await pes; await rex;
   R.ufo = normaliza(lambert(ufo.scene), 7, 'x');

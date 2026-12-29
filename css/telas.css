@@ -59,3 +59,5 @@
 @media(prefers-reduced-motion:reduce){.tela *{animation:none!important;transition:none!important}}
 
 .corpos{display:flex;gap:6px}.corpos button{padding:6px 12px;border:1px solid #5a4c3a;background:#0d0a08b0;color:var(--osso);font:inherit;font-size:15px;opacity:.7;cursor:pointer}.corpos button.on{opacity:1;border-color:var(--brasa);background:#5a240fb0}
+
+#falha{max-width:min(560px,100%);display:flex;flex-direction:column;gap:14px;align-items:flex-start}#falha button{min-height:48px;padding:10px 22px}
