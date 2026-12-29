@@ -22,6 +22,7 @@ Explosão: "gunshot", de Dragon Studio
 Recargas: "gun reload 2", de Dragon Studio; "1911 reload" e "22 bolt", de freesound_community; "pumping shotgun" e "insert shell into pump shotgun", de ivanisms; "empty machine gun firing clicks", de kalsstockmedia
 
 Sons dos monstros, todos no Pixabay: "zombie sfx", de Dragon Studio; "monster roar 02" e "short monster scream", de freesound_community; "dinosaur roar or scream 2", de gsmsea
+Ambiente: "winter wind", de Dragon Studio, e "horror ambience 6", de thellywellyn, no Pixabay
 Passos na terra: "footsteps dirt gravel", de freesound_community, no Pixabay
 
 Os demais autores estão na tela de créditos do jogo.
