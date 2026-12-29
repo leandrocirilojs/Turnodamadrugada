@@ -155,7 +155,12 @@ export class Mapa {
     const c = V(x, y, z), o = new THREE.Mesh(new THREE.SphereGeometry(raio, 96, 64), new THREE.ShaderMaterial({ uniforms: { f: { value: textura(k) }, c: { value: c }, R: { value: raio }, a: { value: new THREE.Color(...ar) } },
       vertexShader: 'varying vec3 p;void main(){vec4 q=modelMatrix*vec4(position,1.);p=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
       fragmentShader: 'uniform sampler2D f;uniform vec3 c,a;uniform float R;varying vec3 p;void main(){vec3 v=cameraPosition-c;float D=length(v);v/=D;vec3 x=normalize(cross(vec3(0.,1.,0.),v)),y=cross(v,x),n=(p-c)/R;vec2 q=vec2(dot(n,x),dot(n,y))/sqrt(1.-R*R/(D*D));float r=length(q);gl_FragColor=vec4(texture2D(f,.5+.4925*q*min(1.,.994/max(r,.001))).rgb*.86+a*pow(min(r,1.),14.)*smoothstep(.75,-.5,q.x-q.y*.5)*.22,1.);}' }));
-    const t = textura(k); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; o.position.copy(c); this.cena.add(o); this.halo(c, raio, ar, .42); this.marteLonge = { x, y, z, raio }; return o;
+    const t = textura(k); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; o.position.copy(c); this.cena.add(o); this.halo(c, raio, ar, .42); (this.astros = this.astros || []).push({ x, y, z, raio, quem: 'marte' }); return o;
+  }
+  // Saturno com os anéis: recorte de um quadro do vídeo, sempre de frente para quem olha
+  saturno(x, y, z, raio) {
+    const L = raio / .1805, A = L * 857 / 1960, t = textura('saturno'); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
+    const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, color: 0xe6e6e6 })); o.center.set(.5163, 1 - .4737); o.scale.set(L, A, 1); o.position.set(x, y, z); o.renderOrder = 3; this.cena.add(o); this.halo(V(x, y, z), raio, [1, .82, .5], .3); (this.astros = this.astros || []).push({ x, y, z, raio, quem: 'saturno' });
   }
   // planeta com lado iluminado, lado escuro e atmosfera na borda. sol = direção da luz, ar = cor da atmosfera
   planeta(k, x, y, z, raio, sol, ar, giro = .01, ini = 0) {
@@ -280,9 +285,7 @@ function nave(R) {
   else for (let i = 0; i < 9; i++) m.caixa(9 + i * 1.2, -14 - i * 5 % 8, .9, .6, .005, .012, 'liso', { cor: 0x6a0c08, solido: false });
   m.pisca([16, 3.6, -16.5, 'falha'], [0, 3.6, -10, 'falha'], [-8, 3.6, 0, 'falha']); m.monta(); if (F3) MV.bolhas(m);
   if (m.ceuFoto('ceu_nave', .6, 200)) {
-    m.planetaFoto('marte_disco', 9, 5.4, -88, 17, [1, .55, .32]); const s_ = m.planeta('planeta_saturno', -9, 6, 92, 9, [.8, .4, -.5], [1, .85, .6], .02, 0);
-    const an = new THREE.RingGeometry(1.28, 2.35, 96, 1), p = an.attributes.position, u = an.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, (Math.hypot(p.getX(i), p.getY(i)) - 1.28) / 1.07, .5);
-    const o = new THREE.Mesh(an, new THREE.MeshBasicMaterial({ map: textura('aneis'), transparent: true, side: 2, depthWrite: false, fog: false })); o.scale.setScalar(9); o.position.set(-9, 6, 92); o.rotation.set(1.28, .32, 0); s_.rotation.set(-.29, 0, -.3); m.cena.add(o);
+    m.planetaFoto('marte_disco', 9, 5.4, -88, 17, [1, .55, .32]); m.saturno(-4, 5, 92, 8);
     const pn = new THREE.Mesh(new THREE.PlaneGeometry(4.9, .86).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: textura('painel') })); pn.position.set(0, 1.062, -23.2); pn.rotation.y = 0; m.cena.add(pn);
   } else { m.estrelas();
     const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(12, 2), new THREE.MeshLambertMaterial({ color: 0xc4532a, emissive: 0x3a1004, flatShading: true, fog: false })); pl.position.set(14, 5, -80); m.cena.add(pl);
