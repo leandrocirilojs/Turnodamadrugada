@@ -9,11 +9,11 @@ import * as MV from './moveis.js';
 import * as LJ from './loja.js';
 import * as OF from './oficina.js';
 import * as CN from './cenario.js';
-import { hospital, floresta, metro } from './fases.js';
+import { hospital, floresta, metro } from './fases.js'; import { ventre } from './ventre.js';
 
 const TEX = {};
-const BASE = { madeira: '#9a6a40', metal: '#6d7885', chao: '#3d454f', teto: '#2b323c', piso: '#d9d4c8', parede: '#d8c9a4', tijolo: '#9c4a36', asfalto: '#4a4c50', concreto: '#8d8f88', areia: '#c8602f', rocha: '#8a3a1e', caixote: '#8a6238', liso: '#ffffff', grade: '#59616b', terra: '#3a3226', toras: '#5a4430', azulejo: '#c8ccc6', hospital: '#b8c4b4', placas: '#444444' };
-const METROS = { casco: 4, asfalto: 5, metal: 4, chao: 2, areia: 7, tijolo: 2.4, concreto: 4, parede: 4, teto: 5, piso: 3, madeira: 2, grade: 3, terra: 5, toras: 3, azulejo: 3, hospital: 4 }; // quantos metros cada foto cobre antes de repetir
+const BASE = { madeira: '#9a6a40', metal: '#6d7885', chao: '#3d454f', teto: '#2b323c', piso: '#d9d4c8', parede: '#d8c9a4', tijolo: '#9c4a36', asfalto: '#4a4c50', concreto: '#8d8f88', areia: '#c8602f', rocha: '#8a3a1e', caixote: '#8a6238', liso: '#ffffff', grade: '#59616b', terra: '#3a3226', toras: '#5a4430', azulejo: '#c8ccc6', hospital: '#b8c4b4', costela: '#8a8272', placaosso: '#a09478', vertebra: '#8a7e66', carne: '#5a1c1c', osso: '#a89c80', placas: '#444444' };
+const METROS = { casco: 4, asfalto: 5, metal: 4, chao: 2, areia: 7, tijolo: 2.4, concreto: 4, parede: 4, teto: 5, piso: 3, madeira: 2, grade: 3, terra: 5, toras: 3, azulejo: 3, hospital: 4, costela: 4.2, placaosso: 4.4, vertebra: 4.6 }; // quantos metros cada foto cobre antes de repetir
 export function textura(k) {
   if (TEX[k]) return TEX[k];
   const foto = REC.tex && REC.tex[k];
@@ -53,7 +53,7 @@ export class Mapa {
   // lâmpadas que falham ou fogo que treme (até 3 por mapa): [x, y, z, 'falha' ou 'fogo'] junto de uma luz já criada
   pisca(...l) { l.slice(0, 3).forEach(([x, y, z, tipo], g) => { const q = this.luzes.reduce((a, b) => Math.hypot(b.x - x, b.y - y, b.z - z) < Math.hypot(a.x - x, a.y - y, a.z - z) ? b : a); q.g = g; this.def[g] = tipo; }); }
   // de que é feito o chão num ponto (para o som dos passos)
-  piso(x, y, z) { let k = null, a = -9; for (const c of this.chaos) if (x > c[0] && x < c[1] && z > c[2] && z < c[3] && c[4] <= y + .12 && c[4] >= a) { a = c[4]; k = c[5]; } if (y > a + .15) k = 'metal'; if (this.clima === 'chuva' && this.aberto(x, y, z)) return k === 'terra' ? 'lama' : 'agua'; return { asfalto: 'pedra', concreto: 'pedra', tijolo: 'pedra', madeira: 'madeira', caixote: 'madeira', toras: 'madeira', terra: 'terra', areia: 'areia', piso: 'azulejo', azulejo: 'azulejo', hospital: 'azulejo' }[k] || 'metal'; }
+  piso(x, y, z) { let k = null, a = -9; for (const c of this.chaos) if (x > c[0] && x < c[1] && z > c[2] && z < c[3] && c[4] <= y + .12 && c[4] >= a) { a = c[4]; k = c[5]; } if (y > a + .15) k = 'metal'; if (this.clima === 'chuva' && this.aberto(x, y, z)) return k === 'terra' ? 'lama' : 'agua'; return { asfalto: 'pedra', concreto: 'pedra', tijolo: 'pedra', madeira: 'madeira', caixote: 'madeira', toras: 'madeira', terra: 'terra', areia: 'areia', piso: 'azulejo', azulejo: 'azulejo', hospital: 'azulejo', placaosso: 'lama', vertebra: 'pedra', costela: 'pedra' }[k] || 'metal'; }
   aberto(x, y, z) { return this.mundo.raio(x, y + 1.7, z, 0, 1, 0, 9) >= 8.9; }
   tempo(t) { for (let g = 0; g < this.def.length; g++) this.est[g] = estado(this.def[g], g, t); }
   // parede reta com vãos: vaos = [[centro, largura, base, topo]] ao longo do eixo
@@ -299,7 +299,7 @@ function nave(R) {
 
 /* ---------- MARTE ---------- */
 function marte(R) {
-  const m = new Mapa('marte', 29, 29, 0x7c6860); m.ceu = 0xb79a82; m.nevoa = [26, 190]; m.som = 'vento'; m.vento = 420; m.baixa = [.007, .8, 0xb89072];
+  const m = new Mapa('marte', 29, 29, 0x7c6860); m.ceu = 0xb79a82; m.nevoa = [26, 190]; m.som = 'vento'; m.vento = 420; m.baixa = [.018, .9, 0xb89072];
   m.luz(MR.SOL.x * 300, MR.SOL.y * 300, MR.SOL.z * 300, 0xffdcb4, 1.02, 3000); m.luz(-15, 2.8, -15, 0xcfe8ff, .7, 8); m.luz(15, 2.8, 15, 0xcfe8ff, .7, 8);
   const M = 'casco', C = { cor: 0xf0ece6 };
   // módulos da base, com três entradas cada
@@ -333,7 +333,7 @@ function marte(R) {
   m.camera = t => [V(Math.sin(t * .06) * 27, 7, Math.cos(t * .06) * 27), V(0, 2, 0)];
   return m;
 }
-const FABRICA = { posto, nave, marte, hospital, floresta, metro };
+const FABRICA = { posto, nave, marte, hospital, floresta, metro, ventre };
 // armas novas e granadas de cada fase: [tipo, x, y, z]
 const EXTRAS = {
   posto: [['visceral', -21, 0, -8.5], ['smg', -11, 0, 18.5], ['rifle', 21.5, 0, -6.5], ['lanca', -21.8, 0, -18.5], ['granada', 5.4, 0, -18.4], ['granada', -14, 0, 3.5], ['granada', 14.5, 0, 14.5]],
@@ -342,6 +342,7 @@ const EXTRAS = {
   hospital: [['visceral', -17, 0, -17], ['smg', -4.6, 0, 18.8], ['rifle', 0, 0, -17.4], ['lanca', 14.4, 0, 17.4], ['granada', 17.6, 0, -4.4], ['granada', -19.4, 0, 14.6], ['granada', 0, 0, 16.4]],
   floresta: [['visceral', -23, 0, -17], ['smg', 20.5, 0, 9], ['rifle', -11, 0, -15], ['lanca', -24.5, 0, 24.8], ['granada', 5.4, 0, -10], ['granada', -21, 0, 7], ['granada', 11, 0, 20]],
   metro: [['visceral', -7, 0, 8.5], ['smg', -20, 0, 9.6], ['rifle', 24.5, 0, -5], ['lanca', 23.6, 0, 9], ['granada', -5, 0, -9], ['granada', 14.6, 0, 11.8], ['granada', -16, 0, -5.2]],
+  ventre: [['visceral', 0, 0, 4.6], ['smg', -11.6, 0, -11.4], ['rifle', 23.4, 0, -20], ['lanca', 0, 0, -4.6], ['granada', 11.6, 0, 11.4], ['granada', -20.4, 0, 0], ['granada', 20.4, 0, 0]],
 };
 export function criaMapa(id, recursos) {
   const m = (FABRICA[id] || posto)(recursos), W = m.mundo; if (!W.grade) W.preparaGrade(); for (let [t, x, y, z] of EXTRAS[m.id] || []) { if (!W.livre(x, y, z, .36)) { const c = W.celula(x, z); if (c < 0) continue; x = ((c / W.gz | 0) + .5) / 2 - W.lx; z = (c % W.gz + .5) / 2 - W.lz; } m.itens.push([t, x, y, z]); } return m; // se o ponto cair num móvel, vai para o lugar livre mais perto
