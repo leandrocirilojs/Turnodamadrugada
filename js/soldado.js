@@ -15,6 +15,7 @@ const PEGA = [
   { arma: [-.08, -.035, .25], dir: [-.085, -.06, .235], esq: [-.045, -.01, .55] },
   { arma: [-.08, -.05, .26], dir: [-.085, -.09, .25], esq: [-.045, -.1, .55] },
   null, { arma: [-.08, -.03, .3], dir: [-.085, -.1, .12], esq: [-.045, -.1, .4] },
+  { arma: [-.08, -.03, .27], dir: [-.085, -.10, .25], esq: [-.045, -.045, .56] },
 ];
 // corpos disponíveis: 0 = soldado, 1 = armadura pesada. Cada um tem suas juntas
 function prepara(k) {

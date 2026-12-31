@@ -1,6 +1,6 @@
 // Modo Monstros: ondas, cérebro dos monstros e dano neles. Roda só no aparelho do anfitrião, junto com o servidor.js.
 import { PREMIO, BONUS_CABECA, PREMIO_ONDA, vidaMax, forca, protege } from './melhorias.js';
-import { MONSTROS, HORDAS, OLHO, angulo, limita } from './config.js';
+import { ARPAO } from './explosivo.js'; import { MONSTROS, HORDAS, OLHO, angulo, limita } from './config.js';
 const r2 = v => Math.round(v * 100) / 100, MAX_VIVOS = 14, PAUSA = 30;
 
 export class Horda {
@@ -54,8 +54,10 @@ export class Horda {
   avanca(dt) {
     const S = this.S;
     for (let i = this.pedras.length - 1; i >= 0; i--) { const p = this.pedras[i]; if ((p.t -= dt) > 0) continue; this.pedras.splice(i, 1); for (const q of this.gente()) { const d = Math.hypot(q.x - p.x, q.z - p.z), al = Math.abs(q.y + .8 - p.y); if (d < p.r && al < 1.7 && S.mundo.ve(p.x, p.y + .25, p.z, q.x, q.y + 1, q.z)) this.morde(p.m, q, Math.round(p.d * (1 - d / p.r * .5))); if (S.fase !== 'jogo') return; } }
-    for (const m of [...this.m.values()]) { this.pensa(m, dt); if (S.fase !== 'jogo') return; }
+    for (const m of [...this.m.values()]) { if (m.puxa && this.puxado(m, dt)) continue; this.pensa(m, dt); if (S.fase !== 'jogo') return; }
   }
+  // preso no arpão: vem arrastado pelo cabo até quem atirou
+  puxado(m, dt) { const P = m.puxa, q = P.q, W = this.S.mundo, dx = q.x - m.x, dz = q.z - m.z, d = Math.hypot(dx, dz) || .01; if ((P.t -= dt) <= 0 || !q.vivo || d < 1.9) { m.puxa = null; m.trava = .55; m.cam = null; return false; } const x = m.x, z = m.z, k = Math.min(ARPAO.forca * dt, d - 1.7); W.anda(m, dx / d * k, dz / d * k); if (m.T.nada) m.y += limita(q.y - m.y, -6 * dt, 6 * dt); m.y = Math.max(m.y, W.chao(m.x, m.y + .2, m.z)); if (!m.T.nada) m.y = W.chao(m.x, m.y, m.z); m.vx = (m.x - x) / dt; m.vz = (m.z - z) / dt; m.at = 0; m.sal = 0; m.yaw = Math.atan2(dx, dz); return true; }
   // peixe: sobe e desce atrás da presa. Se o caminho está travado, tenta passar por cima
   nada(m, q, dt) { const W = this.S.mundo, T = m.T, c = W.chao(m.x, m.y + .2, m.z), sobe = m.preso > .25 ? 2.6 : 0, alvo = limita(q.y + sobe + (T.chefe ? -.4 : 0), c, (this.S.mapa.agua || 12) - 1.5), dy = limita(alvo - m.y, -T.nada * dt, T.nada * dt), ny = Math.max(c, m.y + dy); if (dy <= 0 || W.raio(m.x, m.y + 1.6 * Math.min(1.6, T.esc), m.z, 0, 1, 0, 2) > dy + .15) m.y = ny; }
   pensa(m, dt) {

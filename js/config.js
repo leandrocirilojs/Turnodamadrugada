@@ -1,5 +1,5 @@
 // Ajustes gerais do jogo. É o arquivo mais fácil de mexer.
-export const VERSAO = 24;                       // mude quando alterar as regras: versões diferentes não se misturam
+export const VERSAO = 25;                       // mude quando alterar as regras: versões diferentes não se misturam
 export const PREFIXO = 'turno-madrugada-mm-';  // identifica as salas deste jogo no servidor público do PeerJS
 export const MAX_JOGADORES = 8;
 
@@ -25,9 +25,12 @@ export const ARMAS = [
   { id: 'rifle',    nome: 'RIFLE',    dano: 95, cab: 2.3, int: 1.2, pente: 5,  reserva: 20,       recarga: 2.3,  espalha: .0008, semMira: .035, balas: 1, auto: false, alc: 120, coice: .045, fogoY: 0 },
   { id: 'lanca',    nome: 'LANÇA-GRANADAS', dano: 125, cab: 1, int: .85, pente: 6, reserva: 6,    recarga: 3,  espalha: .004, balas: 1, auto: false, alc: 90, coice: .05, fogoY: 0 },
   { id: 'granada',  nome: 'GRANADA',  dano: 170, cab: 1, int: .7, pente: 4,  reserva: 0,         recarga: 1,    espalha: 0, balas: 0, auto: false, alc: 60, coice: 0 }, // só para o placar e o registro de mortes
+  // o arpão (índice 8) fica no fim da lista
   { id: 'visceral', nome: 'VÍSCERA',  dano: 48, cab: 1.5, int: .42, pente: 10, reserva: 30,      recarga: 3,    espalha: .004, balas: 1, auto: false, alc: 80, coice: .022, fogoY: 0 }, // arma viva: o resto dela está em explosivo.js
 ];
+ARMAS.push({ id: 'arpao', nome: 'LANÇA-ARPÃO', dano: 145, cab: 1.7, int: .5, pente: 1, reserva: 14, recarga: 2.1, espalha: .001, balas: 1, auto: false, alc: 70, coice: .05, fogoY: 0 }); // pneumático: o cabo puxa a presa
 export const ITENS = {
+  arpao:    { nome: 'LANÇA-ARPÃO', cor: 0x58ffe0, volta: 40, arma: 8 },
   vida:     { nome: '+50 VIDA', cor: 0x40ff80, volta: 18 },
   escopeta: { nome: 'ESCOPETA', cor: 0xffc23a, volta: 22, arma: 1, bot: 1 },
   fuzil:    { nome: 'FUZIL',    cor: 0x40c0ff, volta: 30, arma: 2, bot: 1 },
