@@ -300,7 +300,9 @@ const FOTOS = [['mao0', 'mao1', 'mao2'], ['escopeta0'], ['fuzil0'], ['smg0'], ['
 // Encaixe das fotos em diagonal, em pixels da foto de 1344 x 756: ponta do cano na foto, onde ela deve ficar, giro e tamanho.
 // Devolve o transform da mão e o do clarão (que nasce sempre na ponta do cano)
 const encaixa = (bx, by, px, py, giro, tam) => { const g = giro * Math.PI / 180, x = (bx - 672) * tam, y = (by - 378) * tam, X = px - 672 - (x * Math.cos(g) - y * Math.sin(g)), Y = py - 378 - (x * Math.sin(g) + y * Math.cos(g)), pc = (a, b) => (a / b * 100).toFixed(2) + '%'; return { mao: `translate(calc(-50% + ${pc(X, 1344)}),${pc(Y, 756)}) rotate(${giro}deg) scale(${tam})`, fogo: `translate(calc(-50% + ${pc(px - 672, 1344)}),${pc(py - 378, 756)})` }; };
-const ENCAIXE = [0, 125].map(d => [null, null, null, encaixa(513, 411, 735 - d, 322, 6, 1.32), encaixa(628, 394, 745 - d, 285, 0, 1.3), encaixa(428, 420, 690 - d, 366, 8, 1.26), null, encaixa(385, 345, 640 - d, 372, 12, 1.2), d ? encaixa(456, 290, 520, 236, 0, 1.28) : null]); // [deitado, em pé]
+// foto do arpão: mais larga que as outras (1900 x 756), para a coronha sair da tela inteira
+const LARGA = k => ({ mao: `translate(-50%,${((1 - k * 1900 / 1344) * 50).toFixed(2)}%) scale(${(k * 1900 / 1344).toFixed(4)})`, fogo: '' });
+const ENCAIXE = [0, 125].map(d => [null, null, null, encaixa(513, 411, 735 - d, 322, 6, 1.32), encaixa(628, 394, 745 - d, 285, 0, 1.3), encaixa(428, 420, 690 - d, 366, 8, 1.26), null, encaixa(385, 345, 640 - d, 372, 12, 1.2), LARGA(d ? 1.22 : 1)]); // [deitado, em pé]
 const poeImg = (e, m) => { if (e.src !== m.src) e.src = m.src; };
 // balanço da arma: atraso ao virar, passo, corrida, pulo, coice, troca e recarga. Devolve [x, y, giro, tamanho] em % da altura
 function balanco(dt) {
@@ -323,12 +325,12 @@ const TRANCOS = [[.17, 1.5, 0, 0], [.665, -4.5, 2.5, 0], [.795, 2.5, -2.5, 2]], 
 const GRANADA_ = (t, x, y) => [['coloca', [[t, x - 300, y + 380, -8], [t + .075, x - 42, y + 34, 0], [t + .105, x + 7, y + 6, 0], [t + .14, x - 8, y, 0]]], ['dedos', [[t + .14, x - 8, y, 0], [t + .16, x - 34, y + 22, -1], [t + .205, x - 320, y + 390, -8]]]], SAI = [[.755, 0, 0, 0], [.82, 60, 520, 14]];
 const RECARGAS = {
   7: VISCERA_REC,
-  8: { pre: 'rec8_', baixo: 0, desce: 0, fim: .9, dur: .08, trancos: [[.16, 1.5, -1, 0], [.44, 1.4, -1.2, -.6], [.70, 4.5, -2.2, 1.4], [.86, -1.5, 1.2, 0]], cam: [
-    ['esq', [[.04, 0, 0, 0], [.12, 4, 14, 0], [.27, -160, 520, -10]]],
+  8: { pre: 'rec8_', larga: 1, baixo: 0, desce: 0, fim: .9, dur: .08, trancos: [[.16, 1.5, -1, 0], [.44, 1.4, -1.2, -.6], [.70, 4.5, -2.2, 1.4], [.86, -1.5, 1.2, 0]], cam: [
     ['arma', [[.02, 0, 0, 0], [.98, 0, 0, 0], [.99, 0, 0, 0]]],
-    ['poe', [[.24, -300, 540, -22], [.40, -26, 6, -2], [.46, -5, 2, 0], [.52, 0, 0, 0], [.70, 120, 60, 0], [.74, 120, 60, 0]]],
+    ['esq', [[.04, 0, 0, 0], [.12, 4, 18, 0], [.27, -130, 560, -8]]],
     ['lanca', [[.70, 0, 0, 0], [.98, 0, 0, 0], [.99, 0, 0, 0]]],
-    ['esq', [[.74, -90, 70, -3], [.86, 0, 0, 0], [.98, 0, 0, 0], [.99, 0, 0, 0]]] ] },
+    ['poe', [[.24, -260, 620, -18], [.40, -20, 8, -2], [.46, -4, 2, 0], [.52, 0, 0, 0], [.70, 83, 46, 0], [.74, 83, 46, 0]]],
+    ['esq', [[.74, 70, -33, 0], [.80, 40, 26, -2], [.88, 0, 0, 0], [.98, 0, 0, 0], [.99, 0, 0, 0]]] ] },
   4: { pre: 'rec4_', baixo: 5.5, desce: 0, trancos: [[.17, 1.5, 0, 0], [.665, 1.2, 1.6, 0], [.8, 2.2, -2.2, 1.6], [.855, 0, 1.8, -1.2]], cam: [
     ['posto', [[.1, 60, 520, 16], [.17, 0, 0, 0], [.2, -10, 40, 0], [.33, -70, 460, -14]]],
     ['posto', [[.655, 0, 0, 0], [.89, 0, 0, 0], [.94, 60, 520, 14]]],
@@ -362,11 +364,11 @@ const RECARGAS = {
     ['vazia', [[.7, 52, 22, 5], [.73, 12, 60, 0], [.81, -260, 390, -12]]],
     ['arma', [[.1, 60, 520, 16], [.17, 0, 0, 0], [.87, 0, 0, 0], [.93, 60, 520, 14]]] ] },
 };
-for (const k in RECARGAS) { const R_ = RECARGAS[k]; R_.fotos = R_.cam.map(([n, q]) => { const m = new Image(); m.src = n.includes('/') ? n : `assets/img/${R_.pre}${n}.webp`; m.alt = ''; m.style.visibility = 'hidden'; $('rec').append(m); return { m, q, n }; }); }
+for (const k in RECARGAS) { const R_ = RECARGAS[k]; R_.fotos = R_.cam.map(([n, q]) => { const m = new Image(); m.src = n.includes('/') ? n : `assets/img/${R_.pre}${n}.webp`; m.alt = ''; m.style.visibility = 'hidden'; if (R_.larga) Object.assign(m.style, { left: '0', top: '27.54%', width: '102.45%', height: '72.46%', marginLeft: (((698.9 + (-278 - 698.9) / 1.38) / 13.44).toFixed(2)) + '%' }); $('rec').append(m); return { m, q, n }; }); }
 const recPronta = () => !cfg.terceira && !!RECARGAS[L.arma] && RECARGAS[L.arma].fotos.every(c => pronta(c.m)) && (L.arma !== 7 || VISCERA_REC.pronto());
 function fotosRecarga(on, r, luz, B) {
   const d = $('rec'); d.style.display = on ? 'block' : 'none'; if (!on) { if (L.arma === 7 || L.esp === 7) carregaViscera(); VISCERA_REC.poe(d, -1); return; } const C = RECARGAS[L.arma], S = (i, f) => { const k = limita((r - i) / (f - i), 0, 1); return k * k * (3 - 2 * k); }, desce = S(C.ini || .57, C.ini ? .57 : .66) - S(.7, .77), W = innerHeight > innerWidth ? innerWidth * 1.75 : Math.min(innerWidth, innerHeight * 1.25), lado = C.borda ? Math.max(0, innerWidth / 2 / W - .642) * 100 : 0;
-  d.style.translate = `${(B[0] * .75 + lado).toFixed(2)}% ${(Math.max(-3, B[1]) * 1.35 + desce * C.desce + C.baixo).toFixed(2)}%`; d.style.rotate = B[2].toFixed(2) + 'deg'; d.style.filter = `brightness(${luz.toFixed(2)})${corMao}`;
+  d.style.translate = `${(B[0] * .75 + lado + (C.larga && innerHeight > innerWidth ? 11.44 : 0)).toFixed(2)}% ${(Math.max(-3, B[1]) * 1.35 + desce * C.desce + C.baixo).toFixed(2)}%`; d.style.scale = C.larga && innerHeight > innerWidth ? '1.22' : ''; d.style.rotate = B[2].toFixed(2) + 'deg'; d.style.filter = `brightness(${luz.toFixed(2)})${corMao}`;
   VISCERA_REC.poe(d, C === VISCERA_REC ? r : -1); for (const k in RECARGAS) for (const { m, q } of RECARGAS[k].fotos) { let i = 0; while (i < q.length - 1 && r >= q[i + 1][0]) i++; const a = q[i], b = q[i + 1]; if (RECARGAS[k] !== C || r < q[0][0] || !b) { m.style.visibility = 'hidden'; continue; } const u = (r - a[0]) / (b[0] - a[0]), z = u * u * (3 - 2 * u), v = j => a[j] + (b[j] - a[j]) * z; m.style.visibility = 'visible'; m.style.transform = `translate(${(v(1) / 13.44).toFixed(2)}%,${(v(2) / 7.56).toFixed(2)}%) rotate(${v(3).toFixed(1)}deg)`; }
 }
 function visorPrimeira(t, dt = 0) {

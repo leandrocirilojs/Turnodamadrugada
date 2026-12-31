@@ -1,5 +1,5 @@
 // Ajustes gerais do jogo. É o arquivo mais fácil de mexer.
-export const VERSAO = 25;                       // mude quando alterar as regras: versões diferentes não se misturam
+export const VERSAO = 26;                       // mude quando alterar as regras: versões diferentes não se misturam
 export const PREFIXO = 'turno-madrugada-mm-';  // identifica as salas deste jogo no servidor público do PeerJS
 export const MAX_JOGADORES = 8;
 
@@ -68,7 +68,7 @@ Object.assign(MONSTROS, {
 // Bichos do Abissal: nada = sobem e descem na água atrás de você, meio = altura do corpo acima do ponto em que estão
 const nada = (h, L) => L.map(([y, r, c, f]) => [h + y, r, c, f]);
 Object.assign(MONSTROS, {
-  abissal:  { nome: 'Abissal', modelo: 'peixe', forma: 'abissal', nada: 2.3, meio: 1.15, hp: 66, vel: 2.7, dano: 12, alc: 1.75, golpe: .75, raio: .36, esc: 1, desde: 99, peso: 1, partes: nada(1.15, [[.04, .34, 1, .5], [0, .36, 0, .1], [0, .26, 0, -.35], [0, .14, 0, -.75]]) },
+  abissal:  { nome: 'Abissal', modelo: 'peixe', forma: 'abissal', nada: 2.3, meio: 1.15, hp: 66, vel: 2.7, dano: 12, alc: 1.75, golpe: .75, raio: .36, esc: 1, desde: 99, peso: 1, partes: nada(1.15, [[.04, .33, 1, .45], [0, .36, 0, .05], [.02, .27, 0, -.4], [.04, .17, 0, -.85], [.05, .16, 0, -1.3]]) },
   moreia:   { nome: 'Moreia', modelo: 'peixe', forma: 'moreia', nada: 3.2, meio: 1.1, hp: 42, vel: 4.6, dano: 9, alc: 1.7, golpe: .55, raio: .3, esc: 1, desde: 99, peso: 1, olho: 0xffb070, partes: nada(1.1, [[.02, .2, 1, .62], [0, .2, 0, .2], [0, .2, 0, -.25], [0, .19, 0, -.7], [0, .16, 0, -1.2]]) },
   medusa:   { nome: 'Água-viva', modelo: 'peixe', forma: 'medusa', nada: 1.4, meio: 1.7, hp: 190, vel: 1.7, dano: 22, alc: 1.7, golpe: 1, raio: .5, esc: 1.25, desde: 99, peso: 3, joga: 4.6, tiro: 2, boca: 1.5, estoura: 2.4, partes: nada(1.7, [[.18, .3, 1, 0], [.12, .55, 0, 0], [-.5, .32, 0, 0], [-1, .26, 0, 0]]) },
   tubarao:  { nome: 'Tubarão cego', modelo: 'peixe', forma: 'tubarao', nada: 1.9, meio: 1.2, hp: 430, vel: 2.5, dano: 30, alc: 2.5, golpe: 1, raio: .55, esc: 1, desde: 99, peso: 4, pesado: 1, olho: 0xffffff, partes: nada(1.2, [[.1, .44, 1, 1.05], [0, .5, 0, .4], [0, .46, 0, -.2], [0, .32, 0, -.8], [0, .18, 0, -1.4]]) },
