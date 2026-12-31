@@ -8,7 +8,7 @@ export const U = {
   uPasse: u(0), uT: u(0), uLp: u(v3(N)), uLd: u(v3(N)), uLi: u([0, 0, 0, 0]), uLr: u([24, 24, 24, 24]), uLm: u(new THREE.Matrix4()), uLs: u(BR), uLsOn: u(0),
   uOm: u(new THREE.Matrix4()), uOs: u(BR), uOf: u(0), uOd: u(V(0, 1, 0)), uPc: u(v3(3)), uCp: u(V()), uCi: u(0), uCc: u(V(1, .75, .4)),
   uAl: u(BR), uTam: u(new THREE.Vector2(1, 1)), uChuva: u(0), uRaio: u(0), uAp: u(v3(NL)), uAc: u(v3(NL)), uSeu: u(V(.05, .07, .1)), uRf: u(BR), uRfM: u(new THREE.Matrix4()), uRfOn: u(0),
-  uOlho: u(V()), uNc: u(V(.1, .13, .16)), uNd: u(0), uNh: u(1),
+  uOlho: u(V()), uNc: u(V(.1, .13, .16)), uNd: u(0), uNh: u(1), uAgua: u(0),
 };
 const COMUM = `uniform float uT,uLi[${N}],uLr[${N}],uCi,uChuva,uRaio;uniform vec3 uLp[${N}],uLd[${N}],uCp,uCc,uAp[${NL}],uAc[${NL}];
 float cone(int i,vec3 p){vec3 d=p-uLp[i];float r=length(d);float a=dot(d/max(r,.01),uLd[i]);float k=max(0.,1.-r/uLr[i]);return uLi[i]*(smoothstep(.8,.93,a)*.45+smoothstep(.91,.99,a)*.75)*k*sqrt(k);}
@@ -28,8 +28,9 @@ varying vec3 vPi;varying vec4 vTo;
 #ifdef L_FERIDA
 varying vec3 vPb;uniform vec4 uF[8];uniform vec3 uFc,uFg;
 #endif
-uniform vec3 uOlho;uniform float uPasse,uLsOn,uOf,uRfOn,uNd,uNh;uniform vec3 uOd,uPc[3],uSeu,uNc;uniform mat4 uLm,uOm,uRfM;uniform sampler2D uLs,uOs,uAl,uRf;uniform vec2 uTam;
+uniform vec3 uOlho;uniform float uPasse,uLsOn,uOf,uRfOn,uNd,uNh,uAgua;uniform vec3 uOd,uPc[3],uSeu,uNc;uniform mat4 uLm,uOm,uRfM;uniform sampler2D uLs,uOs,uAl,uRf;uniform vec2 uTam;
 ${COMUM}
+float caus(vec2 p){vec2 i=p;float r=1.;for(int n=0;n<3;n++){float q=uT*.42*(1.-3./float(n+2));i=p+vec2(cos(q-i.x)+sin(q+i.y),sin(q-i.y)+cos(q+i.x));r+=1./length(vec2(p.x/(sin(i.x+q)/.012),p.y/(cos(i.y+q)/.012)));}r/=3.;return min(1.6,pow(abs(1.17-pow(r,1.4)),8.));}
 vec4 emb(float v){v=clamp(v,0.,.9999);vec4 r=fract(v*vec4(1.,255.,65025.,16581375.));return r-r.yzww*vec4(1./255.,1./255.,1./255.,0.);}
 float dem(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
 float sL(vec3 p,float r){vec4 q=uLm*vec4(p,1.);if(q.w<=0.)return 1.;vec2 c=q.xy/q.w*.5+.5;if(c.x<0.||c.y<0.||c.x>1.||c.y>1.)return 1.;float z=(r-.09-r*.012)/30.,s=0.;for(int i=0;i<4;i++){vec2 o=(vec2(i==0||i==2?-.6:.6,i<2?-.6:.6))/512.;s+=step(z,dem(texture2D(uLs,c+o)));}return s*.25;}
@@ -86,6 +87,7 @@ if(mol>0.)c+=vec3(1.,.96,.86)*k*pow(max(0.,dot(Nm,normalize(L+Vv))),bri)*mix(.35
 if(uCi>0.){vec3 L=uCp-vW;float r=length(L);c+=alb*uCc*uCi*max(0.,1.-r/9.)*max(0.,1.-r/9.)*(max(0.,dot(Np,L/max(r,.01)))*.8+.2);}
 if(mol>0.){for(int i=0;i<${NL};i++){vec3 L=uAp[i]-vW;float r=length(L);if(r>26.)continue;L/=r;c+=uAc[i]*pow(max(0.,dot(Nm,normalize(L+Vv))),bri)*mix(.3,1.5,poca)*mol*(1.-r/26.);}
 float fr=.05+.95*pow(1.-max(0.,dot(Nm,Vv)),4.);vec3 esp=uSeu+uRaio*.3;if(uRfOn>.5){vec4 q=uRfM*vec4(vW,1.);esp=texture2D(uRf,clamp(q.xy/q.w*.5+.5+Nm.xz*.22,.002,.998)).rgb;}c=mix(c,esp,clamp(fr*(poca*.95+mol*.18)+poca*.12,0.,.92));}
+if(uAgua>0.){float ct=1.-smoothstep(.25,1.,alto-vW.y),cu=dist<30.&&Nw.y>.05?caus(mod(vW.xz*.62+vW.y*.2,6.2832)-250.)*(1.-dist/30.):0.;c+=alb*vec3(.30,.85,.88)*cu*Nw.y*ct*.42*uAgua;c*=exp(-dist*vec3(.062,.016,.012)*uAgua);}
 if(uNd>0.){float k=(vW.y-uOlho.y)/uNh,q=abs(k)<.02?1.:(1.-exp(-k))/k,f=exp(-max(0.,uOlho.y)/uNh)*q*min(dist,45.)*uNd*(.55+.9*rui(vW.xz*.14+uT*.13));vec3 nb=uNc+uCc*uCi*.05;for(int i=0;i<4;i++)if(uLi[i]>0.)nb+=vec3(.5,.52,.5)*cone(i,vW-Vv*-.8)*.35;c=mix(c,nb,1.-exp(-f));}
 float mx=max(c.r,max(c.g,c.b));if(mx>.7)c*=(.7+.3*(1.-exp((.7-mx)/.45)))/mx;gl_FragColor.rgb=c;
 #include <fog_fragment>
@@ -123,7 +125,7 @@ const PINGO = `void main(){float f=uT*2.6+position.y*9.,n=floor(f);f=fract(f);ve
 const POEIRA = `void main(){vec3 q=position*uBox+vec3(sin(uT*.21+position.y*30.)*.5+uT*.07,sin(uT*.17+position.x*40.)*.35-uT*.04,cos(uT*.19+position.z*35.)*.5);q=${VOLTA};float d=length(q-uCam);vec4 v=viewMatrix*vec4(q,1.);vC=vec3(1.,.95,.84)*luzes(q)*1.1;vA=min(1.,dot(vC,vec3(.33)))*.62*smoothstep(uBox.x*.5,2.,d)*smoothstep(.25,.8,d);gl_PointSize=clamp(uPx*(3.5+position.x*5.)/-v.z,1.,2.5);gl_Position=projectionMatrix*v;}`;
 const AREIA = `void main(){vec3 q=position*uBox+vec3(uT*(5.+position.x*4.),sin(uT*.8+position.z*20.)*.25,uT*(1.5+position.y));q=${VOLTA};q.y=abs(q.y);float d=length(q-uCam);q+=vec3(-.34,0.,-.1)*pt;vC=vec3(.93,.66,.46);vA=.34*(1.-pt)*smoothstep(uBox.x*.5,3.,d)*smoothstep(.6,1.6,d)*(1.-smoothstep(.5,4.,q.y)*.75);gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}`;
 export function clima(m) { // chamado ao terminar de montar o mapa
-  const W = m.mundo, T = 160, a = new Uint8Array(T * T * 4); for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) { const x = ((i + .5) / T * 2 - 1) * W.lx, z = ((j + .5) / T * 2 - 1) * W.lz, y = m.clima === 'chuva' || m.ar ? 15.5 - W.raio(x, 15.5, z, 0, -1, 0, 15.5) : 0, k = (j * T + i) * 4; a[k] = a[k + 1] = a[k + 2] = limita(Math.round(y / 16 * 255), 0, 255); a[k + 3] = 255; }
+  const W = m.mundo, T = 160, a = new Uint8Array(T * T * 4); for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) { const x = ((i + .5) / T * 2 - 1) * W.lx, z = ((j + .5) / T * 2 - 1) * W.lz, y = m.clima === 'chuva' || m.ar || m.agua ? 15.5 - W.raio(x, 15.5, z, 0, -1, 0, 15.5) : 0, k = (j * T + i) * 4; a[k] = a[k + 1] = a[k + 2] = limita(Math.round(y / 16 * 255), 0, 255); a[k + 3] = 255; }
   m.altura = new THREE.DataTexture(a, T, T, THREE.RGBAFormat); m.altura.needsUpdate = true; m.gotas = [];
   if (m.clima === 'chuva') m.gotas.push(particulas(1900, CHUVA, [22, 12, 22], true), particulas(420, PINGO, [17, 1, 17])); if (m.vento) m.gotas.push(particulas(m.vento, AREIA, [20, 9, 20], true)); if (m.poeira) m.gotas.push(particulas(m.poeira, POEIRA, [13, 5, 13])); if (m.gotas.length) m.cena.add(...m.gotas);
 }
@@ -151,7 +153,7 @@ export function quadro(tela, cena, cam, m, t, dt, q) {
   for (let i = 0; i < NL; i++) { const l = m.perto[i]; if (l) { U.uAp.value[i].set(l.x, l.y, l.z); U.uAc.value[i].set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.g === undefined ? 1 : m.est[l.g]); } else { U.uAp.value[i].set(0, -500, 0); U.uAc.value[i].set(0, 0, 0); } }
   // relâmpago de vez em quando
   if (m.clima === 'chuva') { proxRaio -= dt; raioT += dt; if (proxRaio < 0) { proxRaio = 24 + Math.random() * 30; raioT = 0; if (q.jogo) q.som(); } U.uRaio.value = calma || raioT > 1.4 ? 0 : raioT < .06 ? raioT / .06 * .55 : .55 * Math.exp(-(raioT - .06) * 4.5); } else U.uRaio.value = 0; if (m.ceuM) m.ceuM.color.setScalar((m.ceuB || 1) * (1 + U.uRaio.value * 2.2));
-  if (U.uCi.value > 0) { flash.t -= dt; U.uCi.value = flash.t > 0 ? flash.f * (flash.t / flash.d) : 0; }
+  U.uAgua.value = m.agua && !m.seco ? 1 : 0; if (U.uCi.value > 0) { flash.t -= dt; U.uCi.value = flash.t > 0 ? flash.f * (flash.t / flash.d) : 0; }
   // lanternas: a minha é a 0; as dos outros param na parede
   const L = q.L, lig = q.jogo && q.lig && L.vivo, li = U.uLi.value; li.fill(0);
   if (lig) { const d = direcao(L.yaw, L.pitch), lado = V(-d.z, 0, d.x).normalize(); U.uLd.value[0].copy(d); const p = U.uLp.value[0].set(L.x, L.y + (q.terceira ? 1.38 : OLHO - .16), L.z).addScaledVector(lado, .16), fr = q.terceira ? .5 : .05, l = m.mundo.raio(p.x, p.y, p.z, d.x, d.y, d.z, fr + .15); p.addScaledVector(d, Math.max(0, Math.min(fr, l - .15))); li[0] = 1.15; }

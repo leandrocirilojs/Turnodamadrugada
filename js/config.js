@@ -1,5 +1,5 @@
 // Ajustes gerais do jogo. É o arquivo mais fácil de mexer.
-export const VERSAO = 23;                       // mude quando alterar as regras: versões diferentes não se misturam
+export const VERSAO = 24;                       // mude quando alterar as regras: versões diferentes não se misturam
 export const PREFIXO = 'turno-madrugada-mm-';  // identifica as salas deste jogo no servidor público do PeerJS
 export const MAX_JOGADORES = 8;
 
@@ -62,11 +62,20 @@ Object.assign(MONSTROS, {
   mae:       { nome: 'A Mãe', modelo: 'cria', corpo: 'mae', casca: 1, hp: 3500, vel: 2.9, dano: 32, alc: 4.1, golpe: 1.15, raio: 1.1, esc: 3.2, desde: 99, peso: 9, salta: 6, saltaMax: 13, joga: 4.6, tiro: 2, boca: 3.1, pesado: 1, chefe: 1, alto: 4.4, partes: [...corpoCria(3.2), [1.45, .74, 1, 1], [3.2, .8, 1, .5]] },
   chefeCria: { nome: 'A Primogênita', modelo: 'cria', hp: 1250, vel: 2.35, dano: 36, alc: 2.7, golpe: 1.05, raio: .5, esc: 2, desde: 99, peso: 9, salta: 7, joga: 6, tiro: 2, boca: 2, pesado: 1, chefe: 1, tinta: 0xd8b0a0, partes: corpoCria(2) },
 });
+// Bichos do Abissal: nada = sobem e descem na água atrás de você, meio = altura do corpo acima do ponto em que estão
+const nada = (h, L) => L.map(([y, r, c, f]) => [h + y, r, c, f]);
+Object.assign(MONSTROS, {
+  abissal:  { nome: 'Abissal', modelo: 'peixe', forma: 'abissal', nada: 2.3, meio: 1.15, hp: 66, vel: 2.7, dano: 12, alc: 1.75, golpe: .75, raio: .36, esc: 1, desde: 99, peso: 1, partes: nada(1.15, [[.04, .34, 1, .5], [0, .36, 0, .1], [0, .26, 0, -.35], [0, .14, 0, -.75]]) },
+  moreia:   { nome: 'Moreia', modelo: 'peixe', forma: 'moreia', nada: 3.2, meio: 1.1, hp: 42, vel: 4.6, dano: 9, alc: 1.7, golpe: .55, raio: .3, esc: 1, desde: 99, peso: 1, olho: 0xffb070, partes: nada(1.1, [[.02, .2, 1, .62], [0, .2, 0, .2], [0, .2, 0, -.25], [0, .19, 0, -.7], [0, .16, 0, -1.2]]) },
+  medusa:   { nome: 'Água-viva', modelo: 'peixe', forma: 'medusa', nada: 1.4, meio: 1.7, hp: 190, vel: 1.7, dano: 22, alc: 1.7, golpe: 1, raio: .5, esc: 1.25, desde: 99, peso: 3, joga: 4.6, tiro: 2, boca: 1.5, estoura: 2.4, partes: nada(1.7, [[.18, .3, 1, 0], [.12, .55, 0, 0], [-.5, .32, 0, 0], [-1, .26, 0, 0]]) },
+  tubarao:  { nome: 'Tubarão cego', modelo: 'peixe', forma: 'tubarao', nada: 1.9, meio: 1.2, hp: 430, vel: 2.5, dano: 30, alc: 2.5, golpe: 1, raio: .55, esc: 1, desde: 99, peso: 4, pesado: 1, olho: 0xffffff, partes: nada(1.2, [[.1, .44, 1, 1.05], [0, .5, 0, .4], [0, .46, 0, -.2], [0, .32, 0, -.8], [0, .18, 0, -1.4]]) },
+  leviata:  { nome: 'O Leviatã', modelo: 'peixe', forma: 'abissal', nada: 1.7, meio: 2, hp: 1500, vel: 2.4, dano: 38, alc: 3.7, golpe: 1.2, raio: .95, esc: 3.1, desde: 99, peso: 9, pesado: 1, chefe: 1, joga: 6, tiro: 2, boca: 2, alto: 3.6, olho: 0xff6048, isca: 0xff5038, partes: nada(2, [[.6, .55, 1, 1.5], [0, 1, 0, 1], [0, 1.08, 0, .2], [0, .8, 0, -1], [0, .42, 0, -2.2]]) },
+});
 // quem é o monstro grande e o chefão de cada mapa: [chance do golem, chance do experimento, chefão]
-export const HORDAS = { posto: [.12, .12, 'chefe'], nave: [.05, .24, 'chefeExp'], marte: [.24, .05, 'chefe'], hospital: [.04, .24, 'chefeExp'], floresta: [.2, .08, 'rex'], metro: [.1, .18, 'chefeExp'], ventre: [.1, .24, 'chefeCria', { zumbi: 'cria', corredor: 'saltadora', golem: 'matriarca', exp: 'cuspe', chefe: 'matriarca' }] }; // o último item troca os monstros comuns pelos do lugar
+export const HORDAS = { posto: [.12, .12, 'chefe'], nave: [.05, .24, 'chefeExp'], marte: [.24, .05, 'chefe'], hospital: [.04, .24, 'chefeExp'], floresta: [.2, .08, 'rex'], metro: [.1, .18, 'chefeExp'], ventre: [.1, .24, 'chefeCria', { zumbi: 'cria', corredor: 'saltadora', golem: 'matriarca', exp: 'cuspe', chefe: 'matriarca' }], abismo: [.12, .2, 'leviata', { zumbi: 'abissal', corredor: 'moreia', golem: 'tubarao', exp: 'medusa', chefe: 'tubarao' }] }; // o último item troca os monstros comuns pelos do lugar
 export const MODOS = { mata: 'Mata-mata', monstros: 'Monstros (ondas)', exped: 'Expedição (mundo aberto)', campanha: 'Campanha' };
 export const CORES = ['#e2402c', '#3f8cff', '#4fd06a', '#ffc23a', '#c06cff', '#ff8a30', '#35d6d0', '#f27ab0'];
-export const MAPAS = { posto: 'O posto', nave: 'A nave', marte: 'Marte', hospital: 'Hospital', floresta: 'Floresta', metro: 'Metrô', ventre: 'O Ventre' };
+export const MAPAS = { posto: 'O posto', nave: 'A nave', marte: 'Marte', hospital: 'Hospital', floresta: 'Floresta', metro: 'Metrô', ventre: 'O Ventre', abismo: 'O Abismo' };
 export const LIMITES = { tempo: [3, 5, 10, 15], abates: [10, 20, 30, 50], ondas: [5, 10, 20], bots: [0, 1, 2, 3, 4, 5, 6, 7] };
 
 export const cfg = { sens: 1, vol: .9, luz: 1.1, res: 0, botoes: 1, vib: 1, ajuda: 1, canhoto: 0, sombra: -1, nome: '', cor: 0, corpo: 0, terceira: 1 };
