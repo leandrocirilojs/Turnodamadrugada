@@ -1,7 +1,7 @@
 // Carrega modelos e converte para o visual do jogo.
 import { V } from './config.js'; import { baixa, teima } from './baixa.js';
 import { carregaMonstros } from './monstros.js';
-import { carregaRex } from './rex.js';
+import { carregaRex } from './rex.js'; import { carregaNavio } from './navio.js';
 export const R = {};
 const M = 'assets/modelos/';
 const glb = async n => { const b = (await baixa(M + n + '.glb')).arrayBuffer(); return new Promise((ok, no) => new THREE.GLTFLoader().parse(b, M, ok, () => no(new Error('não abriu ' + n + '.glb')))); };
@@ -47,13 +47,13 @@ async function tropa() {
 export async function carrega(prog) {
   let n = 0; const T = TEXTURAS.length + CARROS.length + 6, conta = p => p.then(x => { prog(++n / T); return x; });
   R.tex = {}; const fotos = Promise.all(TEXTURAS.map(k => conta(imagem(k).then(m => { R.tex[k] = m; }))));
-  const autos = Promise.all(CARROS.map(c => conta(carro(c)))), bichos = conta(carregaMonstros());
+  const autos = Promise.all(CARROS.map(c => conta(carro(c)))), bichos = conta(carregaMonstros()), casco = carregaNavio();
   const pes = Promise.all([baixa('assets/soldado/pesado.json').then(r => r.json()), foto('assets/soldado/pesado.webp')]).then(([d, f]) => { R.pesado = d; R.pesadoFoto = f; }).catch(() => {}), rex = conta(carregaRex());
   const [, ufo, dono] = await Promise.all([conta(tropa()), conta(glb('ufo')), conta(glb('dono').catch(() => null))]);
   await fotos; await bichos; await pes; await rex;
   R.ufo = normaliza(lambert(ufo.scene), 7, 'x');
   if (dono) R.dono = normaliza(lambert(dono.scene), 42);
-  R.autos = {}; (await autos).forEach((a, i) => { if (a) R.autos[CARROS[i]] = a; });
+  await casco; R.autos = {}; (await autos).forEach((a, i) => { if (a) R.autos[CARROS[i]] = a; });
   // o cenário antigo (1 MB) só é baixado se faltar alguma foto
   if (Object.keys(R.autos).length < CARROS.length || !R.tex.arvore) { const cen = await baixa(M + 'cenario.json').then(r => r.json()); R.cenario = { carros: cen.carros.map(constroi), arvore: constroi(cen.arvore), perua: constroi(cen.perua) }; }
 }

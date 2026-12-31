@@ -6,10 +6,11 @@ import { R } from './recursos.js';
 import { desenha } from './pos.js';
 import * as Luz from './luz.js';
 import * as Som from './som.js';
-import { SOL } from './marte.js';
+import { SOL } from './marte.js'; import { navioVoo, temNavio, SOBE } from './navio.js';
 const PI = Math.PI, $ = i => document.getElementById(i), S = Som.S, sv = k => { k = limita(k, 0, 1); return k * k * (3 - 2 * k); }, un = v => ({ value: v }), ang = a => Math.atan2(Math.sin(a), Math.cos(a));
 const H1 = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, rui = (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = sv(x - i), b = sv(y - j); return (H1(i, j) * (1 - a) + H1(i + 1, j) * a) * (1 - b) + (H1(i, j + 1) * (1 - a) + H1(i + 1, j + 1) * a) * b; }, fbm = (x, y) => rui(x, y) * .55 + rui(x * 2.1 + 9, y * 2.1) * .29 + rui(x * 4.3, y * 4.3 + 5) * .16;
-export const POUSO = [-15.5, -3]; // onde a cápsula desce, no mapa de Marte
+export const POUSO = [-9.6, -3], MEIO = [-14.2, -3]; // onde ficam a cabine e o meio da nave depois do pouso, no mapa de Marte
+const CAB = [4.6, 2.3], T_SAI = 4.2; // a cabine fica no bico: tanto à frente do meio e acima do chão da nave
 const ALVO = V(0, 0, -1000), RM = 230, ENTRA = RM * 1.24, T_ENTRA = 8.4, FORTE = 5.2, T_POUSO = 8, SOL_E = V(.72, .42, .55).normalize();
 let v = null; // o voo em andamento
 export const voando = () => !!v;
@@ -69,7 +70,7 @@ float z=smoothstep(3.2,1.3,D/R);vec3 g=texture2D(s,n.xy*5.).rgb;t*=mix(1.,.55+g.
   W.ast = []; W.im = [0, 1, 2].map(k => { const o = new THREE.InstancedMesh(pedregulho(k * 7.3 + 2, 3), mt, N_AST / 3); o.frustumCulled = false; c.add(o); return o; });
   for (let i = 0; i < N_AST; i++) { const k = i / N_AST, a = H1(i, 7) * 6.283, l = i % 3 ? 6 + H1(i, 8) * 46 : 50 + H1(i, 8) * 170; W.ast.push({ p: V(Math.cos(a) * l, Math.sin(a) * l * .7, -95 - k * 560 + H1(i, 9) * 20), v: V(H1(i, 10) - .5, H1(i, 11) - .5, H1(i, 12) - .5).multiplyScalar(2.4), r: 1.1 + H1(i, 13) ** 2 * (l > 50 ? 13 : 5.5), e: V(H1(i, 14) * 6, H1(i, 15) * 6, H1(i, 16) * 6), w: V(H1(i, 17) - .5, H1(i, 18) - .5, H1(i, 19) - .5).multiplyScalar(.7), s: V(1, .72 + H1(i, 20) * .3, .8 + H1(i, 21) * .5) }); }
   // poeira passando: dá a sensação de velocidade
-  const NP = 170, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NP * 6), 3)); W.po = Array.from({ length: NP }, () => V((Math.random() - .5) * 90, (Math.random() - .5) * 60, -Math.random() * 120)); W.li = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x9fb4c8, transparent: true, opacity: .32, fog: false, depthWrite: false })); W.li.frustumCulled = false; c.add(W.li); return W;
+  const NP = 170, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NP * 6), 3)); W.po = Array.from({ length: NP }, () => V((Math.random() - .5) * 90, (Math.random() - .5) * 60, -Math.random() * 120)); W.li = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x9fb4c8, transparent: true, opacity: .32, fog: false, depthWrite: false })); W.li.frustumCulled = false; c.add(W.li); if (temNavio()) { W.nv = navioVoo(SOL_E, [1.45, 1.36, 1.24], [.07, .08, .11], [.09, .06, .05]); c.add(W.nv); } return W;
 }
 function animaEspaco(W, dt, cam, vel) {
   W.ceu.position.copy(cam.position); const D = cam.position.distanceTo(ALVO), s = 1 / Math.sqrt(Math.max(.05, 1 - RM * RM / (D * D))); W.at.lookAt(cam.position); W.at.material.uniforms.k.value = s; const x = V(1, 0, 0).applyQuaternion(W.at.quaternion), y = V(0, 1, 0).applyQuaternion(W.at.quaternion); W.at.material.uniforms.s.value.set(x.dot(SOL_E), y.dot(SOL_E)).normalize(); W.at.scale.setScalar(Math.max(1, s * .8)); W.at.material.uniforms.k.value = s / W.at.scale.x;
@@ -102,11 +103,11 @@ void main(){vec3 n=normalize(vN),a=abs(normalize(vQ));vec2 u=a.x>a.y&&a.x>a.z?vQ
   return g;
 }
 function descida() {
-  const c = new THREE.Scene(), m = criaMapa('marte', R, { pouso: 0 }), W = { c, m }; c.background = new THREE.Color(...CEU); c.fog = new THREE.Fog(new THREE.Color(...CEU), 260, 2900); m.baixa = null;
+  const c = new THREE.Scene(), m = criaMapa('marte', R, { pouso: 2 }), W = { c, m }; c.background = new THREE.Color(...CEU); c.fog = new THREE.Fog(new THREE.Color(...CEU), 260, 2900); m.baixa = null;
   c.add(new THREE.AmbientLight(0xffffff, .62)); const s = new THREE.DirectionalLight(0xffffff, .55); s.position.set(.6, 1, .4); c.add(s); c.add(m.cena); if (m.areal) m.areal.visible = false; c.add(deserto(m)); if (m.ceuO) m.ceuO.scale.setScalar(19);
   W.po = []; const F = textura('fumaca'); for (let i = 0; i < 34; i++) { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: F, color: 0xc48c62, transparent: true, opacity: 0, depthWrite: false, rotation: i * 1.7, fog: false })); o.renderOrder = 4; c.add(o); W.po.push({ o, t: i / 34 }); }
   // farol de pouso: anel e luzes no chão
-  const L = new THREE.Group(); L.position.set(POUSO[0], .06, POUSO[1]); W.farol = []; for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * PI, o = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0x60ffb0, fog: false })); o.position.set(Math.cos(a) * 5, .1, Math.sin(a) * 5); L.add(o); W.farol.push(o); } c.add(L); W.L = L; return W;
+  const L = new THREE.Group(); L.position.set(MEIO[0], .06, MEIO[1]); W.farol = []; for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * PI, o = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0x60ffb0, fog: false })); o.position.set(Math.cos(a) * 8.6, .1, Math.sin(a) * 5); L.add(o); W.farol.push(o); } c.add(L); W.L = L; if (temNavio()) { W.nv = navioVoo(SOL, [1.12, .92, .72], [.62, .52, .45], [.42, .27, .19]); W.nv.visible = false; c.add(W.nv); } return W;
 }
 function soltaDescida(W) {
   const m = W.m; W.c.remove(m.cena); Luz.esquece(); W.c.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); m.descarta();
@@ -121,10 +122,10 @@ float br=smoothstep(.93,1.,k);vec3 c=mix(vec3(.55,.06,.01),vec3(1.,.36,.07),e);c
 /* ---------- voo ---------- */
 export function comeca(aoAndar, aoChegar) {
   const U = { jan: un(new THREE.Color(.5, .5, .6)), aviso: un(0), t: un(0), fogo: un(0), lado: un(new THREE.Vector2()) }, cam = new THREE.PerspectiveCamera(68, 1, .12, 6200);
-  v = { U, cam, fase: 'espaco', t: 0, tf: 0, pos: V(0, 0, 0), yaw: .5, pitch: -.2, ty: .5, tp: -.2, rola: 0, gas: .7, vel: 0, casco: 100, calor: 0, ocioso: 9, treme: 0, aviso: 0, sx: 0, sy: 0, aoAndar, aoChegar, tm: 0, bate: 0, dica: 11, msg: '', tMsg: 0, ultA: 0 };
-  v.cab = cabine(U); cam.add(v.cab); v.pl = plasma(U); cam.add(v.pl); v.E = espaco(U); v.E.c.add(cam); document.body.classList.add('voando'); $('bC').textContent = 'TURBO'; H_(); Som.motor(.3, 0); fala('COMANDO ASSUMIDO. SIGA PARA MARTE', 4);
+  v = { U, cam, fase: temNavio() ? 'saida' : 'espaco', t: 0, tf: 0, pos: V(0, 0, 0), yaw: .5, pitch: -.2, ty: .5, tp: -.2, rola: 0, gas: .7, vel: 0, casco: 100, calor: 0, ocioso: 9, treme: 0, aviso: 0, sx: 0, sy: 0, aoAndar, aoChegar, tm: 0, bate: 0, dica: 11, msg: '', tMsg: 0, ultA: 0 };
+  v.cab = cabine(U); cam.add(v.cab); v.pl = plasma(U); cam.add(v.pl); v.E = espaco(U); v.E.c.add(cam); document.body.classList.add('voando'); $('bC').textContent = 'TURBO'; H_(); Som.motor(.3, 0); if (v.fase === 'espaco') fala('COMANDO ASSUMIDO. SIGA PARA MARTE', 4);
 }
-export function termina() { if (!v) return; const q = v; v = null; Som.motor(null); document.body.classList.remove('voando', 'podeSoltar'); $('bC').textContent = 'CORRER'; if (q.D) soltaDescida(q.D); q.E.c.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); cortina(0); }
+export function termina() { if (!v) return; const q = v; v = null; Som.motor(null); document.body.classList.remove('voando', 'podeSoltar', 'cinema'); $('bC').textContent = 'CORRER'; if (q.D) soltaDescida(q.D); q.E.c.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); cortina(0); }
 export function cortina(k, seg = .5) { const c = $('vooF'); c.style.transition = `opacity ${seg}s`; c.style.opacity = k; }
 const fala = (s, t = 3) => { v.msg = s; v.tMsg = t; };
 function pancada(f) { v.casco = Math.max(5, v.casco - f); v.treme = Math.max(v.treme, .05 + f * .004); v.aviso = 1; S.pancada(null, true); Som.ruido(.5, 1.1, 300); if (cfg.vib && navigator.vibrate) navigator.vibrate(70); fala(v.casco < 35 ? 'CASCO CRÍTICO' : 'IMPACTO NO CASCO', 1.8); }
@@ -133,7 +134,8 @@ function passo(dt, ent, a, touch) {
   if (!touch) v.gas = limita(v.gas + a.y * dt * .7, .25, 1); else v.gas += (.8 - v.gas) * dt; const turbo = a.corre ? 1.7 : 1; v.turbo = a.corre; const dx = -ent.yaw * .75 + a.x * dt * .75, dy = ent.pitch * .75 + (touch ? a.y * dt * .6 : 0); ent.yaw = ent.pitch = 0;
   const F = v.fase; v.tf += dt; v.t += dt; const mira = (alvo, k) => { const d = alvo.clone().sub(v.pos), y = Math.atan2(d.x, -d.z), p = Math.asin(limita(d.y / d.length(), -1, 1)); v.ey = ang(y - v.yaw); v.ep = p - v.pitch; const f = k * (v.ocioso > .7 ? 1 : Math.abs(v.ey) > 1 ? 1.2 : .12) * dt; v.ty += limita(ang(y - v.ty), -.9, .9) * f; v.tp += limita(p - v.tp, -.7, .7) * f; };
   if (F === 'espaco' || F === 'descida') { v.ty += dx; v.tp = limita(v.tp + dy, -1.2, .9); v.yaw += (v.ty - v.yaw) * Math.min(1, dt * 2.6); v.pitch += (v.tp - v.pitch) * Math.min(1, dt * 2.6); }
-  if (F === 'espaco') {
+  if (F === 'saida') { v.vel = 4 + v.tf * v.tf * 1.3; v.pos.addScaledVector(frente(v.yaw, v.pitch), v.vel * dt); v.p = 0; v.dist = 4.3e6; if (v.tf > T_SAI) { v.fase = 'espaco'; v.tf = 0; fala('COMANDO ASSUMIDO. SIGA PARA MARTE', 4); } }
+  else if (F === 'espaco') {
     const D0 = v.pos.distanceTo(ALVO); mira(ALVO, .75); v.vel += (v.gas * 46 * turbo - v.vel) * Math.min(1, dt * 1.1); v.pos.addScaledVector(frente(v.yaw, v.pitch), v.vel * dt); const D = v.pos.distanceTo(ALVO); v.dist = (D - RM) * 5.6e3; v.p = .45 * limita(1 - (D - ENTRA) / (1000 - ENTRA), 0, 1); void D0;
     for (const s of v.E.ast) { const d = s.p.distanceTo(v.pos); if (d < s.r * .9 + 1.7) { const n = s.p.clone().sub(v.pos).normalize(); s.p.copy(v.pos).addScaledVector(n, s.r + 3); s.v.copy(n).multiplyScalar(v.vel * .9 + 6); s.w.multiplyScalar(5); v.vel *= .45; v.ty += (Math.random() - .5) * .35; v.tp += (Math.random() - .5) * .25; pancada(8 + Math.min(16, s.r * 2.2)); } }
     if (D < ENTRA) { v.fase = 'entrada'; v.tf = 0; v.vel0 = v.vel; fala('ENTRADA NA ATMOSFERA. FIQUE NO CORREDOR', 4); S.pavor('fundo'); }
@@ -148,10 +150,10 @@ function passo(dt, ent, a, touch) {
     if (alt < 9) { v.pos.y = solo + 9; if (v.bate <= 0) { v.bate = 1.4; pancada(9); } v.tp = Math.max(v.tp, .3); } else if (alt < 45 && dh > 260 && v.tMsg <= 0) { fala('SUBA! SUBA!', .7); v.aviso = Math.max(v.aviso, .8); } v.pos.y = Math.min(v.pos.y, 1100); v.treme = Math.max(v.treme, .0035 + (v.turbo ? .004 : 0));
     if (dh < 85 && v.pos.y < 190 || v.tf > 75) { v.fase = 'pouso'; v.tf = 0; v.p0 = v.pos.clone(); v.y0 = v.yaw; v.pi0 = v.pitch; v.sx = v.sy = 0; fala('RETROFOGUETES. POUSO AUTOMÁTICO', 4); Som.ruido(1.4, 1, 500); }
   } else if (F === 'pouso') {
-    const k = limita(v.tf / T_POUSO, 0, 1), h = sv(k * 1.5), y = 1 - (1 - k) ** 2.2, w = 1 - sv((k - .55) / .35); v.sx = limita(v.sx + dx * 6, -4, 4) * Math.exp(-dt * .5); v.sy = limita(v.sy + dy * 6, -4, 4) * Math.exp(-dt * .5); const c = Math.cos(v.yaw), s = Math.sin(v.yaw), ox = v.sx * w, oz = v.sy * w; v.pos.set(v.p0.x + (POUSO[0] - v.p0.x) * h + c * ox + s * oz, v.p0.y + (2.1 - v.p0.y) * y, v.p0.z + (POUSO[1] - v.p0.z) * h + s * ox - c * oz);
-    v.yaw = v.y0 + ang(PI * .5 - v.y0) * sv(k * 1.2); v.pitch = v.pi0 * (1 - sv(k * 3)) - .62 * sv(k * 3) * (1 - sv((k - .62) / .3)); v.ty = v.yaw; v.tp = v.pitch; v.vel = v.p0.y * 2.2 / T_POUSO * (1 - k) ** 1.2; v.dist = Math.max(0, v.pos.y - 2.1); v.p = .9 + .1 * k; v.treme = Math.max(v.treme, .005 + k * .009);
+    const k = limita(v.tf / T_POUSO, 0, 1), h = sv(k * 1.5), y = 1 - (1 - k) ** 2.2, w = 1 - sv((k - .55) / .35); v.sx = limita(v.sx + dx * 6, -4, 4) * Math.exp(-dt * .5); v.sy = limita(v.sy + dy * 6, -4, 4) * Math.exp(-dt * .5); const c = Math.cos(v.yaw), s = Math.sin(v.yaw), ox = v.sx * w, oz = v.sy * w; v.pos.set(v.p0.x + (POUSO[0] - v.p0.x) * h + c * ox + s * oz, v.p0.y + (CAB[1] + SOBE - v.p0.y) * y, v.p0.z + (POUSO[1] - v.p0.z) * h + s * ox - c * oz);
+    v.yaw = v.y0 + ang(PI * .5 - v.y0) * sv(k * 1.2); v.pitch = v.pi0 * (1 - sv(k * 3)) - .62 * sv(k * 3) * (1 - sv((k - .62) / .3)); v.ty = v.yaw; v.tp = v.pitch; v.vel = v.p0.y * 2.2 / T_POUSO * (1 - k) ** 1.2; v.dist = Math.max(0, v.pos.y - CAB[1] - SOBE); v.p = .9 + .1 * k; v.treme = Math.max(v.treme, .005 + k * .009);
     if (k >= 1) { v.fase = 'fim'; v.tf = 0; v.treme = .16; S.pancada(null, true); S.explode(V(9, 0, 9)); Som.ruido(.9, 1, 240); fala('POUSO CONFIRMADO', 9); Som.motor(.04, 0); if (cfg.vib && navigator.vibrate) navigator.vibrate([120, 40, 60]); }
-  } else { v.vel = 0; v.dist = 0; v.p = 1; if (v.tf > 1.1 && !v.foi) { v.foi = 1; cortina(1, .7); } if (v.tf > 1.9 && v.foi === 1) { v.foi = 2; v.aoAndar(1); v.aoChegar(); } }
+  } else { v.vel = 0; v.dist = 0; v.p = 1; if (v.tf > 2 && !v.foi) { v.foi = 1; cortina(1, .7); } if (v.tf > 2.8 && v.foi === 1) { v.foi = 2; v.aoAndar(1); v.aoChegar(); } }
 }
 export function quadro(tela, dt, t, { ent, a, touch, nivel }) {
   passo(dt, ent, a, touch); if (!v) return; const U = v.U, cam = v.cam, D = !!v.D, F = v.fase; U.t.value = v.t; v.tMsg -= dt; v.bate -= dt; v.dica -= dt; v.aviso *= Math.exp(-dt * .9);
@@ -162,11 +164,12 @@ export function quadro(tela, dt, t, { ent, a, touch, nivel }) {
   const W = innerWidth / innerHeight; if (Math.abs(cam.aspect - W) > .001) { cam.aspect = W; cam.fov = W < 1 ? 84 : 68; cam.updateProjectionMatrix(); }
   v.rola += (limita((v.ty - v.yaw) * 1.3, -.6, .6) * (F === 'pouso' ? 0 : 1) + (F === 'entrada' ? v.sx * .3 : 0) - v.rola) * Math.min(1, dt * 3); const r = v.treme; v.treme *= Math.exp(-dt * 5); const trem = k => (Math.random() - .5) * r * k;
   cam.position.copy(v.pos); cam.position.x += trem(.6); cam.position.y += trem(.6); const f = frente(v.yaw, v.pitch); cam.up.set(0, 1, 0); cam.lookAt(cam.position.clone().add(f)); cam.rotateZ(-v.rola + trem(.35)); cam.rotateX(trem(.3)); v.cab.position.set(trem(.5) - v.rola * .03, trem(.5) + (F === 'fim' ? -.02 * Math.exp(-v.tf * 5) : 0), 0);
+  const fora = v.fora = F === 'saida' || !!(D && v.D.nv) && (F === 'pouso' && v.tf > T_POUSO * .5 || F === 'fim'); v.cab.visible = !fora; document.body.classList.toggle('cinema', fora); { const N = D ? v.D.nv : v.E.nv; if (N) { N.visible = fora; if (fora) deFora(N, cam, F, dt, t, trem); } }
   const M = v.cab.userData.manche; v.mx = (v.mx || 0) + (limita(v.gx || 0, -1, 1) - (v.mx || 0)) * Math.min(1, dt * 7); v.my = (v.my || 0) + (limita(v.gy || 0, -1, 1) - (v.my || 0)) * Math.min(1, dt * 7); M.rotation.z = -v.mx * .75; M.rotation.x = v.my * .22; M.position.z = -.72 + v.my * .03;
   Som.motor(F === 'fim' ? .03 : .22 + v.gas * .3 + (v.turbo ? .3 : 0) + (F === 'pouso' ? .45 : 0), F === 'entrada' ? fogo : D && F !== 'fim' ? .22 : 0);
   if (D) {
     const w = v.D; w.farol.forEach((o, i) => { const k = (t * 1.6 + i / 12) % 1; o.scale.setScalar((1 + k) * limita(cam.position.distanceTo(w.L.position) / 45, 1, 12)); o.material.color.setRGB(.3 + k * .3, 1, .6 + k * .2); });
-    const s = F === 'pouso' ? sv((26 - v.pos.y) / 20) : F === 'fim' ? Math.exp(-v.tf * .5) : 0; w.po.forEach((p, i) => { p.t += dt * (.34 + i % 4 * .06); if (p.t > 1) { p.t -= 1; p.a = Math.random() * 6.283; p.l = 2 + Math.random() * 3; } const l = (p.l || 3) + p.t * 19; p.o.position.set(POUSO[0] + Math.cos(p.a || i) * l, .6 + p.t * 3.4, POUSO[1] + Math.sin(p.a || i) * l); p.o.scale.setScalar(4 + p.t * 12); p.o.material.opacity = s * .75 * Math.sin(Math.min(1, p.t * 1.05) * PI) ** .8; p.o.material.rotation += dt * .15; });
+    const s = F === 'pouso' ? sv((26 - v.pos.y) / 20) : F === 'fim' ? Math.exp(-v.tf * .5) : 0; w.po.forEach((p, i) => { p.t += dt * (.34 + i % 4 * .06); if (p.t > 1) { p.t -= 1; p.a = Math.random() * 6.283; p.l = 2 + Math.random() * 3; } const l = (p.l || 3) + p.t * 19; p.o.position.set(MEIO[0] + Math.cos(p.a || i) * (l + 3), .6 + p.t * 3.4, MEIO[1] + Math.sin(p.a || i) * l); p.o.scale.setScalar(4 + p.t * 12); p.o.material.opacity = s * .75 * Math.sin(Math.min(1, p.t * 1.05) * PI) ** .8; p.o.material.rotation += dt * .15; });
     { const m = w.m; m.emJogo = false; m.olho = cam.position; m.nivel = nivel; m.gente = () => []; for (const f of m.anima) f(dt, t); }
     Luz.quadro(tela, w.c, cam, w.m, t, dt, { nivel: 0, pos: nivel, L: { x: POUSO[0], y: 0, z: POUSO[1], hp: 1, max: 1, vivo: false }, lig: false, outros: [], pessoas: [], jogo: false, som() {} });
   } else { animaEspaco(v.E, dt, cam, v.vel); cam.updateMatrixWorld(); desenha(tela, v.E.c, cam, FALSO, t, dt, { nivel, jogo: false, L: { hp: 1, max: 1 } }); }
@@ -174,11 +177,20 @@ export function quadro(tela, dt, t, { ent, a, touch, nivel }) {
 }
 const FALSO = { id: 'voo', amostra: () => new THREE.Color(.75, .75, .75) };
 
+// câmera de fora: a nave partindo para Marte e, no fim, tocando o chão
+function deFora(N, cam, F, dt, t, trem) {
+  const f = frente(v.yaw, F === 'saida' ? v.pitch : 0), c = v.pos.clone().addScaledVector(f, -CAB[0]); c.y -= CAB[1]; N.position.copy(c); N.rotation.set(0, Math.atan2(-f.z, f.x), F === 'saida' ? v.pitch : 0, 'YXZ'); const pt = cam.aspect < 1 ? 1.55 : 1, gas = F === 'saida' ? .6 + v.tf * .22 : F === 'fim' ? Math.exp(-v.tf * 3) * .5 : .45;
+  for (const o of N.userData.fogo) { o.userData.s = o.userData.s || o.scale.x; o.scale.setScalar(o.userData.s * gas * (.9 + Math.random() * .2)); } const J = F === 'pouso' ? 1 : F === 'fim' ? Math.max(0, 1 - v.tf * 3) : 0; for (const o of N.userData.jatos) { o.visible = J > .01; o.material.uniforms.k.value = J * (.8 + Math.random() * .4); o.scale.y = .8 + Math.random() * .25; o.rotation.y = Math.atan2(cam.position.x - c.x, cam.position.z - c.z) - N.rotation.y; }
+  const q = c.clone(); q.y += 2; if (F === 'saida') { if (!v.cf) { const m = ALVO.clone().sub(c).normalize(), l = V(-f.z, 0, f.x); v.cf = c.clone().addScaledVector(l, 9.4 * pt).addScaledVector(m, -7 * pt).add(V(0, 2.2, 0)); v.cm = m; } v.cd = (v.cd || 0) + v.vel * .8 * dt; cam.position.copy(v.cf).addScaledVector(f, v.cd).addScaledVector(v.cm, v.tf * .9); q.addScaledVector(v.cm, 4); }
+  else { cam.position.set(MEIO[0] + 9.9 - v.tf * .1, 1.55, MEIO[1] + 8.4 * (pt > 1 ? 1.35 : 1)); q.set(MEIO[0] + 1.6, Math.max(1.9, 1.9 + (c.y - SOBE * 0) * .62), MEIO[1]); cam.position.x += trem(.7); cam.position.y += trem(.7); }
+  cam.up.set(0, 1, 0); cam.lookAt(q); cam.updateMatrixWorld();
+}
+
 /* ---------- mostrador no vidro ---------- */
 let tela2 = null, cx = null; function H_() { tela2 = $('vooH'); cx = tela2.getContext('2d'); }
 const num = m => m >= 1e6 ? (m / 1e6).toFixed(2).replace('.', ',') + ' mil km' : m >= 1e3 ? Math.round(m / 1e3) + ' km' : Math.round(m) + ' m';
 function painel(touch) {
-  const k = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (tela2.width !== Math.round(W * k) || tela2.height !== Math.round(H * k)) { tela2.width = Math.round(W * k); tela2.height = Math.round(H * k); } const g = cx; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H);
+  const k = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (tela2.width !== Math.round(W * k) || tela2.height !== Math.round(H * k)) { tela2.width = Math.round(W * k); tela2.height = Math.round(H * k); } const g = cx; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H); if (v.fora) { const b = Math.round(H * .09); g.fillStyle = '#000'; g.fillRect(0, 0, W, b); g.fillRect(0, H - b, W, b); return; } // de fora, faixas de cinema
   const C = '#a8f5e2', A = '#ffb347', R_ = '#ff5a3c', X = W / 2, Y = H * .46, e = limita(H / 560, .88, 1.35), txt = (s, x, y, t = 20, c = C, al = 'left') => { g.font = `${Math.round(t * e)}px VT, monospace`; g.textAlign = al; g.fillStyle = c; g.shadowColor = '#000'; g.shadowBlur = 4; g.fillText(s, x, y); g.shadowBlur = 0; }; g.lineWidth = 1.5 * e; g.globalAlpha = .92;
   const F = v.fase, L = (...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); }; g.strokeStyle = C;
   // mira fixa da nave

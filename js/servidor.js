@@ -59,7 +59,7 @@ export class Servidor {
   pousa(q) {
     if (performance.now() - this.voo.t < 12000) return; const pil = q.id; if (this.h && this.h.camp) { this.voo = null; q.prot = this.t + 3; this.h.proxima(); return; } if (!this.troca) return;
     this.voo = null; this.origem = this.sala.mapa; this.sala.mapa = 'marte'; this.sala.pouso = 1; this.mapa = this.troca('marte', 1); this.mundo = this.mapa.mundo; this.achados = new Set(); this.gr = []; this.itens = this.mapa.itens.map(([tipo, x, y, z]) => ({ tipo, x, y, z, volta: 0 })); if (this.h) this.h.mudaMapa();
-    const perto = [[-15.5, .9], [-13.4, 1.1], [-17.6, 1.1], [-15.5, 2.3], [-13.2, -6.6], [-15.5, -6.8], [-17.8, -6.6], [-10.8, -3]], longe = [...this.mapa.nascer].sort(() => Math.random() - .5); let i = 1; const pos = [];
+    const perto = [[-12.6, 2.4], [-10.4, 2], [-16.5, 2], [-13, 3.8], [-15.5, 3], [-12.4, -7.4], [-15, -7.6], [-9.4, 2.4]], longe = [...this.mapa.nascer].sort(() => Math.random() - .5); let i = 1; const pos = [];
     for (const o of this.j.values()) { if (!o.vivo) continue; const p = o.id === pil ? perto[0] : this.h ? perto[i++ % 8] : longe[i++ % longe.length]; Object.assign(o, { x: p[0], z: p[1], y: r2(this.mundo.chao(p[0], .3, p[1])), yaw: o.id === pil || this.h ? Math.PI / 2 : Math.atan2(-p[0], -p[1]), pitch: 0, n: o.n + 1, prot: this.t + 5, ultPos: this.t }); if (o.bot) Object.assign(o.bot, { cam: null, alvo: null, vendo: 0 }); pos.push([o.id, o.x, o.y, o.z, r2(o.yaw), o.n]); }
     this.todos({ ...this.estado(), t: 'muda', pos, id: pil });
   }

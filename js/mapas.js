@@ -1,5 +1,5 @@
 // Monta os três mapas. Cada caixa vira geometria e colisão, e a luz é calculada uma vez só (fica leve no celular).
-import { capsula, janelas } from './capsula.js';
+import { navioNoMapa, temNavio } from './navio.js'; import { janelas } from './capsula.js';
 import { V, limita } from './config.js';
 import { clima, estado } from './luz.js';
 import { Mundo } from './mundo.js';
@@ -325,8 +325,9 @@ function marte(R, op = {}) {
   for (const s of [-1, 1]) { CN.modulo(m, s * 15, s * 15, s, 5, 3); MR.base(m, s * 15, s * 15, s, 5, 3); CN.solar(m, s * 15 + s * 2, 3.25, s * 15 - 2.6, s > 0 ? 0 : Math.PI, 3); CN.antena(m, s * 15 + s * 4.1, 3.25, s * 15 + 4); CN.tanque(m, -s * 9, s * 19, 0); } CN.rover(m, 6.5, -8.5, .6); CN.solar(m, -23.5, 0, 3.5, Math.PI / 2, 2); m.mundo.bloco(-23.5, 3.5, 1.2, 4.2, 0, 1.3);
   m.caixa(0, 0, 6.2, .16, 1.4, .012, 'concreto', { cor: 0xf0a860, solido: false }); m.caixa(0, 0, .16, 6.2, 1.4, .012, 'concreto', { cor: 0xf0a860, solido: false }); for (const a of [-1, 1]) for (const b of [-1, 1]) m.caixa(a * 3.85, b * 3.85, .16, .16, 1.4, .22, 'liso', { cor: a * b > 0 ? 0xff5030 : 0x50ff80, brilha: 1, solido: false });
   const pedras = [[-9, 1, 1.3], [9, -1, 1.3], [-20, 18, 1.9], [20, -18, 1.9], [-24, 10, 1.6], [24, -10, 1.6], [-13, 24, 1.5], [13, -24, 1.5], [6, 25, 1.2], [-6, -25, 1.2], [8, 7, 1], [-8, -7, 1], [-25, -24, 1.7], [25, 24, 1.7], [24, 8.5, 1.1], [-24, -8.5, 1.1], [-3, 13, 1.1], [3, -13, 1.1]];
+  if (op.pouso) pedras.shift(); // a pedra que ficaria debaixo do bico da nave
   for (const [x, z, r] of pedras) m.mundo.bloco(x, z, r * 1.7, r * 1.7, 0, r * 1.25, false);
-  m.mundo.bloco(-15, 20, 3.4, 3.4, 0, 1.5, false); if (op.pouso) { capsula(m, -15.5, -3, -Math.PI / 2); m.pouso = 1; } m.monta(); MR.chao(m); MR.penhascos(m); MR.rochas(m, pedras); MR.caverna(m); MR.torre(m, -40, -46, 30); MR.poeira(m);
+  m.mundo.bloco(-15, 20, 3.4, 3.4, 0, 1.5, false); const nv = op.pouso === 1 && temNavio(); if (op.pouso) m.pouso = 1; if (nv) navioNoMapa(m, -14.2, -3, 1); m.monta(); if (nv) navioNoMapa(m, -14.2, -3); MR.chao(m); MR.penhascos(m); MR.rochas(m, pedras); MR.caverna(m); MR.torre(m, -40, -46, 30); MR.poeira(m);
   // deserto do lado de fora, visto pelas falhas do paredão
   const geo = new THREE.PlaneGeometry(420, 420, 42, 42).rotateX(-Math.PI / 2), a = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i), d = Math.hypot(x, z); a.setY(i, d > 60 ? (Math.sin(x * .05) + Math.cos(z * .06) + 1) * Math.min(3, (d - 60) * .05) : -.4); uv.setXY(i, x / 7, z / 7); } geo.computeVertexNormals(); m.cena.add(m.areal = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: textura('areia'), color: 0xe8d4c4 })));
   CN.manchas(m, [[6, -11.5, 3, 1, .97], [9.2, -13.4, 3, 1, .97]]);
