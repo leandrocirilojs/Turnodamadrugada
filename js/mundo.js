@@ -67,6 +67,7 @@ export class Mundo {
       }
       if (tx < tz) { if (tx >= melhor) break; i += si; tx += px; } else { if (tz >= melhor) break; j += sj; tz += pz; }
     }
+    const v = this.movel; if (v) { let a = 0, b = melhor; for (const [o, d, i] of [[ox, dx, 0], [oy, dy, 2], [oz, dz, 4]]) { if (Math.abs(d) < 1e-7) { if (o < v[i] || o > v[i + 1]) return melhor; continue; } let p = (v[i] - o) / d, q = (v[i + 1] - o) / d; if (p > q) [p, q] = [q, p]; if (p > a) a = p; if (q < b) b = q; if (a > b) return melhor; } if (a > 0) melhor = a; } // caixa que se move (o trem)
     return melhor;
   }
   raioTerra(ox, oy, oz, dx, dy, dz, max) {

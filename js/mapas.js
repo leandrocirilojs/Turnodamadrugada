@@ -56,7 +56,7 @@ export class Mapa {
   // de que é feito o chão num ponto (para o som dos passos)
   piso(x, y, z) { let k = null, a = -9; for (const c of this.chaos) if (x > c[0] && x < c[1] && z > c[2] && z < c[3] && c[4] <= y + .12 && c[4] >= a) { a = c[4]; k = c[5]; } if (y > a + .15) k = 'metal'; if (this.clima === 'chuva' && this.aberto(x, y, z)) return k === 'terra' ? 'lama' : 'agua'; return { asfalto: 'pedra', concreto: 'pedra', tijolo: 'pedra', madeira: 'madeira', caixote: 'madeira', toras: 'madeira', terra: 'terra', areia: 'areia', piso: 'azulejo', azulejo: 'azulejo', hospital: 'azulejo', placaosso: 'lama', vertebra: 'pedra', costela: 'pedra' }[k] || 'metal'; }
   aberto(x, y, z) { return this.mundo.raio(x, y + 1.7, z, 0, 1, 0, 9) >= 8.9; }
-  tempo(t) { for (let g = 0; g < this.def.length; g++) this.est[g] = estado(this.def[g], g, t); }
+  tempo(t) { for (let g = 0; g < this.def.length; g++) this.est[g] = estado(this.def[g], g, t) * (this.abalo ? 1 - this.abalo * (Math.sin(t * 41 + g * 9) > 0 ? .9 : .2) : 1); }
   // parede reta com vãos: vaos = [[centro, largura, base, topo]] ao longo do eixo
   parede(eixo, fixo, a, b, h, tex, vaos = [], esp = .3, op) {
     const poe = (i, f, y0, y1) => { if (f - i < .02 || y1 - y0 < .02) return; const c = (i + f) / 2, l = f - i; eixo === 'x' ? this.caixa(c, fixo, l, esp, y0, y1 - y0, tex, op) : this.caixa(fixo, c, esp, l, y0, y1 - y0, tex, op); };
@@ -349,7 +349,7 @@ const EXTRAS = {
   marte: [['visceral', -25, 0, -6.5], ['smg', 9, 0, 16.5], ['rifle', -24.5, 0, 22.5], ['lanca', 0, 0, -23], ['granada', -9, 0, -16], ['granada', 18.5, 0, 0], ['granada', -16.5, 0, 14]],
   hospital: [['pilha', -12, 0, -15.5], ['pilha', 9, 0, -10], ['pilha', -13, 0, 18.8], ['pilha', 16.5, 0, 4.5], ['pilha', 5.5, 0, 10], ['visceral', -17, 0, -17], ['smg', -4.6, 0, 18.8], ['rifle', 0, 0, -17.4], ['lanca', 14.4, 0, 17.4], ['granada', 17.6, 0, -4.4], ['granada', -19.4, 0, 14.6], ['granada', 0, 0, 16.4]],
   floresta: [['pilha', -12.4, 0, -10.2], ['pilha', 17.2, 0, 13.2], ['pilha', 13, 0, -10.5], ['pilha', -9, 0, 16], ['pilha', 5, 0, -19], ['arpao', 16, 0, -12], ['visceral', -23, 0, -17], ['smg', 20.5, 0, 9], ['rifle', -11, 0, -15], ['lanca', -24.5, 0, 24.8], ['granada', 5.4, 0, -10], ['granada', -21, 0, 7], ['granada', 11, 0, 20]],
-  metro: [['pilha', -19, 0, 2.8], ['pilha', 6, 0, -3], ['pilha', 12.5, 0, 9], ['pilha', -14, 0, -9], ['pilha', 20, 0, -5], ['visceral', -7, 0, 8.5], ['smg', -20, 0, 9.6], ['rifle', 24.5, 0, -5], ['lanca', 23.6, 0, 9], ['granada', -5, 0, -9], ['granada', 14.6, 0, 11.8], ['granada', -16, 0, -5.2]],
+  metro: [['pilha', -19, 0, 2.8], ['pilha', 6, 0, -3], ['pilha', 12.5, 0, 9], ['pilha', -14, 0, -9], ['pilha', 20, 0, -5], ['visceral', -7, 0, 8.5], ['smg', -20, 0, 9], ['rifle', 24.5, 0, -5], ['lanca', 17, 0, 9], ['granada', -5, 0, -9], ['granada', 14.6, 0, 11.8], ['granada', -16, 0, -5.2]],
   abismo: [['pilha', -4, 0, -6], ['pilha', 10, 0, 12], ['pilha', -15, 0, 8], ['arpao', 6.6, 0, 7.4], ['arpao', -12, 0, -10.5], ['visceral', 25.5, 0, 9], ['smg', -9, 0, -8.5], ['rifle', -1, .03, 20], ['lanca', 14.5, 0, -22.5], ['granada', 7, 0, 3], ['granada', -20.5, .03, 13], ['granada', 20, 0, 24]],
   ventre: [['pilha', 5, 0, 8], ['pilha', -9, 0, 4], ['pilha', 12, 0, -9], ['visceral', 0, 0, 4.6], ['smg', -11.6, 0, -11.4], ['rifle', 23.4, 0, -20], ['lanca', 0, 0, -4.6], ['granada', 11.6, 0, 11.4], ['granada', -20.4, 0, 0], ['granada', 20.4, 0, 0]],
 };

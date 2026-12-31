@@ -101,14 +101,21 @@ export function floresta() {
 }
 
 /* ---------- metrô ---------- */
+// túnel da via sul, dos dois lados: dá para ver o farol vindo lá do fundo
+function tunel(m, s) {
+  const F = { solido: false }, c = z => m.caixa(s * 50, 9.02 + z * 2.35, 41.6, .3, 0, 3.9, 'concreto', { ...F, cor: 0x7c8084 }); c(-1); c(1); m.caixa(s * 50, 9.02, 41.6, 5, 3.9, .3, 'concreto', { ...F, cor: 0x6c7074 }); m.caixa(s * 50, 9.02, 41.6, 4.6, -.2, .2, 'concreto', { ...F, cor: 0x4c5054 });
+  for (const d of [8.3, 9.75]) m.caixa(s * 50, d, 41.6, .09, .012, .1, 'metal', F); for (let x = 30; x < 58; x += 1) m.caixa(s * x, 9.02, .22, 2.3, .012, .03, 'madeira', { ...F, cor: 0x4a4038 });
+  for (const x of [35, 47]) { m.luz(s * x, 3.1, 10.9, 0xff5030, .8, 8); m.caixa(s * x, 11.12, .4, .1, 3, .14, 'liso', { ...F, cor: 0xff5a38, brilha: 1 }); } for (const z of [-1, 1]) m.caixa(s * 28.8, 9.02 + z * 2.3, .5, .3, 0, 4.1, 'concreto', { ...F, cor: 0xa0a6aa }); m.caixa(s * 28.8, 9.02, .5, 4.9, 3.88, .28, 'concreto', { ...F, cor: 0xa0a6aa });
+}
 export function metro() {
   const m = new Mapa('metro', 29, 13, 0x20252a); m.poeira = 560; m.ceu = 0x05070a; m.nevoa = [16, 60]; m.som = 'zumbido'; const H = 5, W = tem('azulejo') ? 'azulejo' : 'parede', F3 = MV.temMoveis(REC), L3 = LJ.temLoja(REC);
-  for (const x of [-20, -7, 7, 20]) { m.luz(x, 4.4, 0, 0xe8f6ff, 1, 11); m.luz(x + 3, 4.2, -5.4, 0xd0e8ff, .5, 9); m.luz(x - 3, 4.2, 5.4, 0xd0e8ff, .5, 9); } for (const x of [-20, -13, -6, 1]) m.luz(x, 2.3, -9, 0xfff0c8, .62, 6.5); for (const x of [-1, 6, 13, 20]) m.luz(x, 2.3, 9, 0xfff0c8, .62, 6.5); m.luz(17, 3, -9.5, 0xff4a30, 1, 11); m.luz(-17, 3, 9.5, 0xff4a30, 1, 11);
+  for (const x of [-20, -7, 7, 20]) { m.luz(x, 4.4, 0, 0xe8f6ff, 1, 11); m.luz(x + 3, 4.2, -5.4, 0xd0e8ff, .5, 9); m.luz(x - 3, 4.2, 5.4, 0xd0e8ff, .5, 9); } for (const x of [-20, -13, -6, 1]) m.luz(x, 2.3, -9, 0xfff0c8, .62, 6.5); for (const x of [-20, -7, 7, 20]) { m.luz(x, 3.45, 12.2, 0xffb060, .85, 8); m.caixa(x, 12.8, .7, .12, 3.5, .16, 'liso', { cor: 0xffc070, brilha: 1, solido: false }); } m.luz(17, 3, -9.5, 0xff4a30, 1, 11); m.luz(-17, 3, 9.5, 0xff4a30, 1, 11);
   m.caixa(0, 0, 58, 26, -.2, .2, 'piso', { solido: false, cor: 0xa8b0b4 }); m.caixa(0, 0, 58.6, 26.6, H, .25, 'concreto', { cor: 0x9aa2a8 });
   for (const s of [-1, 1]) {
-    m.parede('x', s * 13, -29, 29, H, W); m.parede('z', s * 29, -13, 13, H, W); m.caixa(0, s * 9.7, 58, 6.6, 0, .012, 'concreto', { solido: false, cor: 0x5c6064 }); for (const d of [8.3, 9.75]) m.caixa(0, s * d, 58, .09, .012, .1, 'metal', { solido: false }); for (let x = -28; x <= 28; x += 1) m.caixa(x, s * 9.02, .22, 2.3, .012, .03, 'madeira', { solido: false, cor: 0x4a4038 });
-    m.caixa(0, s * 6.15, 58, .3, 0, .016, 'liso', { solido: false, cor: 0xd8a820 }); m.caixa(s * 28.7, -s * 9.2, .3, 4.4, 0, 3.9, 'liso', { cor: 0x030405 }); // boca do túnel
-    if (F3) MV.faixa(m, 'hz', s * 28.53, 4.02, -s * 9.2, 4.4, .18, -s * QP);
+    m.parede('x', s * 13, -29, 29, H, W); m.parede('z', s * 29, -13, 13, H, W, [[9.02, 4.4, 0, 3.9]]); m.caixa(0, s * 9.7, 58, 6.6, 0, .012, 'concreto', { solido: false, cor: 0x5c6064 }); for (const d of [8.3, 9.75]) m.caixa(0, s * d, 58, .09, .012, .1, 'metal', { solido: false }); for (let x = -28; x <= 28; x += 1) m.caixa(x, s * 9.02, .22, 2.3, .012, .03, 'madeira', { solido: false, cor: 0x4a4038 });
+    m.caixa(0, s * 6.15, 58, .3, 0, .016, 'liso', { solido: false, cor: 0xd8a820 }); if (s > 0) m.caixa(28.7, -9.2, .3, 4.4, 0, 3.9, 'liso', { cor: 0x030405 }); // boca do túnel da linha parada
+    tunel(m, s);
+    if (F3) { if (s > 0) MV.faixa(m, 'hz', 28.53, 4.02, -9.2, 4.4, .18, -QP); MV.faixa(m, 'hz', s * 28.53, 4.02, 9.02, 4.4, .18, -s * QP); }
     // escadas até o portão fechado
     for (let i = 0; i < 8; i++) m.caixa(s * (22.4 + i * .6), 0, .6, 5, 0, (i + 1) * .28, 'concreto', { cor: 0xb0b8bc }); m.caixa(s * 27.9, 0, 1.95, 5, 0, 2.24, 'concreto', { cor: 0xb0b8bc }); m.caixa(s * 28.75, 0, .12, 5, 2.24, 2.5, 'grade'); for (const q of [-1, 1]) m.caixa(s * 25.6, q * 2.62, 6.4, .14, 0, 3.1, W);
     for (let z = -4.6; z <= 4.7; z += 1.533) { m.caixa(s * 18, z, 1.1, .28, 0, 1, 'metal', { cor: 0xc8d2d8 }); m.caixa(s * 18, z, .5, .06, 1, .03, 'liso', { cor: 0x40ff70, brilha: 1, solido: false }); }
@@ -122,15 +129,15 @@ export function metro() {
     for (let x = x0 + 1.5; x < x1 - 2; x += 4.6) { m.caixa(x + .9, zc - s * 1.27, 2.6, .5, .36, .1, 'liso', { cor: 0x2c5a8c }); m.caixa(x + .9, zc - s * 1.5, 2.6, .06, .46, .5, 'liso', { cor: 0x2c5a8c, solido: false }); m.caixa(x + .9, zc - s * 1.27, 2.4, .4, 0, .36, 'metal', { solido: false }); m.caixa(x + 2.6, zc, .05, .05, 0, 2.6, 'liso', { cor: 0xd8c040, solido: false }); }
     for (let x = x0 + 3; x < x1; x += 5.5) m.caixa(x, zc, 1.8, .16, 2.55, .05, 'liso', { cor: 0xfff4d8, brilha: 1, solido: false }); placa(m, 'trem', (x0 + x1) / 2 + 3, 2.38, zc + s * 1.685, 2.6, s > 0 ? 0 : PI, 1);
   };
-  trem(-26, 4, -9, 1); trem(-4, 26, 9, -1);
+  trem(-26, 4, -9, 1); // a via sul fica livre: por ela passa o trem do trem.js
   // banca no meio da plataforma
   if (L3) { LJ.gondola(m, -3.2, 0, 0); m.mundo.bloco(-3.2, 0, 2.8, .9, 0, 1.5); LJ.balcao(m, 2.6, 0, 0); LJ.caixa(m, 3.3, 1.1, 0, PI); m.mundo.bloco(2.6, 0, 3, .9, 0, 1.1); LJ.geladeira(m, -11.5, -.42, PI); LJ.geladeira(m, -11.5, .42, 0); m.mundo.bloco(-11.5, 0, 1.6, 1.7, 0, 2); }
   for (const x of [-15, 9.5, 14.5]) for (const s of [-1, 1]) { m.caixa(x, s * .3, 2.6, .5, .38, .08, 'madeira'); m.caixa(x, 0, 2.6, .06, .5, .5, 'madeira', { solido: false }); for (const d of [-1.1, 1.1]) m.caixa(x + d, s * .3, .08, .44, 0, .38, 'metal', { solido: false }); if (s > 0) m.mundo.bloco(x, 0, 2.6, .7, 0, .95, false); }
-  for (const [x, z, y] of [[8, -10, 0], [9.3, -10, 0], [8.6, -10, 1.25], [22, -11.5, 0], [-8, 10, 0], [-9.3, 10, 0], [-22, 11.5, 0], [13.5, -7.6, 0], [-13.5, 7.6, 0]]) m.caixa(x, z, 1.25, 1.25, y, 1.25, 'caixote'); if (F3) { for (const [x, r] of [[-26.2, 0], [26.2, PI]]) { MV.armario(m, x, r ? 12.55 : -12.55, 1.5, 2, .5, r, 'arm'); m.mundo.bloco(x, r ? 12.55 : -12.55, 1.5, .5, 0, 2); } }
+  for (const [x, z, y] of [[8, -10, 0], [9.3, -10, 0], [8.6, -10, 1.25], [22, -11.5, 0], [-8, 12.2, 0], [-9.3, 12.2, 0], [-22, 12.2, 0], [13.5, -7.6, 0], [3.5, 12.2, 0]]) m.caixa(x, z, 1.25, 1.25, y, 1.25, 'caixote'); if (F3) { for (const [x, r] of [[-26.2, 0], [26.2, PI]]) { MV.armario(m, x, r ? 12.55 : -12.55, 1.5, 2, .5, r, 'arm'); m.mundo.bloco(x, r ? 12.55 : -12.55, 1.5, .5, 0, 2); } }
   if (F3) for (const x of [-20, -7, 7, 20]) { MV.luminaria(m, x, H - .1, 0, 2.6); MV.luminaria(m, x + 3, H - .1, -5.6, 2.2); MV.luminaria(m, x - 3, H - .1, 5.6, 2.2); }
   for (const x of [-13, 13]) for (const r of [0, PI]) placa(m, 'estacao', x, 3.75, r ? -.035 : .035, 5.2, r, 1); for (const x of [-13, 13]) for (const d of [-2, 2]) m.caixa(x + d, 0, .06, .05, 4.1, .9, 'metal', { solido: false }); for (const x of [-10, 10]) for (const s of [-1, 1]) placa(m, 'estacao', x + s * 6, 2.9, s * 12.83, 6, s > 0 ? PI : 0); for (const [x, s] of [[13, -1], [-13, 1]]) placa(m, 'linha', x, 2.2, s * 12.83, 2.2, s > 0 ? PI : 0);
-  m.pisca([-7, 4.4, 0, 'falha'], [20, 4.4, 0, 'falha'], [-20, 2.3, -9, 'falha']); m.monta(); sangue(m, [[-10, -4.8, 1.6], [6, 2.4, 1.4], [-14, -9, 1.5], [12, 9, 1.6], [17, -9, 1.8], [-18, 5.6, 1.3], [20, 1.6, 1.4], [0, -5.6, 1.2]]);
-  m.nascer = [[-26, -5.5], [26, 5.5], [-26, 6], [26, -6], [-22, -9], [22, 9], [18, -11], [-18, 11], [0, 5.4], [0, -5.4], [-15, -2.6], [15, 2.6], [27, -10.5], [-27, 10.5]];
+  m.pisca([-7, 4.4, 0, 'falha'], [20, 4.4, 0, 'falha'], [-20, 2.3, -9, 'falha']); m.monta(); sangue(m, [[-10, -4.8, 1.6], [6, 2.4, 1.4], [-14, -9, 1.5], [12, 9, 2.1], [-3, 9.2, 1.9], [17, -9, 1.8], [-18, 5.6, 1.3], [20, 1.6, 1.4], [0, -5.6, 1.2]]);
+  m.nascer = [[-26, -5.5], [26, 5.5], [-26, 6], [26, -6], [-22, -9], [22, 11.7], [18, -11], [-18, 11.7], [0, 5.4], [0, -5.4], [-15, -2.6], [15, 2.6], [27, -10.5], [-27, 10.5]];
   m.itens = [['fuzil', 0, 0, -9], ['escopeta', 0, 0, 9], ['vida', -11.5, 0, 3], ['vida', 11.8, 0, -3], ['escopeta', 27.8, 2.24, 0], ['vida', -27.8, 2.24, 0], ['vida', 16, 0, -11], ['vida', -16, 0, 11.6]];
   m.camera = t => [V(Math.sin(t * .06) * 16, 2.8, 2.6 + Math.sin(t * .11)), V(Math.sin(t * .06 + .5) * 24, 1.8, -1)]; return m;
 }

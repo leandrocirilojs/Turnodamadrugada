@@ -179,7 +179,7 @@ export function quadro(tela, cena, cam, m, t, dt, q) {
   // lanternas: a minha é a 0; as dos outros param na parede
   const L = q.L, lig = q.jogo && q.lig && L.vivo, li = U.uLi.value; li.fill(0);
   if (lig) { const d = direcao(L.yaw, L.pitch), lado = V(-d.z, 0, d.x).normalize(); U.uLd.value[0].copy(d); const p = U.uLp.value[0].set(L.x, L.y + (q.terceira ? 1.38 : OLHO - .16), L.z).addScaledVector(lado, .16), fr = q.terceira ? .5 : .05, l = m.mundo.raio(p.x, p.y, p.z, d.x, d.y, d.z, fr + .15); p.addScaledVector(d, Math.max(0, Math.min(fr, l - .15))); li[0] = 1.15 * (q.forca === undefined ? 1 : q.forca); }
-  q.outros.slice(0, N - 1).forEach((o, i) => { const d = direcao(o.yaw, o.pitch), p = U.uLp.value[i + 1].set(o.x, o.y + 1.38, o.z).addScaledVector(d, .5); U.uLd.value[i + 1].copy(d); U.uLr.value[i + 1] = Math.min(20, m.mundo.raio(o.x, o.y + 1.38, o.z, d.x, d.y, d.z, 20) * 1.25 + 1.5); li[i + 1] = .95; });
+  q.outros.slice(0, N - 1).forEach((o, i) => { const d = direcao(o.yaw, o.pitch), p = U.uLp.value[i + 1].set(o.x, o.y + 1.38, o.z).addScaledVector(d, .5); U.uLd.value[i + 1].copy(d); U.uLr.value[i + 1] = o.alc || Math.min(20, m.mundo.raio(o.x, o.y + 1.38, o.z, d.x, d.y, d.z, 20) * 1.25 + 1.5); li[i + 1] = o.forca || .95; });
   const nv = q.jogo ? q.nivel : 0; for (const g of q.pessoas) g.traverse(o => { if (o.userData.manchaBase !== undefined) o.material.opacity = nv ? .2 : .45; });
   U.uLsOn.value = nv && lig ? 1 : 0; U.uRfOn.value = 0; const fundo = cena.background, eu = q.eu, euV = eu && eu.visible, cor = tela.getClearColor(new THREE.Color()), al = tela.getClearAlpha();
   if (nv) {
