@@ -5,7 +5,7 @@ import { R } from './recursos.js'; import { posaCria, caiCria } from './cria.js'
 const NOMES = ['zumbi', 'golem', 'exp', 'cria'], base = {}, OSSOS = 13;
 export async function carregaMonstros() {
   const foto = teima, p = 'assets/monstros/'; R.monstros = {};
-  await Promise.all(NOMES.map(async n => { try { const [d, f, l] = await Promise.all([baixa(p + n + '.json').then(r => r.json()), foto(p + n + '.webp'), n === 'golem' || n === 'exp' ? foto(p + n + '_luz.webp') : null]); if (f) R.monstros[n] = { d, f, l }; } catch (e) {} }));
+  await Promise.all([...NOMES, 'mae'].map(async n => { try { const [d, f, l] = await Promise.all([baixa(p + n + '.json').then(r => r.json()), foto(p + n + '.webp'), n === 'golem' || n === 'exp' || n === 'mae' ? foto(p + n + '_luz.webp') : null]); if (f) R.monstros[n] = { d, f, l }; } catch (e) {} }));
 }
 export const temMonstros = () => NOMES.every(n => R.monstros && R.monstros[n]);
 function prepara(n) {
@@ -14,19 +14,19 @@ function prepara(n) {
 }
 const mola = (a, b, k) => a + (b - a) * Math.min(1, k), gB = new THREE.PlaneGeometry(1, 1);
 // pele molhada da Cria: escurece os vãos e devolve o brilho das lanternas e das luzes do mapa
-function molhado(mat) {
+function molhado(mat, mae) { // mae = corpo gigante: ganha poros e rugas para não parecer foto esticada
   const P = THREE.MeshLambertMaterial.prototype; mat.onBeforeCompile = function (s) {
-    P.onBeforeCompile.call(this, s); s.fragmentShader = s.fragmentShader.replace('float mol=0.,poca=0.;', `{float lu=dot(diffuseColor.rgb,vec3(.33));c*=mix(vec3(.5,.42,.4),vec3(.82,.86,.82),smoothstep(.12,.5,lu));alb*=mix(vec3(.46,.39,.38),vec3(.7,.74,.7),smoothstep(.06,.4,lu));float h=lu;vec3 p1=dFdx(vW),p2=dFdy(vW),r1=cross(p2,Nw),r2=cross(Nw,p1);float de=dot(p1,r1);vec3 Ns=normalize(abs(de)*Nw-sign(de)*(dFdx(h)*r1+dFdy(h)*r2)*.02);
+    P.onBeforeCompile.call(this, s); s.fragmentShader = s.fragmentShader.replace('float mol=0.,poca=0.;', `{float lu=dot(diffuseColor.rgb,vec3(.33));c*=mix(vec3(.5,.42,.4),vec3(.82,.86,.82),smoothstep(.12,.5,lu));alb*=mix(vec3(.46,.39,.38),vec3(.7,.74,.7),smoothstep(.06,.4,lu));float h=lu;${mae ? 'float dt_=rui(vPb.xy*42.+vPb.z*29.)*.5+rui(vPb.zy*105.+vPb.x*61.)*.5,dk=mix(.55,1.38,smoothstep(.22,.8,dt_));c*=dk;alb*=dk;h+=dt_*.5;' : ''}vec3 p1=dFdx(vW),p2=dFdy(vW),r1=cross(p2,Nw),r2=cross(Nw,p1);float de=dot(p1,r1);vec3 Ns=normalize(abs(de)*Nw-sign(de)*(dFdx(h)*r1+dFdy(h)*r2)*.02);
 for(int i=0;i<4;i++){if(uLi[i]<=0.)continue;vec3 L=uLp[i]-vW;float k=cone(i,vW);if(k<.004)continue;c+=vec3(1.,.95,.88)*k*pow(max(0.,dot(Ns,normalize(normalize(L)+Vv))),46.)*.5;}
 for(int i=0;i<5;i++){vec3 L=uAp[i]-vW;float r=length(L);if(r>10.)continue;c+=uAc[i]*(pow(max(0.,dot(Ns,normalize(L/r+Vv))),18.)*.8+pow(1.-max(0.,dot(Nw,Vv)),3.)*.35*max(0.,dot(Nw,L/r)))*(1.-r/10.);}}float mol=0.,poca=0.;`);
-  }; mat.customProgramCacheKey = function () { return P.customProgramCacheKey.call(this) + 'C'; };
+  }; mat.customProgramCacheKey = function () { return P.customProgramCacheKey.call(this) + (mae ? 'CM' : 'C'); };
 }
 export class Monstro {
   constructor(tipo) {
-    const T = this.T = MONSTROS[tipo], b = base[T.modelo] || prepara(T.modelo), o = [], n = (pai, p, de) => { const q = new THREE.Bone(); q.position.set(p[0] - de[0], p[1] - de[1], p[2] - de[2]); if (pai) pai.add(q); o.push(q); return q; }, J = b.j, e = (q, s) => [q[0] * s, q[1], q[2]], lado = (k, s) => J[k + (s < 0 ? 'E' : 'D')] || e(J[k], s), O = [0, 0, 0];
-    const raiz = n(null, O, O), tr = n(raiz, J.tronco, O); n(tr, J.cabeca, J.tronco); for (const s of [-1, 1]) n(tr, lado('om', s), J.tronco); for (const s of [-1, 1]) n(o[s < 0 ? 3 : 4], lado('co', s), lado('om', s)); for (const s of [-1, 1]) n(raiz, e(J.cx, s), O); for (const s of [-1, 1]) n(o[s < 0 ? 7 : 8], e(J.j, s), e(J.cx, s)); for (const s of [-1, 1]) n(o[s < 0 ? 9 : 10], e(J.pe, s), e(J.j, s)); if (J.boca) { n(o[2], J.boca, J.cabeca); for (const s of [-1, 1]) n(o[s < 0 ? 5 : 6], e(J.mao, s), e(J.co, s)); } this.J = J; this.cria = T.modelo === 'cria';
+    const T = this.T = MONSTROS[tipo], cp = T.corpo && R.monstros[T.corpo] ? T.corpo : T.modelo, b = base[cp] || prepara(cp), o = [], n = (pai, p, de) => { const q = new THREE.Bone(); q.position.set(p[0] - de[0], p[1] - de[1], p[2] - de[2]); if (pai) pai.add(q); o.push(q); return q; }, J = b.j, e = (q, s) => [q[0] * s, q[1], q[2]], lado = (k, s) => J[k + (s < 0 ? 'E' : 'D')] || e(J[k], s), O = [0, 0, 0];
+    const raiz = n(null, O, O), tr = n(raiz, J.tronco, O); n(tr, J.cabeca, J.tronco); for (const s of [-1, 1]) n(tr, lado('om', s), J.tronco); for (const s of [-1, 1]) n(o[s < 0 ? 3 : 4], lado('co', s), lado('om', s)); for (const s of [-1, 1]) n(raiz, e(J.cx, s), O); for (const s of [-1, 1]) n(o[s < 0 ? 7 : 8], e(J.j, s), e(J.cx, s)); for (const s of [-1, 1]) n(o[s < 0 ? 9 : 10], e(J.pe, s), e(J.j, s)); if (J.boca) { n(o[2], J.boca, J.cabeca); for (const s of [-1, 1]) n(o[s < 0 ? 5 : 6], e(J.mao, s), e(J.co, s)); } if (J.ventre) { n(tr, J.ventre, J.tronco); n(o[2], J.halo, J.cabeca); n(tr, J.veu, J.tronco); this.mae = 1; this.res = 1; } this.J = J; this.cria = T.modelo === 'cria';
     this.mat = new THREE.MeshLambertMaterial({ map: b.m, skinning: true }); this.fer = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)); this.nf = 0; this.tf = 0; this.manca = 0; this.cai = null; const lv = T.modelo === 'golem', ex = T.modelo === 'exp'; this.mat.feridas = { uF: { value: this.fer }, uFc: { value: lv ? V(.4, .25, .2) : ex ? V(.35, .5, .1) : T.modelo === 'cria' ? V(.09, .02, .018) : V(.42, .04, .03) }, uFg: { value: lv ? V(1.1, .38, .05) : ex ? V(.12, .3, .02) : V() } }; if (b.l) { this.mat.emissiveMap = b.l; this.mat.emissive = new THREE.Color(0xffffff); this.mat.emissiveIntensity = .9; }
-    if (this.cria) molhado(this.mat); const m = this.malha = new THREE.SkinnedMesh(b.g, this.mat); m.frustumCulled = false; m.add(raiz); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(o)); this.o = o; this.g = new THREE.Group(); this.g.add(m); this.g.scale.setScalar(T.esc);
+    if (this.cria) molhado(this.mat, this.mae); const m = this.malha = new THREE.SkinnedMesh(b.g, this.mat); m.frustumCulled = false; m.add(raiz); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(o)); this.o = o; this.g = new THREE.Group(); this.g.add(m); this.g.scale.setScalar(T.esc);
     this.sombra = new THREE.Mesh(new THREE.CircleGeometry(.45 + T.raio * .5, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .45, depthWrite: false })); this.sombra.position.y = .03; this.sombra.userData.manchaBase = 1; this.g.add(this.sombra); projeta(this.g);
     this.tinta = new THREE.Color(T.tinta === undefined ? 0xffffff : T.tinta); this.golem = !!T.pesado; this.exp = T.modelo === 'exp'; this.ph = Math.random() * 6; this.amp = 0; this.at = 0; this.jo = 0; this.dor = 0; this.queda = 0; this.t = Math.random() * 9; this.nasce = 0; this.tLuz = 0; this.lado = Math.random() < .5 ? -1 : 1; this.alt = b.alt * T.esc;
   }
@@ -38,7 +38,7 @@ export class Monstro {
   }
   // como cair: rumo = direção no mapa, jeito: 'tomba', 'voa' ou 'desaba', dist = quanto é jogado
   morre(rumo, jeito, dist, fica) { const r = rumo - this.g.rotation.y, lx = Math.sin(r), lz = Math.cos(r); this.cai = { eixo: V(lz, 0, -lx), lx, lz, jeito, dist: dist / this.T.esc, al: [0, 1, 2, 3, 4].map(() => Math.random() * 2 - 1) }; this.fica = fica; }
-  salta(t) { this.pu = .0001; this.puT = t; } grito(t = .9) { this.grita = t; }
+  vida(p) { this.res = p / 100; } salta(t) { this.pu = .0001; this.puT = t; } grito(t = .9) { this.grita = t; }
   ataca() { this.at = .0001; } joga() { this.jo = .0001; } apanha(forte) { this.dor = Math.max(this.dor, forte ? 1 : .55); }
   atualiza(dt, e, mapa) { // e: { x, y, z, yaw, vivo }
     const g = this.g, o = this.o, G = this.golem, dx = e.x - g.position.x, dz = e.z - g.position.z, vel = this.t0 ? Math.min(8, Math.hypot(dx, dz) / Math.max(dt, .004)) : 0; this.t0 = 1; if (e.vivo) this.t += dt; this.fx = (this.fx || 0) + ((e.vivo ? this.manca : 0) - (this.fx || 0)) * Math.min(1, dt * 3); const mk = this.fx; g.position.set(e.x, e.y, e.z); g.rotation.y = e.yaw; this.v = mola(this.v || 0, vel, dt * 6); const v = this.v, anda = e.vivo ? limita(v / (G ? 1.6 : 1.7), 0, 1) : 0;
@@ -61,7 +61,7 @@ export class Monstro {
     if (mk > .01 && !this.cria) o[1].rotation.x += mk * (G ? .2 : .16);
     if (e.vivo) this.queda = 0; else this.cairNoChao(dt, G);
     this.nasce = Math.min(1, this.nasce + dt * 1.25); if (!this.cria) if (e.vivo && this.nasce < 1 || e.vivo && !this.ok) { this.ok = this.nasce >= 1; const k = 1 - this.nasce; this.malha.position.y = -k * k * this.alt / this.T.esc * .95; this.sombra.visible = k < .6; }
-    if ((this.tLuz -= dt) <= 0) { this.tLuz = .16; const l = mapa.amostra(e.x, e.y + 1.3, e.z), md = (l.r + l.g + l.b) / 3; const k = (this.cria ? .8 : this.exp ? 1.12 : G ? 1.05 : 1.4) / Math.max(1, md * (G ? 1.25 : 1.2)); this.mat.color.setRGB(md, md, md).lerp(l, .5).multiplyScalar(k).multiply(this.tinta); } if (this.mat.emissiveMap) this.mat.emissiveIntensity = (.8 + .25 * Math.sin(this.t * 2.6) + (at < 0 ? -at * .8 : 0) + D) * (e.vivo ? 1 : Math.max(0, 1 - (this.mt || 0) * .6)); else { this.mat.emissive.setRGB(D * .25, 0, 0); }
+    if ((this.tLuz -= dt) <= 0) { this.tLuz = .16; const l = mapa.amostra(e.x, e.y + 1.3, e.z), md = (l.r + l.g + l.b) / 3; const k = (this.cria ? .8 : this.exp ? 1.12 : G ? 1.05 : 1.4) / Math.max(1, md * (G ? 1.25 : 1.2)); this.mat.color.setRGB(md, md, md).lerp(l, .5).multiplyScalar(k).multiply(this.tinta); } if (this.mae) this.mat.emissiveIntensity = (1.05 + (this.bate || 0) * (1.1 + (1 - this.res) * .9) + (this.grita > 0 ? .9 : 0) + D * .5) * (e.vivo ? 1 : Math.max(0, 1 - (this.mt || 0) * .22)); else if (this.mat.emissiveMap) this.mat.emissiveIntensity = (.8 + .25 * Math.sin(this.t * 2.6) + (at < 0 ? -at * .8 : 0) + D) * (e.vivo ? 1 : Math.max(0, 1 - (this.mt || 0) * .6)); else { this.mat.emissive.setRGB(D * .25, 0, 0); }
     return !e.vivo && this.mt > this.fica + 2.4; // true = pode tirar da cena
   }
   cairNoChao(dt, G) {

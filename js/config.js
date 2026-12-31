@@ -1,5 +1,5 @@
 // Ajustes gerais do jogo. É o arquivo mais fácil de mexer.
-export const VERSAO = 17;                       // mude quando alterar as regras: versões diferentes não se misturam
+export const VERSAO = 18;                       // mude quando alterar as regras: versões diferentes não se misturam
 export const PREFIXO = 'turno-madrugada-mm-';  // identifica as salas deste jogo no servidor público do PeerJS
 export const MAX_JOGADORES = 8;
 
@@ -59,7 +59,7 @@ Object.assign(MONSTROS, {
   cuspe:     { nome: 'Cuspideira', modelo: 'cria', casca: 1, hp: 210, vel: 2.1, dano: 22, alc: 1.95, golpe: .85, raio: .4, esc: 1.12, desde: 99, peso: 3, joga: 4.6, tiro: 2, boca: 1.15, estoura: 2.2, tinta: 0xc3d49a, partes: corpoCria(1.12) },
   matriarca: { nome: 'Matriarca', modelo: 'cria', casca: 1, hp: 400, vel: 2.3, dano: 28, alc: 2.4, golpe: 1, raio: .46, esc: 1.5, desde: 99, peso: 4, salta: 8, boca: 1.5, pesado: 1, tinta: 0xc9b6a6, partes: corpoCria(1.5) },
   ninho:     { nome: 'Ninho', modelo: 'ninho', ninho: 1, hp: 700, vel: 0, dano: 0, alc: 0, golpe: 1, raio: 1.35, esc: 1.2, desde: 99, peso: 9, pesado: 1, partes: [[2.45, .62, 0], [1.75, 1.05, 0], [1.05, 1.3, 0], [.5, 1.35, 0], [.2, 1.2, 0]] },
-  mae:       { nome: 'A Mãe', modelo: 'cria', casca: 1, hp: 2900, vel: 2.9, dano: 32, alc: 4.1, golpe: 1.15, raio: 1.1, esc: 3.2, desde: 99, peso: 9, salta: 6, saltaMax: 13, joga: 4.6, tiro: 2, boca: 3.1, pesado: 1, chefe: 1, alto: 4.4, tinta: 0xd0b4aa, partes: corpoCria(3.2) },
+  mae:       { nome: 'A Mãe', modelo: 'cria', corpo: 'mae', casca: 1, hp: 3500, vel: 2.9, dano: 32, alc: 4.1, golpe: 1.15, raio: 1.1, esc: 3.2, desde: 99, peso: 9, salta: 6, saltaMax: 13, joga: 4.6, tiro: 2, boca: 3.1, pesado: 1, chefe: 1, alto: 4.4, partes: [...corpoCria(3.2), [1.45, .74, 1, 1], [3.2, .8, 1, .5]] },
   chefeCria: { nome: 'A Primogênita', modelo: 'cria', hp: 1250, vel: 2.35, dano: 36, alc: 2.7, golpe: 1.05, raio: .5, esc: 2, desde: 99, peso: 9, salta: 7, joga: 6, tiro: 2, boca: 2, pesado: 1, chefe: 1, tinta: 0xd8b0a0, partes: corpoCria(2) },
 });
 // quem é o monstro grande e o chefão de cada mapa: [chance do golem, chance do experimento, chefão]
