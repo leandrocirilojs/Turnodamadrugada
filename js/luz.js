@@ -141,6 +141,7 @@ function dominante(m, x, y, z) {
   const f = s.length(); if (f > .02) { s.y = Math.max(s.y, f * .5); s.normalize(); dom.copy(s); } return limita(f / tot * .8, 0, .72);
 }
 // q = { nivel, L, lig, terceira, outros: [{ x, y, z, yaw, pitch }], eu: grupo do meu soldado, pessoas: [grupos], jogo, som(tipo) }
+export const esquece = () => { visto = null; };
 export function quadro(tela, cena, cam, m, t, dt, q) {
   U.uT.value = t % 600; m.tempo(t);
   if (visto !== m) { visto = m; U.uAl.value = m.altura; U.uTam.value.set(m.mundo.lx, m.mundo.lz); U.uChuva.value = m.clima === 'chuva' ? 1 : 0; U.uNd.value = m.baixa ? m.baixa[0] : 0; U.uSeu.value.set(...(m.seu || [.05, .07, .1])); if (m.baixa) { U.uNh.value = m.baixa[1]; const c = new THREE.Color(m.baixa[2]); U.uNc.value.set(c.r, c.g, c.b); } tLuz = 0; forcaO = 0; projeta(m.cena, 2); }
@@ -170,5 +171,5 @@ export function quadro(tela, cena, cam, m, t, dt, q) {
     const some = [...m.pisos, ...m.gotas]; for (const o of some) o.visible = false; if (eu) eu.visible = L.vivo || euV; U.uOlho.value.copy(camR.position); tela.setRenderTarget(alvoR); tela.clear(); tela.render(cena, camR); for (const o of some) o.visible = true; if (eu) eu.visible = euV; U.uRfOn.value = 1;
   }
   cam.updateMatrixWorld(); U.uOlho.value.setFromMatrixPosition(cam.matrixWorld); // o three não passa a posição da câmera para estes materiais
-  desenha(tela, cena, cam, m, t, dt, q);
+  desenha(tela, cena, cam, m, t, dt, q.pos ? { ...q, nivel: q.pos } : q);
 }

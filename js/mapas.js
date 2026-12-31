@@ -1,5 +1,6 @@
 // Monta os três mapas. Cada caixa vira geometria e colisão, e a luz é calculada uma vez só (fica leve no celular).
-import { V } from './config.js';
+import { capsula, janelas } from './capsula.js';
+import { V, limita } from './config.js';
 import { clima, estado } from './luz.js';
 import { Mundo } from './mundo.js';
 import { R as REC } from './recursos.js';
@@ -156,7 +157,7 @@ export class Mapa {
     const c = V(x, y, z), o = new THREE.Mesh(new THREE.SphereGeometry(raio, 96, 64), new THREE.ShaderMaterial({ uniforms: { f: { value: textura(k) }, c: { value: c }, R: { value: raio }, a: { value: new THREE.Color(...ar) } },
       vertexShader: 'varying vec3 p;void main(){vec4 q=modelMatrix*vec4(position,1.);p=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
       fragmentShader: 'uniform sampler2D f;uniform vec3 c,a;uniform float R;varying vec3 p;void main(){vec3 v=cameraPosition-c;float D=length(v);v/=D;vec3 x=normalize(cross(vec3(0.,1.,0.),v)),y=cross(v,x),n=(p-c)/R;vec2 q=vec2(dot(n,x),dot(n,y))/sqrt(1.-R*R/(D*D));float r=length(q);gl_FragColor=vec4(texture2D(f,.5+.4925*q*min(1.,.994/max(r,.001))).rgb*.86+a*pow(min(r,1.),14.)*smoothstep(.75,-.5,q.x-q.y*.5)*.22,1.);}' }));
-    const t = textura(k); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; o.position.copy(c); this.cena.add(o); this.halo(c, raio, ar, .42); (this.astros = this.astros || []).push({ x, y, z, raio, quem: 'marte' }); return o;
+    const t = textura(k); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; o.position.copy(c); this.cena.add(o); o.halo = this.halo(c, raio, ar, .42); (this.astros = this.astros || []).push({ x, y, z, raio, quem: 'marte' }); return o;
   }
   // Saturno com os anéis: recorte de um quadro do vídeo, sempre de frente para quem olha
   saturno(x, y, z, raio) {
@@ -172,11 +173,11 @@ export class Mapa {
     TEX[k].wrapS = THREE.RepeatWrapping; o.position.set(x, y, z); this.cena.add(o); this.anima.push(dt => { o.material.uniforms.g.value += dt * giro * .16; }); return o;
   }
   halo(p, raio, ar, op) { // atmosfera acesa em volta
-    const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.halo || (TEX.halo = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), e = q.createRadialGradient(64, 64, 50, 64, 64, 64); e.addColorStop(0, '#fff6'); e.addColorStop(.35, '#fff2'); e.addColorStop(1, '#fff0'); q.fillStyle = e; q.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })()), color: new THREE.Color(...ar), blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: op })); h.scale.setScalar(raio * 2.42); h.position.copy(p); this.cena.add(h);
+    const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.halo || (TEX.halo = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), e = q.createRadialGradient(64, 64, 50, 64, 64, 64); e.addColorStop(0, '#fff6'); e.addColorStop(.35, '#fff2'); e.addColorStop(1, '#fff0'); q.fillStyle = e; q.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })()), color: new THREE.Color(...ar), blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: op })); h.scale.setScalar(raio * 2.42); h.position.copy(p); this.cena.add(h); return h;
   }
   // céu em foto: uma esfera que acompanha a câmera
   ceuFoto(k, giro = 0, raio = 85, baixo = 0) { // baixo: a foto vai de -baixo graus até o alto da cabeça
-    if (!REC.tex || !REC.tex[k]) return false; const o = new THREE.Mesh(baixo ? new THREE.SphereGeometry(raio, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2 + baixo * Math.PI / 180) : new THREE.SphereGeometry(raio, 32, 20), new THREE.MeshBasicMaterial({ map: textura(k), side: THREE.BackSide, fog: false, depthWrite: false })); this.ceuM = o.material; o.material.color.setScalar(this.ceuB || 1);
+    if (!REC.tex || !REC.tex[k]) return false; const o = new THREE.Mesh(baixo ? new THREE.SphereGeometry(raio, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2 + baixo * Math.PI / 180) : new THREE.SphereGeometry(raio, 32, 20), new THREE.MeshBasicMaterial({ map: textura(k), side: THREE.BackSide, fog: false, depthWrite: false })); this.ceuM = o.material; this.ceuO = o; o.material.color.setScalar(this.ceuB || 1);
     o.rotation.y = giro; o.renderOrder = 1; o.frustumCulled = false; o.onBeforeRender = (r, c, cam) => { o.position.setFromMatrixPosition(cam.matrixWorld); o.updateMatrixWorld(); }; this.cena.add(o); return true;
   }
   // pinheiros em volta do muro: a fileira da frente são dois planos cruzados, as de trás são um só, virado para o mapa
@@ -286,7 +287,11 @@ function nave(R) {
   else for (let i = 0; i < 9; i++) m.caixa(9 + i * 1.2, -14 - i * 5 % 8, .9, .6, .005, .012, 'liso', { cor: 0x6a0c08, solido: false });
   m.pisca([16, 3.6, -16.5, 'falha'], [0, 3.6, -10, 'falha'], [-8, 3.6, 0, 'falha']); m.monta(); if (F3) MV.bolhas(m);
   if (m.ceuFoto('ceu_nave', .6, 200)) {
-    m.planetaFoto('marte_disco', 9, 5.4, -88, 17, [1, .55, .32]); m.saturno(-4, 5, 92, 8);
+    const pm = m.planetaFoto('marte_disco', 9, 5.4, -88, 17, [1, .55, .32]), n0 = m.cena.children.length; m.saturno(-4, 5, 92, 8); const sat = m.cena.children.slice(n0), am = m.astros[0], espaco = m.ceuO;
+    // viagem: Marte cresce na janela, o fogo da entrada passa por fora e no fim aparece o deserto. vp = de 0 (órbita) a 1 (pousou)
+    const fogo = janelas(m, [-25.35, 25.35]); let deserto = null, vk = 0; m.vp = 0; m.anima.push((dt, t) => {
+      vk += (m.vp - vk) * Math.min(1, dt * (m.vp < vk ? 1.4 : 1.1)); if (vk < .001 && !m.vp) { if (!pm.visible || am.z !== -88) vk = 0; else return; } const k = limita(vk / .45, 0, 1) ** 1.5, c = pm.material.uniforms.c.value; c.set(9 - 8 * k, 5.4 - 3.6 * k, -88 + 41 * k); pm.position.copy(c); pm.halo.position.copy(c); Object.assign(am, { x: c.x, y: c.y, z: c.z });
+      const la = vk > .53; if (la && !deserto) { const a = m.ceuM; m.ceuFoto('ceu_marte', 0, 200, 9.9); deserto = m.ceuO; m.ceuO = espaco; m.ceuM = a; } if (deserto) deserto.visible = la; espaco.visible = pm.visible = pm.halo.visible = !la; for (const s of sat) s.visible = !la; fogo(limita((vk - .41) / .07, 0, 1) * limita((.625 - vk) / .05, 0, 1), t); });
     const pn = new THREE.Mesh(new THREE.PlaneGeometry(4.9, .86).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: textura('painel') })); pn.position.set(0, 1.062, -23.2); pn.rotation.y = 0; m.cena.add(pn);
   } else { m.estrelas();
     const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(12, 2), new THREE.MeshLambertMaterial({ color: 0xc4532a, emissive: 0x3a1004, flatShading: true, fog: false })); pl.position.set(14, 5, -80); m.cena.add(pl);
@@ -299,7 +304,7 @@ function nave(R) {
 }
 
 /* ---------- MARTE ---------- */
-function marte(R) {
+function marte(R, op = {}) {
   const m = new Mapa('marte', 29, 29, 0x7c6860); m.ceu = 0xb79a82; m.nevoa = [26, 190]; m.som = 'vento'; m.vento = 420; m.baixa = [.018, .9, 0xb89072];
   m.luz(MR.SOL.x * 300, MR.SOL.y * 300, MR.SOL.z * 300, 0xffdcb4, 1.02, 3000); m.luz(-15, 2.8, -15, 0xcfe8ff, .7, 8); m.luz(15, 2.8, 15, 0xcfe8ff, .7, 8);
   const M = 'casco', C = { cor: 0xf0ece6 };
@@ -321,9 +326,9 @@ function marte(R) {
   m.caixa(0, 0, 6.2, .16, 1.4, .012, 'concreto', { cor: 0xf0a860, solido: false }); m.caixa(0, 0, .16, 6.2, 1.4, .012, 'concreto', { cor: 0xf0a860, solido: false }); for (const a of [-1, 1]) for (const b of [-1, 1]) m.caixa(a * 3.85, b * 3.85, .16, .16, 1.4, .22, 'liso', { cor: a * b > 0 ? 0xff5030 : 0x50ff80, brilha: 1, solido: false });
   const pedras = [[-9, 1, 1.3], [9, -1, 1.3], [-20, 18, 1.9], [20, -18, 1.9], [-24, 10, 1.6], [24, -10, 1.6], [-13, 24, 1.5], [13, -24, 1.5], [6, 25, 1.2], [-6, -25, 1.2], [8, 7, 1], [-8, -7, 1], [-25, -24, 1.7], [25, 24, 1.7], [24, 8.5, 1.1], [-24, -8.5, 1.1], [-3, 13, 1.1], [3, -13, 1.1]];
   for (const [x, z, r] of pedras) m.mundo.bloco(x, z, r * 1.7, r * 1.7, 0, r * 1.25, false);
-  m.mundo.bloco(-15, 20, 3.4, 3.4, 0, 1.5, false); m.monta(); MR.chao(m); MR.penhascos(m); MR.rochas(m, pedras); MR.caverna(m); MR.torre(m, -40, -46, 30); MR.poeira(m);
+  m.mundo.bloco(-15, 20, 3.4, 3.4, 0, 1.5, false); if (op.pouso) { capsula(m, -15.5, -3, -Math.PI / 2); m.pouso = 1; } m.monta(); MR.chao(m); MR.penhascos(m); MR.rochas(m, pedras); MR.caverna(m); MR.torre(m, -40, -46, 30); MR.poeira(m);
   // deserto do lado de fora, visto pelas falhas do paredão
-  const geo = new THREE.PlaneGeometry(420, 420, 42, 42).rotateX(-Math.PI / 2), a = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i), d = Math.hypot(x, z); a.setY(i, d > 60 ? (Math.sin(x * .05) + Math.cos(z * .06) + 1) * Math.min(3, (d - 60) * .05) : -.4); uv.setXY(i, x / 7, z / 7); } geo.computeVertexNormals(); m.cena.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: textura('areia'), color: 0xe8d4c4 })));
+  const geo = new THREE.PlaneGeometry(420, 420, 42, 42).rotateX(-Math.PI / 2), a = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i), d = Math.hypot(x, z); a.setY(i, d > 60 ? (Math.sin(x * .05) + Math.cos(z * .06) + 1) * Math.min(3, (d - 60) * .05) : -.4); uv.setXY(i, x / 7, z / 7); } geo.computeVertexNormals(); m.cena.add(m.areal = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: textura('areia'), color: 0xe8d4c4 })));
   CN.manchas(m, [[6, -11.5, 3, 1, .97], [9.2, -13.4, 3, 1, .97]]);
   const u = m.poe(R.ufo, -14, .2, 20, .6, .9); u.rotation.z = .18; m.ceuFoto('ceu_marte', 0, 225, 9.9);
   // moradores: o T-Rex dá voltas do lado de fora e o dono de Marte observa
@@ -345,6 +350,6 @@ const EXTRAS = {
   metro: [['visceral', -7, 0, 8.5], ['smg', -20, 0, 9.6], ['rifle', 24.5, 0, -5], ['lanca', 23.6, 0, 9], ['granada', -5, 0, -9], ['granada', 14.6, 0, 11.8], ['granada', -16, 0, -5.2]],
   ventre: [['visceral', 0, 0, 4.6], ['smg', -11.6, 0, -11.4], ['rifle', 23.4, 0, -20], ['lanca', 0, 0, -4.6], ['granada', 11.6, 0, 11.4], ['granada', -20.4, 0, 0], ['granada', 20.4, 0, 0]],
 };
-export function criaMapa(id, recursos) {
-  const m = (FABRICA[id] || posto)(recursos), W = m.mundo; if (!W.grade) W.preparaGrade(); for (let [t, x, y, z] of EXTRAS[m.id] || []) { if (!W.livre(x, y, z, .36)) { const c = W.celula(x, z); if (c < 0) continue; x = ((c / W.gz | 0) + .5) / 2 - W.lx; z = (c % W.gz + .5) / 2 - W.lz; } m.itens.push([t, x, y, z]); } return m; // se o ponto cair num móvel, vai para o lugar livre mais perto
+export function criaMapa(id, recursos, op) {
+  const m = (FABRICA[id] || posto)(recursos, op), W = m.mundo; if (!W.grade) W.preparaGrade(); for (let [t, x, y, z] of EXTRAS[m.id] || []) { if (!W.livre(x, y, z, .36)) { const c = W.celula(x, z); if (c < 0) continue; x = ((c / W.gz | 0) + .5) / 2 - W.lx; z = (c % W.gz + .5) / 2 - W.lz; } m.itens.push([t, x, y, z]); } return m; // se o ponto cair num móvel, vai para o lugar livre mais perto
 }

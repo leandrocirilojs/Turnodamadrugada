@@ -7,7 +7,8 @@ export class Horda {
   constructor(S) { this.S = S; this.m = new Map(); this.id = 1000; this.onda = 0; this.fila = []; this.pausa = 4; this.venceu = false; this.tNasce = 0; this.pedras = []; this.prontos = new Set(); }
   get falta() { return this.pausa > 0 ? -this.pausa : this.fila.length + this.m.size; }
   resumo() { const c = [...this.m.values()].find(q => q.T.chefe); return [this.onda, Math.ceil(this.falta), c ? Math.max(1, Math.ceil(c.hp / c.max * 100)) : 0]; }
-  gente() { return [...this.S.j.values()].filter(q => q.vivo); }
+  gente() { const p = this.S.voo && this.S.voo.id; return [...this.S.j.values()].filter(q => q.vivo && q.id !== p); } // quem pilota está trancado na cabine: os monstros não o veem
+  mudaMapa() { this.fila.unshift(...[...this.m.values()].map(m => m.tipo)); this.m.clear(); this.pedras = []; this.usados = null; this.tNasce = 4; } // quem sobrou da onda reaparece no mapa novo
 
   // monta a fila de uma onda: cresce com o número da onda e com quantos estão jogando
   comeca() {

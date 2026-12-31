@@ -26,7 +26,7 @@ export class Campanha extends Horda {
     for (const q of S.j.values()) if (!q.vivo && S.t >= q.volta) S.nasce(q); const E = this.E, viv = hum.filter(q => q.vivo), perto = (q, x, z, r) => Math.hypot(q.x - x, q.z - z) < r;
     if (E.tipo === 'pegar') { this.pts.forEach((p, i) => { if (!p) return; const q = viv.find(q => q.y < 1.2 && perto(q, p[0], p[1], 1.5)); if (q) { this.pts[i] = 0; S.todos({ t: 'pegou', i, id: q.id }); } }); if (this.pts.every(p => !p)) { this.proxima(); return; } }
     else if (E.tipo === 'segurar') { const n = viv.some(q => perto(q, E.p[0], E.p[1], E.r)); this.t = Math.max(0, this.t + (n ? dt : -dt * .15)); if (this.t >= E.s) { this.proxima(); return; } }
-    else if (E.tipo === 'matar') { if (this.k >= E.n) { this.proxima(); return; } } else if (E.tipo === 'ir') { if (viv.some(q => perto(q, E.p[0], E.p[1], E.r))) { this.proxima(); return; } }
+    else if (E.tipo === 'matar') { if (this.k >= E.n) { this.proxima(); return; } } else if (E.tipo === 'ir') { if (!E.voo && viv.some(q => perto(q, E.p[0], E.p[1], E.r))) { this.proxima(); return; } }
     if (this.fimT && (this.fimT -= dt) <= 0) { this.fimT = 0; this.proxima(); return; }
     // monstros chegam sem parar, mais rápido nas etapas de defesa
     const calor = E.tipo === 'segurar' || E.tipo === 'matar' ? 1.3 : E.tipo === 'chefe' ? .6 : 1, teto = Math.min(14, (3.6 + this.cap * .3) * this.mult * (E.tipo === 'chefe' ? .7 : calor > 1 ? 1.3 : 1));

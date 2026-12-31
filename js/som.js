@@ -92,3 +92,11 @@ export function ambiente(tipo) {
     if (!b || amb !== eu) return; const s = ac.createBufferSource(), c = ac.createGain(), t = ac.currentTime, T = VOLTA[n]; s.buffer = b; s.loop = true; if (T) { s.loopStart = .15; s.loopEnd = .15 + T; } s.playbackRate.value = vel; c.gain.setValueAtTime(.0001, t); c.gain.linearRampToValueAtTime(v, t + 2.5); s.connect(c); c.connect(fora ? teto : g); s.start(t, T ? .15 + (n === 'horror' ? 4 : Math.random() * T) : 0); eu.push(s);
   });
 }
+
+// motor da nave: ronco contínuo (gas) e o rugido do ar na entrada (ar). null desliga
+let mot = null; export function motor(gas, ar = 0) {
+  if (!ac) return; const t = ac.currentTime; if (gas === null) { if (mot) { const v = mot; mot = null; v.g.gain.setTargetAtTime(.0001, t, .25); for (const n of v.n) n.stop(t + 1.5); } return; }
+  if (!mot) { const g = ac.createGain(), b = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate), a = b.getChannelData(0); let u = 0; for (let i = 0; i < a.length; i++) { u += (Math.random() * 2 - 1 - u) * .25; a[i] = u * 2.2; } for (let i = 0; i < 4000; i++) a[a.length - 4000 + i] = a[a.length - 4000 + i] * (1 - i / 4000) + a[0] * i / 4000; g.gain.value = 1; g.connect(saida);
+    const canal = (tipo, f, q) => { const s = ac.createBufferSource(), k = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = b; s.loop = true; k.type = tipo; k.frequency.value = f; k.Q.value = q; v.gain.value = 0; s.connect(k); k.connect(v); v.connect(g); s.start(); return { s, k, v }; }, G = canal('lowpass', 160, 1), A = canal('bandpass', 420, .5), o = ac.createOscillator(), ov = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = 41; ov.gain.value = 0; const of = ac.createBiquadFilter(); of.type = 'lowpass'; of.frequency.value = 130; o.connect(of); of.connect(ov); ov.connect(g); o.start(); mot = { g, G, A, o, ov, n: [G.s, A.s, o] }; }
+  mot.G.v.gain.setTargetAtTime(.25 + gas * .9, t, .2); mot.G.k.frequency.setTargetAtTime(110 + gas * 260, t, .25); mot.o.frequency.setTargetAtTime(34 + gas * 22, t, .3); mot.ov.gain.setTargetAtTime(.04 + gas * .1, t, .2); mot.A.v.gain.setTargetAtTime(ar * 1.5, t, .15); mot.A.k.frequency.setTargetAtTime(260 + ar * 700, t, .2);
+}
