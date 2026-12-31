@@ -131,7 +131,7 @@ function trata(m) {
   }
 }
 // viagem para Marte: assumir o comando, ver de dentro da nave e desembarcar
-let pilotoId = -1, marcaV = null; const LUGAR_V = [0, -21.5], podeVoo = () => fase === 'jogo' && L.vivo && !pausado && pilotoId < 0 && mapa && mapa.id === 'nave' && (!horda || !horda.camp || !!(horda.E && horda.E.voo));
+let pilotoId = -1, marcaV = null; const LUGAR_V = [0, -22.5], podeVoo = () => fase === 'jogo' && L.vivo && !pausado && pilotoId < 0 && mapa && mapa.id === 'nave' && (!horda || !horda.camp || !!(horda.E && horda.E.voo));
 function soltaVoo() { if (Voo.voando()) Voo.termina(); $('assume').classList.remove('on'); if (marcaV) marcaV.visible = false; Voo.cortina(0); }
 function viagem(m) {
   const q = js.get(m.id), quem = q ? q.nome : 'Alguém';
@@ -147,7 +147,7 @@ function viagem(m) {
   }
 }
 function comando(t) { // aviso e marca no chão em frente ao painel
-  const on = podeVoo(), perto = on && Math.hypot(L.x - LUGAR_V[0], L.z - LUGAR_V[1]) < 2.3; if (on && !marcaV) { marcaV = marco(0x50ffb0, .9); marcaV.children[1].visible = false; marcaV.children[0].material.opacity = .22; marcaV.children[0].scale.y = .5; marcaV.children[0].position.y = .28; marcaV.position.set(LUGAR_V[0], .02, LUGAR_V[1]); cena.add(marcaV); } if (marcaV) marcaV.visible = on && !(horda && horda.camp); $('assume').classList.toggle('on', perto);
+  const on = podeVoo(), perto = on && Math.hypot(L.x - LUGAR_V[0], L.z - LUGAR_V[1]) < 2; if (on && !marcaV) { marcaV = marco(0x50ffb0, .9); marcaV.children[1].visible = false; marcaV.children[0].material.opacity = .22; marcaV.children[0].scale.y = .5; marcaV.children[0].position.y = .28; marcaV.position.set(LUGAR_V[0], .02, LUGAR_V[1]); cena.add(marcaV); } if (marcaV) marcaV.visible = on && !(horda && horda.camp); $('assume').classList.toggle('on', perto);
   if (ent.usa && Voo.voando()) { if (!Voo.presa()) envia({ t: 'larga' }); } else if (ent.usa && perto) { meuPasso(); envia({ t: 'pilota' }); } ent.usa = false;
 }
 const achados = new Set(); let tMapao = 0;

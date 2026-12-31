@@ -1,5 +1,5 @@
 // Monta os três mapas. Cada caixa vira geometria e colisão, e a luz é calculada uma vez só (fica leve no celular).
-import { navioNoMapa, temNavio } from './navio.js'; import { janelas } from './capsula.js';
+import { console3d } from './console.js'; import { navioNoMapa, temNavio } from './navio.js'; import { janelas } from './capsula.js';
 import { V, limita } from './config.js';
 import { clima, estado } from './luz.js';
 import { Mundo } from './mundo.js';
@@ -268,7 +268,7 @@ function nave(R) {
   if (F3) { MV.reator(m, 0, 0, 4, textura('moveis')); m.mundo.bloco(0, 0, 1.36, 1.36, 0, 4); } else { m.caixa(0, 0, 2.2, 2.2, 0, .9, 'metal'); m.caixa(0, 0, 1.2, 1.2, .9, 2.4, 'liso', { cor: 0x60e8ff, brilha: 1 }); m.caixa(0, 0, 2.2, 2.2, 3.3, .7, 'metal'); }
   // corredor
   for (const [x, z] of [[-2.8, -8], [2.8, -5.5], [2.8, 8], [-2.8, 5.5], [-2.9, 15.5], [2.9, -15.5]]) m.caixa(x, z, 1.2, 1.2, 0, 1.2, 'caixote');
-  m.caixa(0, -23.2, 5, .9, 0, 1.05, 'metal'); if (!REC.tex || !REC.tex.painel) for (let i = -4; i <= 4; i++) m.caixa(i * .5, -23, .3, .3, 1.05, .05, 'liso', { cor: [0x40ff80, 0xff4040, 0x40c0ff, 0xffd030][(i + 4) % 4], brilha: 1, solido: false });
+  const CO = REC.tex && REC.tex.console; if (CO) console3d(m, 0, -24.84); else m.caixa(0, -23.2, 5, .9, 0, 1.05, 'metal'); if (!CO) if (!REC.tex || !REC.tex.painel) for (let i = -4; i <= 4; i++) m.caixa(i * .5, -23, .3, .3, 1.05, .05, 'liso', { cor: [0x40ff80, 0xff4040, 0x40c0ff, 0xffd030][(i + 4) % 4], brilha: 1, solido: false });
   // refeitório
   if (F3) { for (const z of [13.5, 19]) for (const x of [-13.35, -10.65]) MV.mesa(m, x, z, 2.5); MV.mesaRedonda(m, -6.9, 15.6); } else for (const z of [13.5, 19]) { m.caixa(-12, z, 5, 1.6, .75, .12, 'liso', { cor: 0xaab4c0 }); m.caixa(-12, z, .5, 1, 0, .75, 'metal'); } m.caixa(-20, 17, 1.4, 6, 0, 1.1, 'metal'); if (F3) { for (const x of [-7.7, -6.6]) MV.armario(m, x, 24.55, 1.08, 2.1, .55, Math.PI, 'gab'); m.mundo.bloco(-7.15, 24.55, 2.2, .57, 0, 2.1); } else m.caixa(-7, 23, 1.6, 1.6, 0, 2.2, 'liso', { cor: 0xdde6ee });
   // estoque: pilhas que dão para subir
@@ -292,7 +292,7 @@ function nave(R) {
     const fogo = janelas(m, [-25.35, 25.35]); let deserto = null, vk = 0; m.vp = 0; m.anima.push((dt, t) => {
       vk += (m.vp - vk) * Math.min(1, dt * (m.vp < vk ? 1.4 : 1.1)); if (vk < .001 && !m.vp) { if (!pm.visible || am.z !== -88) vk = 0; else return; } const k = limita(vk / .45, 0, 1) ** 1.5, c = pm.material.uniforms.c.value; c.set(9 - 8 * k, 5.4 - 3.6 * k, -88 + 41 * k); pm.position.copy(c); pm.halo.position.copy(c); Object.assign(am, { x: c.x, y: c.y, z: c.z });
       const la = vk > .53; if (la && !deserto) { const a = m.ceuM; m.ceuFoto('ceu_marte', 0, 200, 9.9); deserto = m.ceuO; m.ceuO = espaco; m.ceuM = a; } if (deserto) deserto.visible = la; espaco.visible = pm.visible = pm.halo.visible = !la; for (const s of sat) s.visible = !la; fogo(limita((vk - .41) / .07, 0, 1) * limita((.625 - vk) / .05, 0, 1), t); });
-    const pn = new THREE.Mesh(new THREE.PlaneGeometry(4.9, .86).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: textura('painel') })); pn.position.set(0, 1.062, -23.2); pn.rotation.y = 0; m.cena.add(pn);
+    if (!CO) { const pn = new THREE.Mesh(new THREE.PlaneGeometry(4.9, .86).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: textura('painel') })); pn.position.set(0, 1.062, -23.2); pn.rotation.y = 0; m.cena.add(pn); }
   } else { m.estrelas();
     const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(12, 2), new THREE.MeshLambertMaterial({ color: 0xc4532a, emissive: 0x3a1004, flatShading: true, fog: false })); pl.position.set(14, 5, -80); m.cena.add(pl);
     const sat = new THREE.Mesh(new THREE.IcosahedronGeometry(6, 1), new THREE.MeshBasicMaterial({ color: 0xc8a86a, fog: false })), an = new THREE.Mesh(new THREE.TorusGeometry(10, .8, 4, 24), new THREE.MeshBasicMaterial({ color: 0xe8d8a8, fog: false })); an.rotation.x = 1.3; sat.add(an); sat.position.set(-8, 4, 80); m.cena.add(sat);

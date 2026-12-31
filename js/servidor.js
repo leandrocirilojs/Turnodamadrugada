@@ -52,8 +52,8 @@ export class Servidor {
   }
   // voo até Marte: um jogador assume os comandos e, no pouso, a partida inteira continua no mapa de Marte
   pilota(q) {
-    const E = this.h && this.h.camp ? this.h.E : null; if (this.voo || this.mapa.id !== 'nave' || !q.vivo || Math.hypot(q.x, q.z + 21.6) > 3.4 || this.h && this.h.camp && !(E && E.voo)) return;
-    this.voo = { id: q.id, p: 0, t: performance.now() }; Object.assign(q, { x: 0, y: 0, z: -21.9, yaw: Math.PI, prot: 1e9 }); this.todos({ t: 'pilota', id: q.id, x: 0, z: -21.9 });
+    const E = this.h && this.h.camp ? this.h.E : null; if (this.voo || this.mapa.id !== 'nave' || !q.vivo || Math.hypot(q.x, q.z + 22.2) > 3.4 || this.h && this.h.camp && !(E && E.voo)) return;
+    this.voo = { id: q.id, p: 0, t: performance.now() }; Object.assign(q, { x: 0, y: 0, z: -22.9, yaw: Math.PI, prot: 1e9 }); this.todos({ t: 'pilota', id: q.id, x: 0, z: -22.9 });
   }
   larga() { if (!this.voo) return; const q = this.j.get(this.voo.id); if (q) q.prot = this.t + 2; this.voo = null; this.todos({ t: 'pilota', id: -1 }); }
   pousa(q) {
