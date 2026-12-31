@@ -29,3 +29,5 @@ Os demais autores estão na tela de créditos do jogo.
 Voz e casulo da Cria: trechos do vídeo Monster.mp4 enviado por Leo.
 
 Terra vista do espaço (assets/planetas/terra_*.jpg): imagens da NASA (Blue Marble e Black Marble), domínio público, obtidas no pacote three-globe.
+
+Estação, planeta Ventre, chão do Ventre, cidade à noite, fachadas e escotilha: imagens enviadas pelo autor do jogo.
