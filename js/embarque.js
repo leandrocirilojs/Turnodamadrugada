@@ -1,0 +1,21 @@
+// Põe em cada mapa o jeito de entrar na nave: ela pousada do lado de fora ou uma escotilha nos lugares fechados.
+import { EMBARQUE, lados } from './planetas.js'; import { navioNoMapa, temNavio } from './navio.js'; import { cx } from './cenario.js';
+const dentro = (E, x, z, f = 0) => { const [a, b] = lados(E); return Math.abs(x - E.x) < a + f && Math.abs(z - E.z) < b + f; };
+let placaT = null; function letreiro() { if (placaT) return placaT; const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'), e = g.createLinearGradient(0, 0, 0, 128); e.addColorStop(0, '#0d3a34'); e.addColorStop(.5, '#2fb5a0'); e.addColorStop(1, '#0d3a34'); g.fillStyle = e; g.fillRect(0, 0, 512, 128); g.font = '700 84px Titulo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#eafff8'; g.fillText('NAVE  ›››', 256, 68); return placaT = new THREE.CanvasTexture(c); }
+// antes de montar as paredes: colisão e luz. O painel de comando existe sempre, porque a campanha usa
+export function antes(m, op) {
+  const E = EMBARQUE[m.id]; if (!E || E.t !== 'console' && !(op && op.pouso)) return; const y = m.mundo.relevo ? m.mundo.terra(E.x, E.z) : 0;
+  if (E.t === 'navio') { if (!temNavio()) return; m.embarque = { ...E, y }; if (op.pouso === 1) navioNoMapa(m, E.x, E.z, E.r, y, 1); }
+  else if (E.t === 'porta') { m.embarque = { ...E, y }; const [nx, nz] = E.n, ry = Math.atan2(nx, nz), p = (g, o) => m.peca(g, E.x, 0, E.z, ry, o), M = { tex: 'metal', cor: 0x7d8790 }, F = { tex: 'metal', cor: 0x3c4248 }; const q = new THREE.PlaneGeometry(1.7, 2.35).translate(0, 1.2, .07); p(q, { tex: 'escotilha', ganho: 1.25 });
+    for (const s of [-1, 1]) { p(cx(.24, 2.7, .3, s * .98, 1.35, .1), M); p(cx(.05, 2.4, .05, s * .84, 1.2, .24), { tex: 'liso', cor: 0x50ffd0, brilha: 1 }); } p(cx(2.2, .26, .34, 0, 2.55, .1), M); p(cx(2.2, .07, .5, 0, .035, .2), F); p(cx(1.62, .5, .12, 0, 3.0, .06), F); m.luz(E.x + nx * .9, 2.4, E.z + nz * .9, 0x60ffe0, .75, 5); m.placaNave = [E.x + nx * .13, 3.0, E.z + nz * .13, ry]; }
+  else m.embarque = { ...E, y };
+}
+// depois de tudo pronto: pintura da nave, letreiro, pontos de chegada
+export function depois(m, op) {
+  const E = m.embarque; if (!E) return; const W = m.mundo; if (E.t === 'navio') { if (op.pouso === 1) m.navio = navioNoMapa(m, E.x, E.z, E.r, E.y); m.nascer = m.nascer.filter(([x, z]) => !dentro(E, x, z, .8)); m.itens = m.itens.filter(([, x, , z]) => !dentro(E, x, z, .5)); }
+  if (m.placaNave) { const [x, y, z, r] = m.placaNave, o = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .38), new THREE.MeshBasicMaterial({ map: letreiro() })); o.position.set(x, y, z); o.rotation.y = r; m.cena.add(o); }
+  const L = [], bom = (x, z) => Math.abs(x) < W.lx - .6 && Math.abs(z) < W.lz - .6 && W.livre(x, W.terra(x, z), z, .42) && Math.abs(W.chao(x, W.terra(x, z) + .3, z) - W.terra(x, z)) < .5;
+  if (E.t === 'navio') { const [a, b] = lados(E), deit = a > b; E.marca = []; for (const s of [1, -1]) { const lado = []; for (let d = 0; d < 5; d++) for (const u of d ? [d, -d] : [0]) for (const f of [1.3, 2.7]) { const x = E.x + (deit ? u * 1.7 : s * (a + f)), z = E.z + (deit ? s * (b + f) : u * 1.7); if (bom(x, z)) lado.push([x, z, f + Math.abs(u)]); } if (lado.length > 2) E.marca.push([lado[0][0], lado[0][1]]); { const c = lado.length ? lado[0] : [E.x, E.z], y = W.terra(c[0], c[1]) + 1.2; lado.s = lado.length + 1.2 * W.raio(c[0], y, c[1], deit ? 0 : s, 0, deit ? s : 0, 20); } L.push(lado); } L.sort((p, q) => q.s - p.s); E.chega = (L[0].length > 7 ? L[0] : [...L[0], ...L[1]]).sort((p, q) => p[2] - q[2]).map(p => [p[0], p[1], Math.atan2(p[0] - E.x, p[1] - E.z)]); if (deit) for (const p of E.chega) p[2] = p[1] > E.z ? 0 : Math.PI; else for (const p of E.chega) p[2] = p[0] > E.x ? Math.PI / 2 : -Math.PI / 2; }
+  else { const [nx, nz] = E.n || [0, 1], c = []; for (let f = 1.4; f < 7; f += 1.3) for (const u of [0, 1.2, -1.2, 2.4, -2.4]) { const x = E.x + nx * f - nz * u, z = E.z + nz * f + nx * u; if (bom(x, z)) c.push([x, z, Math.atan2(nx, nz)]); } E.chega = c; E.marca = [[E.x + nx * (E.n ? 1.1 : 0), E.z + nz * (E.n ? 1.1 : 0)]]; }
+  if (!E.chega.length) E.chega = m.nascer.map(([x, z]) => [x, z, 0]);
+}

@@ -1,5 +1,5 @@
 // Monta os três mapas. Cada caixa vira geometria e colisão, e a luz é calculada uma vez só (fica leve no celular).
-import { console3d } from './console.js'; import { navioNoMapa, temNavio } from './navio.js'; import { janelas } from './capsula.js';
+import { console3d } from './console.js'; import { antes, depois } from './embarque.js'; import { janelas } from './capsula.js';
 import { V, limita } from './config.js';
 import { clima, estado } from './luz.js';
 import { Mundo } from './mundo.js';
@@ -88,6 +88,7 @@ export class Mapa {
     this.pecas = null;
   }
   monta() {
+    antes(this, Mapa.op);
     const grupos = {}, P = [0, 0, 0], N = [0, 0, 0], m = this.mundo;
     for (const q of this.caixas) {
       if (q.w > .4 && q.d > .4) this.chaos.push([q.x - q.w / 2, q.x + q.w / 2, q.z - q.d / 2, q.z + q.d / 2, q.y0 + q.h, q.tex]);
@@ -327,7 +328,7 @@ function marte(R, op = {}) {
   const pedras = [[-9, 1, 1.3], [9, -1, 1.3], [-20, 18, 1.9], [20, -18, 1.9], [-24, 10, 1.6], [24, -10, 1.6], [-13, 24, 1.5], [13, -24, 1.5], [6, 25, 1.2], [-6, -25, 1.2], [8, 7, 1], [-8, -7, 1], [-25, -24, 1.7], [25, 24, 1.7], [24, 8.5, 1.1], [-24, -8.5, 1.1], [-3, 13, 1.1], [3, -13, 1.1]];
   if (op.pouso) pedras.shift(); // a pedra que ficaria debaixo do bico da nave
   for (const [x, z, r] of pedras) m.mundo.bloco(x, z, r * 1.7, r * 1.7, 0, r * 1.25, false);
-  m.mundo.bloco(-15, 20, 3.4, 3.4, 0, 1.5, false); const nv = op.pouso === 1 && temNavio(); if (op.pouso) m.pouso = 1; if (nv) navioNoMapa(m, -14.2, -3, 1); m.monta(); if (nv) navioNoMapa(m, -14.2, -3); MR.chao(m); MR.penhascos(m); MR.rochas(m, pedras); MR.caverna(m); MR.torre(m, -40, -46, 30); MR.poeira(m);
+  m.mundo.bloco(-15, 20, 3.4, 3.4, 0, 1.5, false); m.monta(); MR.chao(m); MR.penhascos(m); MR.rochas(m, pedras); MR.caverna(m); MR.torre(m, -40, -46, 30); MR.poeira(m);
   // deserto do lado de fora, visto pelas falhas do paredão
   const geo = new THREE.PlaneGeometry(420, 420, 42, 42).rotateX(-Math.PI / 2), a = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i), d = Math.hypot(x, z); a.setY(i, d > 60 ? (Math.sin(x * .05) + Math.cos(z * .06) + 1) * Math.min(3, (d - 60) * .05) : -.4); uv.setXY(i, x / 7, z / 7); } geo.computeVertexNormals(); m.cena.add(m.areal = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: textura('areia'), color: 0xe8d4c4 })));
   CN.manchas(m, [[6, -11.5, 3, 1, .97], [9.2, -13.4, 3, 1, .97]]);
@@ -352,5 +353,5 @@ const EXTRAS = {
   ventre: [['visceral', 0, 0, 4.6], ['smg', -11.6, 0, -11.4], ['rifle', 23.4, 0, -20], ['lanca', 0, 0, -4.6], ['granada', 11.6, 0, 11.4], ['granada', -20.4, 0, 0], ['granada', 20.4, 0, 0]],
 };
 export function criaMapa(id, recursos, op) {
-  const m = (FABRICA[id] || posto)(recursos, op), W = m.mundo; if (!W.grade) W.preparaGrade(); for (let [t, x, y, z] of EXTRAS[m.id] || []) { if (!W.livre(x, y, z, .36)) { const c = W.celula(x, z); if (c < 0) continue; x = ((c / W.gz | 0) + .5) / 2 - W.lx; z = (c % W.gz + .5) / 2 - W.lz; } m.itens.push([t, x, y, z]); } return m; // se o ponto cair num móvel, vai para o lugar livre mais perto
+  Mapa.op = op; const m = (FABRICA[id] || posto)(recursos, op), W = m.mundo; m.pouso = op && op.pouso || 0; if (m.embarque) { if (!W.grade) W.preparaGrade(); depois(m, op); } if (!W.grade) W.preparaGrade(); for (let [t, x, y, z] of EXTRAS[m.id] || []) { if (!W.livre(x, y, z, .36)) { const c = W.celula(x, z); if (c < 0) continue; x = ((c / W.gz | 0) + .5) / 2 - W.lx; z = (c % W.gz + .5) / 2 - W.lz; } m.itens.push([t, x, y, z]); } return m; // se o ponto cair num móvel, vai para o lugar livre mais perto
 }

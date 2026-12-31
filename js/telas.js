@@ -1,7 +1,8 @@
 // Menu, sala de espera, opções, loja, pausa e resultado. A aparência fica em css/telas.css.
+import { PLANETAS, DESTINOS } from './planetas.js';
 import { relogioTxt } from './hud.js'; import { cfg, salvaCfg, CORES, MAPAS, MODOS, LIMITES, MAX_JOGADORES } from './config.js';
 import { CAPS, liberados, terminou } from './historia.js'; import { limpaCodigo } from './rede.js'; import { MELHORIAS, CONSUMO, PRECO_ARMA, ORDEM_ARMAS, preco, vidaMax, maxGran, carteira, nomeArma } from './melhorias.js'; import { tabela, ordem, toast } from './hud.js';
-export const EDICAO = 'v2.5.0', AUTOR = 'LEANDRO CIRILO';
+export const EDICAO = 'v2.6.0', AUTOR = 'LEANDRO CIRILO';
 const T = document.getElementById('tela'), el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s !== undefined) e.textContent = s; return e; };
 /* ---------- ícones (traço de 24 x 24) ---------- */
 const IC = {
@@ -68,6 +69,11 @@ export function loja(e, compra, fecha, pronto) {
   c('cura', `vida ${Math.ceil(e.hp)} de ${vidaMax(e.up)}`, e.hp < vidaMax(e.up)); c('granadas', `você tem ${e.gran} de ${maxGran(e.up)}`, e.gran < maxGran(e.up)); c('municao', e.esp ? 'enche: ' + nomeArma(e.esp).toLowerCase() : 'sem arma especial', !!e.esp);
   for (const n of ORDEM_ARMAS) { const p = PRECO_ARMA[n].on; a.append(cartao(nomeArma(n), e.esp === n ? 'na sua mão' : 'troca a arma especial', '$' + p, e.esp !== n && p <= e.din, () => compra('arma' + n), '', e.esp === n ? 'uso' : '')); }
   abre('cheia densa loja', comSaldo(cabeca('LOJA', pronto ? 'INTERVALO' : 'EXPEDIÇÃO', 'As melhorias valem até o fim da partida.'), e.din), botoes(pronto ? [['Pronto para a próxima onda', pronto, '', 1], ['Voltar ao jogo', fecha]] : [['Voltar ao jogo', fecha, '', 1]], 'lado'), el('div', 'lojat', 'MELHORIAS'), melhorias(e.up, e.din, 'on', compra), el('div', 'lojat', 'ARMAS E SUPRIMENTOS'), a, rodape('VOLTAR AO JOGO')); T.scrollTop = y;
+}
+// mapa de destinos da nave
+export function destinos(atual, escolhe, fecha) {
+  const g = el('div', 'astros'); for (const [k, P] of Object.entries(PLANETAS)) { const c = el('div', 'astro'), i = el('img'), t = el('div', 'astroT', P.nome), o = el('div', 'op'); i.alt = ''; i.src = 'assets/planetas/b_' + k + '.webp?v=1'; for (const [d, D] of Object.entries(DESTINOS)) if (D.p === k) { const b = el('button', d === atual ? 'aqui' : ''); b.append(el('span', '', D.nome)); b.firstChild.append(el('small', '', d === atual ? 'você está aqui' : D.desc)); b.disabled = d === atual; b.addEventListener('click', () => escolhe(d)); o.append(b); } c.append(i, t, o); g.append(c); }
+  abre('cheia densa rota', cabeca('PARA ONDE?', 'COMPUTADOR DE BORDO', 'A partida inteira vai com você. Armas, dinheiro e placar continuam.'), g, botoes([['Ficar aqui', fecha]], 'lado'), rodape('FICAR AQUI'));
 }
 // oficina da campanha: compras permanentes
 export function arsenal(volta) {

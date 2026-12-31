@@ -8,7 +8,8 @@ export class Horda {
   get falta() { return this.pausa > 0 ? -this.pausa : this.fila.length + this.m.size; }
   resumo() { const c = [...this.m.values()].find(q => q.T.chefe); return [this.onda, Math.ceil(this.falta), c ? Math.max(1, Math.ceil(c.hp / c.max * 100)) : 0]; }
   gente() { const p = this.S.voo && this.S.voo.id; return [...this.S.j.values()].filter(q => q.vivo && q.id !== p); } // quem pilota está trancado na cabine: os monstros não o veem
-  mudaMapa() { this.fila.unshift(...[...this.m.values()].map(m => m.tipo)); this.m.clear(); this.pedras = []; this.usados = null; this.tNasce = 4; } // quem sobrou da onda reaparece no mapa novo
+  mudaMapa(de, para) { // cada lugar tem os seus bichos: traduz os da onda para os de lá
+    const A = HORDAS[de] || HORDAS.posto, B = HORDAS[para] || HORDAS.posto, tr = t => { if (t === A[2]) return B[2]; const base = A[3] ? Object.keys(A[3]).find(k => A[3][k] === t) || t : t; return B[3] && B[3][base] || base; }; this.fila = [...[...this.m.values()].map(m => m.tipo), ...this.fila].map(tr); this.m.clear(); this.pedras = []; this.usados = null; this.tNasce = 4; } // quem sobrou da onda reaparece no mapa novo
 
   // monta a fila de uma onda: cresce com o número da onda e com quantos estão jogando
   comeca() {
