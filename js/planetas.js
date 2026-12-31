@@ -16,6 +16,6 @@ export const lados = E => Math.abs(Math.sin(E.r)) > .5 ? [MZ, MX] : [MX, MZ];
 export function longe(E, x, z) { if (E.t !== 'navio') return Math.hypot(x - E.x, z - E.z); const [a, b] = lados(E); return Math.hypot(Math.max(0, Math.abs(x - E.x) - a), Math.max(0, Math.abs(z - E.z) - b)); }
 export const ALCANCE = { navio: 1.9, porta: 2.3, console: 2 };
 const TX = {}; export function foto(k) { // só baixa quando o mapa de destinos abre
-  if (TX[k]) return TX[k]; const t = TX[k] = new THREE.Texture(), i = new Image(); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; i.onload = () => { t.image = i; t.needsUpdate = true; }; i.src = 'assets/planetas/' + k + '?v=2'; return t;
+  if (TX[k]) return TX[k]; const t = TX[k] = new THREE.Texture(), i = new Image(); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; i.onload = () => { t.image = i; t.needsUpdate = true; }; i.src = 'assets/planetas/' + k + '?v=3'; return t;
 }
 export const adianta = p => { const P = PLANETAS[p]; for (const k of [P.dia, P.noite, P.disco, P.anel, ...(P.chao || [])]) if (k) foto(k); };
