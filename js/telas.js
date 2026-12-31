@@ -2,7 +2,7 @@
 import { PLANETAS, DESTINOS } from './planetas.js';
 import { relogioTxt } from './hud.js'; import { cfg, salvaCfg, CORES, MAPAS, MODOS, LIMITES, MAX_JOGADORES } from './config.js';
 import { CAPS, liberados, terminou } from './historia.js'; import { limpaCodigo } from './rede.js'; import { MELHORIAS, CONSUMO, PRECO_ARMA, ORDEM_ARMAS, preco, vidaMax, maxGran, carteira, nomeArma } from './melhorias.js'; import { tabela, ordem, toast } from './hud.js';
-export const EDICAO = 'v2.11.0', AUTOR = 'LEANDRO CIRILO';
+export const EDICAO = 'v2.12.0', AUTOR = 'LEANDRO CIRILO';
 const T = document.getElementById('tela'), el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s !== undefined) e.textContent = s; return e; };
 /* ---------- ícones (traço de 24 x 24) ---------- */
 const IC = {
@@ -28,7 +28,7 @@ function botoes(lista, cls = '') { // [texto, ação, legenda, principal, { peri
 }
 const painel = (titulo, ...n) => { const p = el('section', 'painel'); if (titulo) p.append(el('h3', '', titulo)); p.append(...n); return p; };
 const dado = (nome, valor, cls) => { const d = el('p', 'dado ' + (cls || '')); d.append(el('span', 'n', nome + ': '), typeof valor === 'object' ? valor : el('span', 'v', valor)); return d; };
-const marca = grande => { const d = el('header', grande ? 'marca grande' : 'marca'), h = el('h1'); h.append('TURNO DA', el('br'), ' MADRUGADA'); d.append(h, el('div', 'sub', 'CAMPANHA, MONSTROS E MATA-MATA')); return d; };
+const marca = grande => { const d = el('header', grande ? 'marca grande' : 'marca'), h = el('h1'); h.append('TURNO DA', el('br'), ' MADRUGADA'); d.append(h, el('div', 'sub', 'CAMPANHA • MONSTROS • MATA-MATA')); return d; };
 const cabeca = (secao, titulo, linha, vivo) => { const d = el('div', 'cabeca'), h = el('h2', '', secao ? secao + ' // ' + titulo : titulo); d.append(h); if (linha) d.append(el('div', 'linha' + (vivo ? ' vivo' : ''), linha)); return d; };
 const rodape = (esc = 'VOLTAR') => { const f = el('footer', 'pe'), d = el('div'); for (const [k, t] of [['W / S', 'NAVEGAR'], ['ENTER / CLIQUE', 'CONFIRMAR'], ...(esc ? [['ESC', esc]] : [])]) { const s = el('span'); s.append(el('b', '', `[${k}]`), ' ' + t); d.append(s); } f.append(d, el('div', 'ed', `TURNO DA MADRUGADA ${EDICAO} // ${AUTOR}`)); return f; };
 let vivoT = 0;
@@ -52,7 +52,8 @@ let A; export const acoes = a => { A = a; };
 /* ---------- telas ---------- */
 export function menu(erro) {
   const c = carteira(), prog = terminou() ? 'História completa' : `Capítulo ${liberados()} de ${CAPS.length}`, prox = CAPS[Math.min(liberados(), CAPS.length) - 1];
-  abre('inicio', duas([marca(true), ...(erro ? [el('p', 'erro', erro)] : []), botoes([['Criar sala', A.criar, 'Código para os amigos', 1], ['Entrar com código', () => entrar()], ['Campanha', () => campanha(), prog], ['Expedição', A.exped, 'Mundo aberto: ninhos e a Mãe'], ['Modo Monstros', A.monstros, 'Ondas, sem internet'], ['Treinar com bots', A.treinar, 'Mata-mata sem internet'], ['Opções', () => opcoes(() => menu())], ['Controles', () => controles(() => menu())], ['Créditos', creditos]], 'grade')],
+  const capa = el('div', 'capa'); capa.setAttribute('aria-hidden', 'true'); capa.append(el('i')); // a arte da capa; o <i> é o brilho da isca do Abissal
+  abre('inicio', capa, duas([marca(true), ...(erro ? [el('p', 'erro', erro)] : []), botoes([['Criar sala', A.criar, 'Código para os amigos', 1], ['Entrar com código', () => entrar()], ['Campanha', () => campanha(), prog], ['Expedição', A.exped, 'Mundo aberto: ninhos e a Mãe'], ['Modo Monstros', A.monstros, 'Ondas, sem internet'], ['Treinar com bots', A.treinar, 'Mata-mata sem internet'], ['Opções', () => opcoes(() => menu())], ['Controles', () => controles(() => menu())], ['Créditos', creditos]], 'grade')],
     painel('FICHA DO JOGADOR', identidade(), dado('Campanha', prog), dado('Próxima missão', prox ? prox.nome : 'Livre'), dado('Dinheiro guardado', '$' + c.din), dado('Arma inicial', nomeArma(c.arma)))), rodape(''));
 }
 export function campanha() { // escolha do capítulo
