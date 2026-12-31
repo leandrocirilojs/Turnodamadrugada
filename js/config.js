@@ -1,5 +1,5 @@
 // Ajustes gerais do jogo. É o arquivo mais fácil de mexer.
-export const VERSAO = 27;                       // mude quando alterar as regras: versões diferentes não se misturam
+export const VERSAO = 28;                       // mude quando alterar as regras: versões diferentes não se misturam
 export const PREFIXO = 'turno-madrugada-mm-';  // identifica as salas deste jogo no servidor público do PeerJS
 export const MAX_JOGADORES = 8;
 
@@ -38,6 +38,7 @@ export const ITENS = {
   rifle:    { nome: 'RIFLE DE PRECISÃO', cor: 0xff5a90, volta: 40, arma: 4 },
   lanca:    { nome: 'LANÇA-GRANADAS', cor: 0xff6a20, volta: 55, arma: 5 },
   visceral: { nome: 'VÍSCERA',  cor: 0xff4a58, volta: 50, arma: 7 },
+  pilha:    { nome: 'PILHAS', cor: 0xffe060, volta: 50 },
   granada:  { nome: '+2 GRANADAS', cor: 0x9ac040, volta: 26 },
 };
 // Modo Monstros. hp = vida, vel = m/s, dano por golpe, alc = alcance do golpe, golpe = duração (s), raio = largura, esc = tamanho,

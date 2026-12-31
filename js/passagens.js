@@ -9,6 +9,8 @@ export const PORTAS = {
 export const NOME = { posto: 'POSTO', floresta: 'FLORESTA', hospital: 'HOSPITAL', metro: 'METRÔ' }, PERTO = 2.1;
 const CAMINHO = { 'metro-posto': 'Escada da rua', 'hospital-metro': 'Elevador de serviço', 'floresta-metro': 'Túnel de manutenção', 'floresta-posto': 'Estrada de terra', 'floresta-hospital': 'Trilha fechada' };
 export const caminho = (a, b) => CAMINHO[[a, b].sort().join('-')] || '';
+// primeira porta do caminho mais curto entre dois lugares
+export function rumo(de, para) { const v = { [de]: 0 }, f = [de]; while (f.length) { const a = f.shift(); for (const P of PORTAS[a] || []) { if (v[P.d] !== undefined) continue; v[P.d] = v[a] || P.d; if (P.d === para) return v[P.d]; f.push(P.d); } } return null; }
 export const naPorta = (P, x, y, z, f = 0) => Math.hypot(P.x - x, P.z - z) < PERTO + f && Math.abs((P.y || 0) - y) < 1.3;
 const TIPO = { elevador: 0, ferro: 1, grade: 2, porteira: 3 }, SINAL = { posto: 0, hospital: 1, metro: 2, floresta: 3 }, LUZ = { posto: 0xff9a70, hospital: 0xd8ffe8, metro: 0x90b8ff, floresta: 0x9cf0a8 };
 const recorta = (g, a, b, w, h) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, (a + 1 + u.getX(i) * (w - 2)) / 2048, 1 - (b + 1 + (1 - u.getY(i)) * (h - 2)) / 704); return g; };

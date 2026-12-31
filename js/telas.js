@@ -2,7 +2,7 @@
 import { PLANETAS, DESTINOS } from './planetas.js';
 import { relogioTxt } from './hud.js'; import { cfg, salvaCfg, CORES, MAPAS, MODOS, LIMITES, MAX_JOGADORES } from './config.js';
 import { CAPS, liberados, terminou } from './historia.js'; import { limpaCodigo } from './rede.js'; import { MELHORIAS, CONSUMO, PRECO_ARMA, ORDEM_ARMAS, preco, vidaMax, maxGran, carteira, nomeArma } from './melhorias.js'; import { tabela, ordem, toast } from './hud.js';
-export const EDICAO = 'v2.15.0', AUTOR = 'LEANDRO CIRILO';
+export const EDICAO = 'v2.16.0', AUTOR = 'LEANDRO CIRILO';
 const T = document.getElementById('tela'), el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s !== undefined) e.textContent = s; return e; };
 /* ---------- ícones (traço de 24 x 24) ---------- */
 const IC = {
@@ -67,7 +67,7 @@ const comSaldo = (cab, din) => { const d = el('div', 'topoLoja'), s = el('div', 
 // loja do intervalo entre as ondas. e = { din, up, hp, gran, esp }
 export function loja(e, compra, fecha, pronto) {
   const y = T.classList.contains('loja') ? T.scrollTop : 0, a = el('div', 'lojag'), c = (k, desc, pode) => a.append(cartao(CONSUMO[k].nome, desc, '$' + CONSUMO[k].on, pode && CONSUMO[k].on <= e.din, () => compra(k)));
-  c('cura', `vida ${Math.ceil(e.hp)} de ${vidaMax(e.up)}`, e.hp < vidaMax(e.up)); c('granadas', `você tem ${e.gran} de ${maxGran(e.up)}`, e.gran < maxGran(e.up)); c('municao', e.esp ? 'enche: ' + nomeArma(e.esp).toLowerCase() : 'sem arma especial', !!e.esp);
+  c('cura', `vida ${Math.ceil(e.hp)} de ${vidaMax(e.up)}`, e.hp < vidaMax(e.up)); c('granadas', `você tem ${e.gran} de ${maxGran(e.up)}`, e.gran < maxGran(e.up)); c('municao', e.esp ? 'enche: ' + nomeArma(e.esp).toLowerCase() : 'sem arma especial', !!e.esp); c('pilha', `lanterna com ${Math.ceil(e.bat)}%`, e.bat < 95);
   for (const n of ORDEM_ARMAS) { const p = PRECO_ARMA[n].on; a.append(cartao(nomeArma(n), e.esp === n ? 'na sua mão' : 'troca a arma especial', '$' + p, e.esp !== n && p <= e.din, () => compra('arma' + n), '', e.esp === n ? 'uso' : '')); }
   abre('cheia densa loja', comSaldo(cabeca('LOJA', pronto ? 'INTERVALO' : 'EXPEDIÇÃO', 'As melhorias valem até o fim da partida.'), e.din), botoes(pronto ? [['Pronto para a próxima onda', pronto, '', 1], ['Voltar ao jogo', fecha]] : [['Voltar ao jogo', fecha, '', 1]], 'lado'), el('div', 'lojat', 'MELHORIAS'), melhorias(e.up, e.din, 'on', compra), el('div', 'lojat', 'ARMAS E SUPRIMENTOS'), a, rodape('VOLTAR AO JOGO')); T.scrollTop = y;
 }
