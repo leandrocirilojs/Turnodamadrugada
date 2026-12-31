@@ -1,5 +1,5 @@
 // Monta os três mapas. Cada caixa vira geometria e colisão, e a luz é calculada uma vez só (fica leve no celular).
-import { console3d } from './console.js'; import { antes, depois } from './embarque.js'; import { poePortas, chegadas } from './passagens.js'; import { janelas } from './capsula.js';
+import { console3d } from './console.js'; import { antes, depois } from './embarque.js'; import { poePortas, chegadas } from './passagens.js'; import { janelas } from './capsula.js'; import { poeComportas, COMPORTAS } from './comporta.js'; import { poeDutos } from './ventilacao.js';
 import { V, limita } from './config.js';
 import { clima, estado } from './luz.js';
 import { Mundo } from './mundo.js';
@@ -257,14 +257,15 @@ function nave(R) {
   m.caixa(0, 0, 42, 50, -.2, .2, 'chao', { solido: false }); m.caixa(0, 0, 42, 50, 4, .2, 'teto');
   const M = 'metal', faixa = { cor: 0x40ffc0, brilha: 1, solido: false }, F3 = MV.temMoveis(REC), QP = Math.PI / 2;
   for (const s of [-1, 1]) {
-    m.parede('z', s * 21, -25, 25, 4, M); m.parede('z', s * 4, -25, 25, 4, M, [[-19, 2.6], [-12, 2.6], [0, 3.6], [12, 2.6], [19, 2.6]]);
+    m.parede('z', s * 21, -25, 25, 4, M, COMPORTAS.filter(P => P.x * s > 0).map(P => [P.z, 3, 0, 2.8])); m.parede('z', s * 4, -25, 25, 4, M, [[-19, 2.6], [-12, 2.6], [0, 3.6], [12, 2.6], [19, 2.6]]);
     for (const z of [-8.3, 8.3]) m.parede('x', z, Math.min(s * 4, s * 21), Math.max(s * 4, s * 21), 4, M, [[s * 8, 2.4], [s * 17, 2.4]]);
     for (const x of [s * 3.83, s * 4.17]) for (const [a, b] of [[-25, -20.3], [-17.7, -13.3], [-10.7, -1.8], [1.8, 10.7], [13.3, 17.7], [20.3, 25]]) F3 ? MV.faixa(m, 'fx', x + Math.sign(x - s * 4) * .016 - Math.sign(x - s * 4) * .01, .3, (a + b) / 2, b - a, .17, Math.sign(x - s * 4) * QP, { brilha: 1, cor: 0x8cf5d0 }) : m.caixa(x, (a + b) / 2, .03, b - a, .25, .1, 'liso', faixa);
-    if (F3) for (const [a, b] of [[-25, -8.45], [-8.15, 8.15], [8.45, 25]]) MV.faixa(m, 'fx', s * 20.835, .3, (a + b) / 2, b - a, .17, -s * QP, { brilha: 1, cor: 0x8cf5d0 }); else m.caixa(s * 20.82, 0, .03, 50, .25, .1, 'liso', faixa);
+    if (F3) for (const [a, b] of [[-25, -8.45], [-8.15, 8.15], ...(s > 0 ? [[8.45, 14.7], [18.3, 25]] : [[12.8, 25]])]) MV.faixa(m, 'fx', s * 20.835, .3, (a + b) / 2, b - a, .17, -s * QP, { brilha: 1, cor: 0x8cf5d0 }); else m.caixa(s * 20.82, 0, .03, 50, .25, .1, 'liso', faixa);
     for (const z of [-19, -12, 0, 12, 19]) { m.caixa(s * 4, z, .34, 1, F3 ? 2.86 : 2.7, F3 ? .12 : .16, 'liso', { cor: 0xff5030, brilha: 1, solido: false }); if (F3) for (const l of [-1, 1]) MV.faixa(m, 'hz', s * 4 + l * .165, 2.71, z, z ? 2.6 : 3.6, .17, l * QP); }
   }
   m.parede('x', -25, -21, 21, 4, M, [[0, 7, 1.1, 3.4]]); m.parede('x', 25, -21, 21, 4, M, [[0, 7, 1.1, 3.4]]);
   for (let z = -21; z <= 21; z += 6) if (F3) { if (Math.abs(z) > 2) MV.luminaria(m, 0, 4, z); for (const s of [-1, 1]) for (const x of [8, 16]) MV.painelLuz(m, s * x, 4, z); } else { if (Math.abs(z) > 2) m.caixa(0, z, 2.4, .5, 3.95, .06, 'liso', { cor: 0xcfffee, brilha: 1, solido: false }); for (const s of [-1, 1]) for (const x of [8, 16]) m.caixa(s * x, z, 2.4, .4, 3.95, .06, 'liso', { cor: 0xbfe0ff, brilha: 1, solido: false }); }
+  poeComportas(m, textura); poeDutos(m, textura);
   // reator no centro
   if (F3) { MV.reator(m, 0, 0, 4, textura('moveis')); m.mundo.bloco(0, 0, 1.36, 1.36, 0, 4); } else { m.caixa(0, 0, 2.2, 2.2, 0, .9, 'metal'); m.caixa(0, 0, 1.2, 1.2, .9, 2.4, 'liso', { cor: 0x60e8ff, brilha: 1 }); m.caixa(0, 0, 2.2, 2.2, 3.3, .7, 'metal'); }
   // corredor
@@ -273,7 +274,7 @@ function nave(R) {
   // refeitório
   if (F3) { for (const z of [13.5, 19]) for (const x of [-13.35, -10.65]) MV.mesa(m, x, z, 2.5); MV.mesaRedonda(m, -6.9, 15.6); } else for (const z of [13.5, 19]) { m.caixa(-12, z, 5, 1.6, .75, .12, 'liso', { cor: 0xaab4c0 }); m.caixa(-12, z, .5, 1, 0, .75, 'metal'); } m.caixa(-20, 17, 1.4, 6, 0, 1.1, 'metal'); if (F3) { for (const x of [-7.7, -6.6]) MV.armario(m, x, 24.55, 1.08, 2.1, .55, Math.PI, 'gab'); m.mundo.bloco(-7.15, 24.55, 2.2, .57, 0, 2.1); } else m.caixa(-7, 23, 1.6, 1.6, 0, 2.2, 'liso', { cor: 0xdde6ee });
   // estoque: pilhas que dão para subir
-  for (const [x, z, y] of [[9, 14, 0], [10.3, 14, 0], [10.3, 14, 1.25], [10.3, 15.3, 0], [15, 20, 0], [16.3, 20, 0], [16.3, 20, 1.25], [17.6, 20, 0], [15, 12, 0], [19.8, 23.8, 0], [19.8, 12, 0], [7, 22.5, 0]]) m.caixa(x, z, 1.25, 1.25, y, 1.25, 'caixote'); m.caixa(13, 23.5, 1.2, 1.4, 0, .7, 'caixote');
+  for (const [x, z, y] of [[9, 14, 0], [10.3, 14, 0], [10.3, 14, 1.25], [10.3, 15.3, 0], [15, 20, 0], [16.3, 20, 0], [16.3, 20, 1.25], [17.6, 20, 0], [15, 12, 0], [19.8, 23.8, 0], [19.8, 10.6, 0], [7, 22.5, 0]]) m.caixa(x, z, 1.25, 1.25, y, 1.25, 'caixote'); m.caixa(13, 23.5, 1.2, 1.4, 0, .7, 'caixote');
   // alojamento
   if (F3) { for (const z of [-5, 0, 5]) MV.cama(m, -19.65, z, 0, 2); for (const z of [-2.5, 4]) { for (const l of [-1, 1]) for (const d of [-.75, .75]) MV.armario(m, -11 + l * .25, z + d, 1.5, 2, .5, l * QP, 'arm'); m.mundo.bloco(-11, z, 1, 3, 0, 2); } } else { for (const z of [-5, 0, 5]) { m.caixa(-19, z, 3, 1.5, 0, .55, 'metal'); m.caixa(-19, z, 2.8, 1.35, .55, .14, 'liso', { cor: 0x4f9a8a, solido: false }); m.caixa(-19, z, 3, 1.5, 2, .15, 'metal'); } m.caixa(-11, -2.5, 1, 3, 0, 2, 'metal', { cor: 0x90a0b0 }); m.caixa(-11, 4, 1, 3, 0, 2, 'metal', { cor: 0x90a0b0 }); }
   // laboratório

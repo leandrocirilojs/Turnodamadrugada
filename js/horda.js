@@ -19,10 +19,10 @@ export class Horda {
     for (let i = this.fila.length - 1; i > (n % 5 ? 0 : 1); i--) { const j = (n % 5 ? 0 : 1) + Math.random() * (i + (n % 5 ? 1 : 0)) | 0; [this.fila[i], this.fila[j]] = [this.fila[j], this.fila[i]]; }
     if (HM[3]) this.fila = this.fila.map(t => HM[3][t] || t); this.tNasce = .5; for (const q of S.j.values()) if (!q.vivo) S.nasce(q); S.todos({ t: 'onda', n, c: n % 5 === 0 ? 1 : 0 });
   }
-  nasce(tipo) {
-    const S = this.S, W = S.mundo, T = MONSTROS[tipo], g = this.gente(), cabe = ([x, z]) => !T.alto || [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => W.raio(x + a, .8, z + b, 0, 1, 0, 5) > T.alto), pts = S.mapa.nascer.filter(cabe).map(([x, z]) => { const d = g.length ? Math.min(...g.map(q => Math.hypot(q.x - x, q.z - z))) : 20; return { x, z, n: S.mapa.vasto ? -d : d < 8 ? -50 + d : Math.min(d, 24) * .4 + Math.random() * 14 + (g.some(q => W.ve(q.x, q.y + OLHO, q.z, x, 1.2, z)) ? -5 : 0) }; }).sort((a, b) => b.n - a.n), ca = T.casca ? this.casulo(g) : -1, C = ca < 0 ? null : S.mapa.casulos[ca], al = g[Math.random() * g.length | 0], sol = !C && S.mapa.vasto && al && W.perto(al.x, al.z, 13, 24, Math.max(2.4, T.alto || 1.2 * T.esc + 1)), p = C || (sol ? { x: sol[0], z: sol[1] } : pts[0]), y0 = W.terra(p.x, p.z), id = this.id++, a = Math.random() * 6.28;
+  nasce(tipo, onde) { // onde = boca da ventilação por onde ele cai
+    const S = this.S, W = S.mundo, T = MONSTROS[tipo], g = this.gente(), cabe = ([x, z]) => !T.alto || [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => W.raio(x + a, .8, z + b, 0, 1, 0, 5) > T.alto), pts = S.mapa.nascer.filter(cabe).map(([x, z]) => { const d = g.length ? Math.min(...g.map(q => Math.hypot(q.x - x, q.z - z))) : 20; return { x, z, n: S.mapa.vasto ? -d : d < 8 ? -50 + d : Math.min(d, 24) * .4 + Math.random() * 14 + (g.some(q => W.ve(q.x, q.y + OLHO, q.z, x, 1.2, z)) ? -5 : 0) }; }).sort((a, b) => b.n - a.n), ca = T.casca && !onde ? this.casulo(g) : -1, C = onde || (ca < 0 ? null : S.mapa.casulos[ca]), al = g[Math.random() * g.length | 0], sol = !C && S.mapa.vasto && al && W.perto(al.x, al.z, 13, 24, Math.max(2.4, T.alto || 1.2 * T.esc + 1)), p = C || (sol ? { x: sol[0], z: sol[1] } : pts[0]), y0 = W.terra(p.x, p.z), id = this.id++, a = Math.random() * 6.28;
     const m = { id, tipo, T, x: p.x, y: y0, z: p.z, yaw: C ? C.ry : Math.random() * 6, hp: T.hp * this.vida, vivo: true, st: 0, vx: 0, vz: 0, dorme: C ? 2.1 : .9, cam: null, tc: Math.random(), at: 0, espera: 0, tj: 3 + Math.random() * 3, preso: 0, longe: 0, vel: T.vel * (.9 + Math.random() * .2) * (1 + Math.min(.25, (this.onda - 1) * .02)) }; m.max = m.hp; if (!C && !sol) W.anda(m, Math.cos(a) * .7, Math.sin(a) * .7); this.m.set(id, m);
-    S.todos({ t: 'nm', id, k: tipo, x: r2(m.x), y: r2(m.y), z: r2(m.z), yaw: r2(m.yaw), ...(C ? { c: ca } : {}) });
+    S.todos({ t: 'nm', id, k: tipo, x: r2(m.x), y: r2(m.y), z: r2(m.z), yaw: r2(m.yaw), ...(onde ? { v: 1 } : C ? { c: ca } : {}) });
   }
   // escolhe um casulo fechado, nem colado em alguém nem do outro lado do mapa; de preferência um que dê para ver abrir
   casulo(g) {
@@ -54,7 +54,7 @@ export class Horda {
   avanca(dt) {
     const S = this.S;
     for (let i = this.pedras.length - 1; i >= 0; i--) { const p = this.pedras[i]; if ((p.t -= dt) > 0) continue; this.pedras.splice(i, 1); for (const q of this.gente()) { const d = Math.hypot(q.x - p.x, q.z - p.z), al = Math.abs(q.y + .8 - p.y); if (d < p.r && al < 1.7 && S.mundo.ve(p.x, p.y + .25, p.z, q.x, q.y + 1, q.z)) this.morde(p.m, q, Math.round(p.d * (1 - d / p.r * .5))); if (S.fase !== 'jogo') return; } }
-    for (const m of [...this.m.values()]) { if (m.puxa && this.puxado(m, dt)) continue; this.pensa(m, dt); if (S.fase !== 'jogo') return; }
+    for (const m of [...this.m.values()]) { if (m.vac > S.t || m.puxa && this.puxado(m, dt)) continue; this.pensa(m, dt); if (S.fase !== 'jogo') return; }
   }
   // preso no arpão: vem arrastado pelo cabo até quem atirou
   puxado(m, dt) { const P = m.puxa, q = P.q, W = this.S.mundo, dx = q.x - m.x, dz = q.z - m.z, d = Math.hypot(dx, dz) || .01; if ((P.t -= dt) <= 0 || !q.vivo || d < 1.9) { m.puxa = null; m.trava = .55; m.cam = null; return false; } const x = m.x, z = m.z, k = Math.min(ARPAO.forca * dt, d - 1.7); W.anda(m, dx / d * k, dz / d * k); if (m.T.nada) m.y += limita(q.y - m.y, -6 * dt, 6 * dt); m.y = Math.max(m.y, W.chao(m.x, m.y + .2, m.z)); if (!m.T.nada) m.y = W.chao(m.x, m.y, m.z); m.vx = (m.x - x) / dt; m.vz = (m.z - z) / dt; m.at = 0; m.sal = 0; m.yaw = Math.atan2(dx, dz); return true; }
