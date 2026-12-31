@@ -79,3 +79,5 @@ body.pausaOnda #aviso{margin-top:34px}@media(orientation:portrait){#inter{top:31
 #pil{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin-top:5px;font-size:16px!important;color:#ffe9b0!important}.toque #pil{justify-content:flex-start}.canhoto.toque #pil{justify-content:flex-end}#pil.sumiu{display:none}#pil.off{opacity:.5}#pil .cel{display:flex;gap:2px;padding:2px;border:1px solid #ffe9b0;box-shadow:0 0 0 1px #0009}#pil i{width:6px;height:9px;background:#ffe9b022}#pil i.on{background:#ffe060}#pil.fraca{color:#ff8258!important}#pil.fraca .cel{border-color:#ff8258}#pil.fraca i.on{background:#ff8258}
 @media(orientation:portrait){#missao{font-size:14px;max-width:56vw;margin-inline:auto}.temMis #inter{top:31%}}@media(max-height:500px) and (orientation:landscape){#missao{font-size:14px}.temMis #inter{top:calc(100px + var(--st))}}
 @media(orientation:portrait){.temMis #legenda{top:20%}}
+
+@media (orientation:portrait){.toque #assume{top:60%}}

@@ -6,7 +6,7 @@ No Modo Monstros e no Mata-mata, portas com placa acesa ligam o posto, a florest
 
 ## Trem do metrô
 
-De tempos em tempos um trem passa pela via sul do metrô e atropela tudo o que estiver nos trilhos: monstros, chefão (perde metade da vida) e jogadores. A velocidade e o tempo de aviso ficam no começo de `js/trem.js`.
+Três trens se revezam na via sul do metrô. O trem chega atropelando tudo o que estiver nos trilhos (o chefão perde metade da vida), para, abre as portas por uns 14 segundos e leva a partida inteira: primeiro vagão para o posto, segundo para o hospital, terceiro para a floresta. Na campanha ele para, mas não abre. Tempos, destinos (`VAGAO`) e modelos (`MODELOS`) ficam no começo de `js/trem.js`.
 
 ## Missões pela cidade e lanterna
 

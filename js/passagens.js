@@ -12,8 +12,9 @@ export const caminho = (a, b) => CAMINHO[[a, b].sort().join('-')] || '';
 // primeira porta do caminho mais curto entre dois lugares
 export function rumo(de, para) { const v = { [de]: 0 }, f = [de]; while (f.length) { const a = f.shift(); for (const P of PORTAS[a] || []) { if (v[P.d] !== undefined) continue; v[P.d] = v[a] || P.d; if (P.d === para) return v[P.d]; f.push(P.d); } } return null; }
 export const naPorta = (P, x, y, z, f = 0) => Math.hypot(P.x - x, P.z - z) < PERTO + f && Math.abs((P.y || 0) - y) < 1.3;
-const TIPO = { elevador: 0, ferro: 1, grade: 2, porteira: 3 }, SINAL = { posto: 0, hospital: 1, metro: 2, floresta: 3 }, LUZ = { posto: 0xff9a70, hospital: 0xd8ffe8, metro: 0x90b8ff, floresta: 0x9cf0a8 };
+const TIPO = { elevador: 0, ferro: 1, grade: 2, porteira: 3 }, SINAL = { posto: 0, hospital: 1, metro: 2, floresta: 3 }; export const LUZ = { posto: 0xff9a70, hospital: 0xd8ffe8, metro: 0x90b8ff, floresta: 0x9cf0a8 };
 const recorta = (g, a, b, w, h) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, (a + 1 + u.getX(i) * (w - 2)) / 2048, 1 - (b + 1 + (1 - u.getY(i)) * (h - 2)) / 704); return g; };
+export const placaDestino = (d, w, h) => recorta(new THREE.PlaneGeometry(w, h), SINAL[d] * 512, 576, 512, 128);
 // antes de montar as paredes: a porta, a moldura, a placa acesa e a luz
 export function poePortas(m) {
   const L = PORTAS[m.id]; if (!L) return; m.passagens = L.map(P => ({ ...P, y: P.y || 0 })); const LA = 2, AL = 2.25, foto = REC.tex && REC.tex.passagens;
@@ -37,7 +38,7 @@ export function chegadas(m) {
 }
 // tela da travessia: de onde, por onde e para onde
 const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s) e.textContent = s; return e; }; let tela = null, tt = 0;
-export function travessia(de, para, anda) {
-  if (!tela) { tela = el('div'); tela.id = 'linha3'; document.body.append(tela); } clearTimeout(tt); const l = el('div', 'trilho'), a = el('b', '', NOME[de]), b = el('b', '', NOME[para]); l.append(a, el('i'), b); tela.replaceChildren(el('small', '', caminho(de, para).toUpperCase()), l); tela.className = 'on' + (anda ? ' anda' : ''); if (anda) tt = setTimeout(fecha, 1900);
+export function travessia(de, para, anda, via) {
+  if (!tela) { tela = el('div'); tela.id = 'linha3'; document.body.append(tela); } clearTimeout(tt); const l = el('div', 'trilho'), a = el('b', '', NOME[de]), b = el('b', '', NOME[para]); l.append(a, el('i'), b); tela.replaceChildren(el('small', '', (via || caminho(de, para)).toUpperCase()), l); tela.className = 'on' + (anda ? ' anda' : ''); if (anda) tt = setTimeout(fecha, 1900);
 }
 export function fecha() { clearTimeout(tt); if (tela) tela.className = ''; }

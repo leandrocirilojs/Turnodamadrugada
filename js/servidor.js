@@ -61,16 +61,16 @@ export class Servidor {
     const V_ = this.voo; if (performance.now() - V_.t < 12000) return; const pil = q.id; if (this.h && this.h.camp) { this.voo = null; q.prot = this.t + 3; this.h.proxima(); return; } this.voo = null; this.leva(q.id, V_.d);
   }
   // porta de um lugar para outro: quem abre avisa a equipe e, em seguida, todos atravessam juntos
-  passa(q, i) {
-    const P = (this.mapa.passagens || [])[i]; if (!P || this.voo || this.pas || !q.vivo || this.t < this.tPas || this.h && (this.h.camp || this.h.exped) || !naPorta(P, q.x, q.y, q.z, 1.2)) return;
-    const s = [...this.j.values()].filter(o => !o.bot).length > 1 ? 3.5 : .7; this.pas = { id: q.id, d: P.d, t: this.t + s }; this.todos({ t: 'passa', id: q.id, d: P.d, s });
+  passa(q, i) { // i = número da porta, ou 100 para embarcar no trem parado
+    const T = i === 100 && this.mapa.passagens ? this.trilho.porta(q) : null, P = T || (this.mapa.passagens || [])[i]; if (!P || this.voo || this.pas || !q.vivo || this.t < this.tPas || this.h && (this.h.camp || this.h.exped) || !T && !naPorta(P, q.x, q.y, q.z, 1.2)) return;
+    const s = [...this.j.values()].filter(o => !o.bot).length > 1 ? 3.5 : T ? 2.6 : .7; this.pas = { id: q.id, d: P.d, t: this.t + s, v: T ? T.i + 1 : 0 }; if (T) q.prot = this.t + s + 2; this.todos({ t: 'passa', id: q.id, d: P.d, s, ...(T ? { v: T.i + 1, x: r2(T.x) } : {}) });
   }
   // troca o mapa com a partida andando. porta = veio a pé, e chega pela porta do outro lado
-  leva(pil, d, porta) {
+  leva(pil, d, porta, vagao) {
     if (!this.troca) return; const de = this.mapa.id; this.origem = this.origem || this.sala.mapa; this.sala.mapa = d; this.mapa = this.troca(d, 1); this.mundo = this.mapa.mundo; this.achados = new Set(); this.gr = []; this.itens = this.poeItens(this.mapa); if (this.h) this.h.mudaMapa(de, d); this.tPas = this.t + 4; const ch = porta && (this.mapa.passagens || []).find(p => p.d === de);
     const perto = ch ? ch.chega : this.mapa.embarque ? this.mapa.embarque.chega : this.mapa.nascer.map(([x, z]) => [x, z, 0]), espalha = !this.h, longe_ = [...this.mapa.nascer].sort(() => Math.random() - .5); let i = 1; const pos = [];
     for (const o of this.j.values()) { o.prot = 0; if (!o.vivo) continue; const p = o.id === pil ? perto[0] : espalha ? longe_[i++ % longe_.length] : perto[i++ % perto.length]; Object.assign(o, { x: p[0], z: p[1], y: r2(this.mundo.chao(p[0], (p[3] || this.mundo.terra(p[0], p[1])) + .3, p[1])), yaw: p.length > 2 ? p[2] : Math.atan2(-p[0], -p[1]), pitch: 0, n: o.n + 1, prot: this.t + 5, ultPos: this.t }); if (o.bot) Object.assign(o.bot, { cam: null, alvo: null, vendo: 0 }); pos.push([o.id, r2(o.x), o.y, r2(o.z), r2(o.yaw), o.n]); }
-    this.todos({ ...this.estado(), t: 'muda', pos, id: pil, ...(porta ? { de } : {}) });
+    this.todos({ ...this.estado(), t: 'muda', pos, id: pil, ...(porta ? { de } : {}), ...(vagao ? { v: vagao } : {}) });
   }
   volta() { if (this.origem) { this.sala.mapa = this.origem; this.origem = null; } this.voo = this.pas = null; } // a próxima partida começa de novo no mapa escolhido
   lobby() { this.volta(); this.fase = 'lobby'; this.h = null; for (const q of this.j.values()) q.vivo = false; this.avisa(); }
@@ -149,13 +149,13 @@ export class Servidor {
   }
   fim() { this.volta(); this.fase = 'fim'; this.todos({ t: 'fim', ...(this.h ? { modo: this.sala.modo, onda: this.h.onda, cap: this.sala.cap, ...(this.h.exped ? { n: this.h.mortos, s: Math.round(this.t) } : {}), venceu: this.h.venceu ? 1 : 0 } : {}) }); this.avisa(); }
   tick(dt) {
-    if (this.fase !== 'jogo') return; this.t += dt; if (this.pas && this.t >= this.pas.t) { const p = this.pas; this.pas = null; this.leva(p.id, p.d, 1); return; } if (this.voo && this.voo.geral) { if ((this.tv = (this.tv || 0) + 1) % 10 === 0) this.todos({ t: 's', T: Math.round(this.t * 1000), r: Math.ceil(this.resta), j: [], ...(this.h ? { h: this.h.resumo() } : {}) }, true); return; } // todos a bordo: o resto do mundo espera
+    if (this.fase !== 'jogo') return; this.t += dt; if (this.pas && this.t >= this.pas.t) { const p = this.pas; this.pas = null; this.leva(p.id, p.d, 1, p.v); return; } if (this.voo && this.voo.geral) { if ((this.tv = (this.tv || 0) + 1) % 10 === 0) this.todos({ t: 's', T: Math.round(this.t * 1000), r: Math.ceil(this.resta), j: [], ...(this.h ? { h: this.h.resumo() } : {}) }, true); return; } // todos a bordo: o resto do mundo espera
     this.moveGranadas(dt); if (this.fase !== 'jogo') return; if (this.h) { if (!this.voo || this.h.gente().length) this.h.tick(dt); if (this.fase !== 'jogo') return; if (this.mi) this.mi.tick(dt); } else if (!this.voo) this.resta -= dt; // sozinho no comando, o perigo espera if (!this.h && this.resta <= 0) { this.resta = 0; this.fim(); return; }
     this.itens.forEach((it, i) => { if (it.volta > 0 && (it.volta -= dt) <= 0) this.todos({ t: 'item', i, on: 1 }); });
     for (const q of [...this.j.values()]) { if (!q.vivo) { if (!this.h && this.t >= q.volta) this.nasce(q); } else if (q.bot) pensa(this, q, dt); if (this.fase !== 'jogo') return; }
     this.trilho.tick(dt); if (this.fase !== 'jogo') return;
     // quem chega primeiro a um lugar do mundo aberto descobre para todos
     if (this.mapa.lugares && (this.tLu = (this.tLu || 0) - dt) <= 0) { this.tLu = .5; for (const q of this.j.values()) if (q.vivo && !q.bot) this.mapa.lugares.forEach((l, i) => { if (!i || this.achados.has(i) || Math.hypot(q.x - l.x, q.z - l.z) > l.r) return; this.achados.add(i); if (this.h) for (const o of this.j.values()) this.paga(o, PREMIO_LUGAR); this.todos({ t: 'lugar', i, id: q.id, d: this.h ? PREMIO_LUGAR : 0 }); }); }
-    this.todos({ t: 's', T: Math.round(this.t * 1000), r: Math.ceil(this.resta), ...(this.trilho.t >= 0 ? { tr: [r2(this.trilho.t), this.trilho.d] } : {}), j: [...this.j.values()].filter(q => q.vivo).map(q => [q.id, r2(q.x), r2(q.y), r2(q.z), r2(q.yaw), r2(q.pitch), q.fl, q.arma]), ...(this.h ? { h: this.h.resumo(), mo: [...this.h.m.values()].map(m => [m.id, m.tipo, r2(m.x), r2(m.y), r2(m.z), r2(m.yaw)]) } : {}) }, true);
+    this.todos({ t: 's', T: Math.round(this.t * 1000), r: Math.ceil(this.resta), ...(this.trilho.t >= 0 ? { tr: [r2(this.trilho.t), this.trilho.d, this.trilho.k] } : {}), j: [...this.j.values()].filter(q => q.vivo).map(q => [q.id, r2(q.x), r2(q.y), r2(q.z), r2(q.yaw), r2(q.pitch), q.fl, q.arma]), ...(this.h ? { h: this.h.resumo(), mo: [...this.h.m.values()].map(m => [m.id, m.tipo, r2(m.x), r2(m.y), r2(m.z), r2(m.yaw)]) } : {}) }, true);
   }
 }
