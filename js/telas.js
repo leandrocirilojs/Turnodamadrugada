@@ -2,7 +2,7 @@
 import { PLANETAS, DESTINOS } from './planetas.js';
 import { relogioTxt } from './hud.js'; import { cfg, salvaCfg, CORES, MAPAS, MODOS, LIMITES, MAX_JOGADORES } from './config.js';
 import { CAPS, liberados, terminou } from './historia.js'; import { limpaCodigo } from './rede.js'; import { MELHORIAS, CONSUMO, PRECO_ARMA, ORDEM_ARMAS, preco, vidaMax, maxGran, carteira, nomeArma } from './melhorias.js'; import { tabela, ordem, toast } from './hud.js';
-export const EDICAO = 'v2.12.1', AUTOR = 'LEANDRO CIRILO';
+export const EDICAO = 'v2.13.0', AUTOR = 'LEANDRO CIRILO';
 const T = document.getElementById('tela'), el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s !== undefined) e.textContent = s; return e; };
 /* ---------- ícones (traço de 24 x 24) ---------- */
 const IC = {

@@ -56,7 +56,7 @@ export function hospital() {
   // corredores
   if (F3) { MV.cama(m, -.9, -10.5, QP); MV.cama(m, 10.8, 1.25, 0); MV.cama(m, 1.05, 12.4, QP + .0); } m.caixa(-10.5, 1.4, 1, 1, 0, 1, 'caixote'); m.caixa(-1.4, 6.5, .8, .5, 0, .95, 'metal', { cor: 0xd0dce0 });
   if (F3) for (const [x, z] of [[0, 0], [0, -13], [0, 13], [-13, 0], [13, 0], [-16, -14], [-7, -10], [8, -13.5], [16, -13.5], [9, -7], [17, -7], [-14, 7], [-7, 15], [-16, 16], [7, 8], [7, 16], [17, 11]]) MV.painelLuz(m, x, H, z, 1.9, .5);
-  for (const s of [-1, 1]) { placa(m, 'necro', 7, 2.95, 2.2 - .14, 1.5, PI); placa(m, 'cirurgia', 2.2 - .14, 2.95, -17, 1.4, -QP); placa(m, 'isolada', 2.2 - .14, 2.95, -7, 1.4, -QP); placa(m, 'emergencia', -2.2 + .14, 2.95, 7, 1.5, QP, 1); } placa(m, 'hospital', -12, 2.7, 2.2 + .14, 5.2, 0); placa(m, 'saida', 0, 2.8, 20.83, 1.6, PI, 1); placa(m, 'saida', 0, 2.8, -20.83, 1.6, 0, 1);
+  for (const s of [-1, 1]) { placa(m, 'necro', 7, 2.95, 2.2 - .14, 1.5, PI); placa(m, 'cirurgia', 2.2 - .14, 2.95, -17, 1.4, -QP); placa(m, 'isolada', 2.2 - .14, 2.95, -7, 1.4, -QP); placa(m, 'emergencia', -2.2 + .14, 2.95, 7, 1.5, QP, 1); } placa(m, 'hospital', -12, 2.7, 2.2 + .14, 5.2, 0);
   m.pisca([0, 3, 0, 'falha'], [-14, 3, 7, 'falha'], [8, 3, -16.5, 'falha']); m.monta(); if (F3) MV.bolhas(m); m.mata(); m.ceuFoto('ceu_posto', 2);
   sangue(m, [[0, -4, 1.5], [.6, 8, 1.8], [7.5, -15.2, 1.6], [15, -15.3, 1.2], [6.2, 8.2, 1.4], [-9.6, -17, 1.3], [-12, 10, 1.5], [9, 12, 1.7], [-1, -16, 1.2], [15, -.6, 1.4], [6.4, 17, 1.2]]);
   m.nascer = [[-14.5, -8], [-4, -15], [4.2, -14], [17.5, -9.6], [-18, 10], [-5, 10.5], [4, 4.5], [4, 19.5], [17, 16], [-18.5, 0], [18.8, 0], [0, 19], [0, -19]];
@@ -86,7 +86,7 @@ export function floresta() {
   tora(0, 3, 3, .28, 0); tora(0, -3, 3, .28, 0); tora(-3.1, 0, 2.6, .28, 1); tora(8, 3.4, 5, .55, 1); tora(-7, -3, 5, .55, 1); tora(3, 12, 5.5, .6, 0); tora(-4, -20, 5, .55, 0); tora(21.5, -3, 5, .6, 1); tora(-22, 2, 5, .55, 1);
   for (const [x, z] of [[4, -13], [5.3, -13], [22.5, 21], [-23.5, -22], [-3, 20.5], [23.5, -22.5]]) m.caixa(x, z, 1.25, 1.25, 0, 1.25, 'caixote');
   const pedras = [[6, 8, 1.2], [-8, 6, 1.3], [-5, 14, 1], [20, 3, 1.3], [-20, -4, 1.4], [3, -18, 1.3], [24, 24, 1.6], [-24, 23, 1.6], [22, -18, 1.2], [8, 21, 1.2]]; for (const [x, z, r] of pedras) m.mundo.bloco(x, z, r * 1.6, r * 1.6, 0, r * 1.1, false);
-  placa(m, 'trilha', 0, 1.75, 24.55, 3, PI); placa(m, 'trilha', 0, 1.75, 24.66, 3, 0); for (const s of [-1, 1]) m.caixa(s * 1.3, 24.6, .14, .08, 0, 2, 'madeira'); m.caixa(0, 24.6, 3, .06, 1.53, .44, 'madeira', { solido: false });
+  placa(m, 'trilha', -3.6, 1.75, 24.55, 3, PI); placa(m, 'trilha', -3.6, 1.75, 24.66, 3, 0); for (const s of [-1, 1]) m.caixa(-3.6 + s * 1.3, 24.6, .14, .08, 0, 2, 'madeira'); m.caixa(-3.6, 24.6, 3, .06, 1.53, .44, 'madeira', { solido: false });
   m.pisca([...fg, 'fogo'], [-14, 2.3, -12, 'fogo'], [15, 2.3, 12, 'fogo']); m.monta();
   for (const [x, z, r] of pedras) { const l = m.amostra(x, 2, z), o = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), new THREE.MeshLambertMaterial({ map: textura('concreto'), color: l.multiplyScalar(.62).multiply(new THREE.Color(.9, .95, .88)), flatShading: true })); o.material.userData.escuro = 1; o.position.set(x, r * .35, z); o.scale.y = .8; o.rotation.set(x, z, r); m.cena.add(o); }
   m.auto('jipe', 9.5, -5.5, 1); m.auto('van', -9, 21.5, 1);
@@ -110,7 +110,7 @@ export function metro() {
     m.caixa(0, s * 6.15, 58, .3, 0, .016, 'liso', { solido: false, cor: 0xd8a820 }); m.caixa(s * 28.7, -s * 9.2, .3, 4.4, 0, 3.9, 'liso', { cor: 0x030405 }); // boca do túnel
     if (F3) MV.faixa(m, 'hz', s * 28.53, 4.02, -s * 9.2, 4.4, .18, -s * QP);
     // escadas até o portão fechado
-    for (let i = 0; i < 8; i++) m.caixa(s * (22.4 + i * .6), 0, .6, 5, 0, (i + 1) * .28, 'concreto', { cor: 0xb0b8bc }); m.caixa(s * 27.9, 0, 1.95, 5, 0, 2.24, 'concreto', { cor: 0xb0b8bc }); m.caixa(s * 28.75, 0, .12, 5, 2.24, 2.5, 'grade'); for (const q of [-1, 1]) m.caixa(s * 25.6, q * 2.62, 6.4, .14, 0, 3.1, W); placa(m, 'saida', s * 28.66, 4.35, 0, 1.6, -s * QP, 1);
+    for (let i = 0; i < 8; i++) m.caixa(s * (22.4 + i * .6), 0, .6, 5, 0, (i + 1) * .28, 'concreto', { cor: 0xb0b8bc }); m.caixa(s * 27.9, 0, 1.95, 5, 0, 2.24, 'concreto', { cor: 0xb0b8bc }); m.caixa(s * 28.75, 0, .12, 5, 2.24, 2.5, 'grade'); for (const q of [-1, 1]) m.caixa(s * 25.6, q * 2.62, 6.4, .14, 0, 3.1, W);
     for (let z = -4.6; z <= 4.7; z += 1.533) { m.caixa(s * 18, z, 1.1, .28, 0, 1, 'metal', { cor: 0xc8d2d8 }); m.caixa(s * 18, z, .5, .06, 1, .03, 'liso', { cor: 0x40ff70, brilha: 1, solido: false }); }
   }
   for (let x = -24; x <= 24; x += 8) for (const s of [-1, 1]) { m.caixa(x, s * 4.4, .8, .8, 0, H, W); m.caixa(x, s * 4.4, .96, .96, 0, .3, 'concreto'); m.caixa(x, s * 4.4, 1, 1, H - .3, .3, 'concreto', { solido: false }); if (F3) for (const [dx, dz, r] of [[0, .41, 0], [0, -.41, PI], [.41, 0, QP], [-.41, 0, -QP]]) MV.faixa(m, 'hz', x + dx, .42, s * 4.4 + dz, .8, .2, r); }

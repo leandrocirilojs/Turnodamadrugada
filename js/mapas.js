@@ -1,5 +1,5 @@
 // Monta os três mapas. Cada caixa vira geometria e colisão, e a luz é calculada uma vez só (fica leve no celular).
-import { console3d } from './console.js'; import { antes, depois } from './embarque.js'; import { janelas } from './capsula.js';
+import { console3d } from './console.js'; import { antes, depois } from './embarque.js'; import { poePortas, chegadas } from './passagens.js'; import { janelas } from './capsula.js';
 import { V, limita } from './config.js';
 import { clima, estado } from './luz.js';
 import { Mundo } from './mundo.js';
@@ -13,7 +13,7 @@ import * as CN from './cenario.js';
 import { hospital, floresta, metro } from './fases.js'; import { ventre } from './ventre.js'; import { abismo } from './abismo.js';
 
 const TEX = {};
-const BASE = { abissal: '#6a5458', madeira: '#9a6a40', metal: '#6d7885', chao: '#3d454f', teto: '#2b323c', piso: '#d9d4c8', parede: '#d8c9a4', tijolo: '#9c4a36', asfalto: '#4a4c50', concreto: '#8d8f88', areia: '#c8602f', rocha: '#8a3a1e', caixote: '#8a6238', liso: '#ffffff', grade: '#59616b', terra: '#3a3226', toras: '#5a4430', azulejo: '#c8ccc6', hospital: '#b8c4b4', costela: '#8a8272', placaosso: '#a09478', vertebra: '#8a7e66', carne: '#5a1c1c', osso: '#a89c80', placas: '#444444', mar_areia: '#7d8a88', mar_rocha: '#5a625c', mar_casco: '#6a706a', mar_coral: '#b0b0b0', caustica: '#404040', peixe: '#4a565c', alga: '#3a6a50' };
+const BASE = { abissal: '#6a5458', passagens: '#5a6068', madeira: '#9a6a40', metal: '#6d7885', chao: '#3d454f', teto: '#2b323c', piso: '#d9d4c8', parede: '#d8c9a4', tijolo: '#9c4a36', asfalto: '#4a4c50', concreto: '#8d8f88', areia: '#c8602f', rocha: '#8a3a1e', caixote: '#8a6238', liso: '#ffffff', grade: '#59616b', terra: '#3a3226', toras: '#5a4430', azulejo: '#c8ccc6', hospital: '#b8c4b4', costela: '#8a8272', placaosso: '#a09478', vertebra: '#8a7e66', carne: '#5a1c1c', osso: '#a89c80', placas: '#444444', mar_areia: '#7d8a88', mar_rocha: '#5a625c', mar_casco: '#6a706a', mar_coral: '#b0b0b0', caustica: '#404040', peixe: '#4a565c', alga: '#3a6a50' };
 const METROS = { casco: 4, asfalto: 5, metal: 4, chao: 2, areia: 7, tijolo: 2.4, concreto: 4, parede: 4, teto: 5, piso: 3, madeira: 2, grade: 3, terra: 5, toras: 3, azulejo: 3, hospital: 4, costela: 4.2, placaosso: 4.4, vertebra: 4.6, mar_casco: 4, mar_rocha: 4 }; // quantos metros cada foto cobre antes de repetir
 export function textura(k) {
   if (TEX[k]) return TEX[k];
@@ -88,7 +88,7 @@ export class Mapa {
     this.pecas = null;
   }
   monta() {
-    antes(this, Mapa.op);
+    antes(this, Mapa.op); poePortas(this);
     const grupos = {}, P = [0, 0, 0], N = [0, 0, 0], m = this.mundo;
     for (const q of this.caixas) {
       if (q.w > .4 && q.d > .4) this.chaos.push([q.x - q.w / 2, q.x + q.w / 2, q.z - q.d / 2, q.z + q.d / 2, q.y0 + q.h, q.tex]);
@@ -354,5 +354,5 @@ const EXTRAS = {
   ventre: [['visceral', 0, 0, 4.6], ['smg', -11.6, 0, -11.4], ['rifle', 23.4, 0, -20], ['lanca', 0, 0, -4.6], ['granada', 11.6, 0, 11.4], ['granada', -20.4, 0, 0], ['granada', 20.4, 0, 0]],
 };
 export function criaMapa(id, recursos, op) {
-  Mapa.op = op; const m = (FABRICA[id] || posto)(recursos, op), W = m.mundo; m.pouso = op && op.pouso || 0; if (m.embarque) { if (!W.grade) W.preparaGrade(); depois(m, op); } if (!W.grade) W.preparaGrade(); for (let [t, x, y, z] of EXTRAS[m.id] || []) { if (!W.livre(x, y, z, .36)) { const c = W.celula(x, z); if (c < 0) continue; x = ((c / W.gz | 0) + .5) / 2 - W.lx; z = (c % W.gz + .5) / 2 - W.lz; } m.itens.push([t, x, y, z]); } return m; // se o ponto cair num móvel, vai para o lugar livre mais perto
+  Mapa.op = op; const m = (FABRICA[id] || posto)(recursos, op), W = m.mundo; m.pouso = op && op.pouso || 0; if (m.embarque) { if (!W.grade) W.preparaGrade(); depois(m, op); } if (!W.grade) W.preparaGrade(); for (let [t, x, y, z] of EXTRAS[m.id] || []) { if (!W.livre(x, y, z, .36)) { const c = W.celula(x, z); if (c < 0) continue; x = ((c / W.gz | 0) + .5) / 2 - W.lx; z = (c % W.gz + .5) / 2 - W.lz; } m.itens.push([t, x, y, z]); } chegadas(m); return m; // se o ponto cair num móvel, vai para o lugar livre mais perto
 }
